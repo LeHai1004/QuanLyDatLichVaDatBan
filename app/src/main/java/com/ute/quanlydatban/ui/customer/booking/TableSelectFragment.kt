@@ -14,6 +14,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.DiningTable
+import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.FragmentTableSelectBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
@@ -281,12 +282,13 @@ class TableSelectFragment : Fragment() {
 
         viewModel.errorMessage.observe(viewLifecycleOwner) { error ->
             if (error != null) {
+                val message = bookingErrorMessage(error)
                 val tables = viewModel.tables.value
                 if (tables.isNullOrEmpty()) {
-                    UiStateHelper.showError(binding.layoutStates.root, error)
+                    UiStateHelper.showError(binding.layoutStates.root, message)
                     binding.nsvTableContent.visibility = View.GONE
                 } else {
-                    SnackbarHelper.show(binding.root, error)
+                    SnackbarHelper.show(binding.root, message)
                 }
                 viewModel.clearMessages()
             }
@@ -294,10 +296,19 @@ class TableSelectFragment : Fragment() {
 
         viewModel.conflictMessage.observe(viewLifecycleOwner) { conflict ->
             if (conflict != null) {
-                SnackbarHelper.show(binding.root, conflict)
+                SnackbarHelper.show(binding.root, bookingErrorMessage(conflict))
                 viewModel.clearMessages()
             }
         }
+    }
+
+    private fun bookingErrorMessage(code: String): String = when (code) {
+        BookingRepository.ERROR_INVALID_SCHEDULE -> getString(R.string.booking_error_invalid_schedule)
+        BookingRepository.ERROR_TABLES_LOAD_FAILED -> getString(R.string.booking_error_tables_load)
+        BookingRepository.ERROR_SLOT_CONFLICT -> getString(R.string.booking_change_error_conflict)
+        BookingRepository.ERROR_BOOKING_OPERATION_FAILED,
+        BookingRepository.ERROR_BOOKING_INVALID -> getString(R.string.booking_error_operation_failed)
+        else -> code
     }
 
     override fun onDestroyView() {

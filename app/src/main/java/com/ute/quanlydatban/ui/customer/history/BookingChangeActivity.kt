@@ -13,6 +13,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.DiningTable
+import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.ActivityBookingChangeBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.BookingChangeViewModel
@@ -84,7 +85,7 @@ class BookingChangeActivity : AppCompatActivity() {
 
         viewModel.errorMessage.observe(this) { error ->
             if (!error.isNullOrBlank()) {
-                SnackbarHelper.show(binding.root, error)
+                SnackbarHelper.show(binding.root, bookingErrorMessage(error))
             }
         }
 
@@ -142,6 +143,35 @@ class BookingChangeActivity : AppCompatActivity() {
                 finish()
             }
         }
+    }
+
+    private fun bookingErrorMessage(error: String): String {
+        val resourceId = when {
+            error == BookingRepository.ERROR_INVALID_SCHEDULE ->
+                R.string.booking_error_invalid_schedule
+            error == BookingRepository.ERROR_TABLES_LOAD_FAILED ->
+                R.string.booking_error_tables_load
+            error == BookingRepository.ERROR_SLOT_CONFLICT ->
+                R.string.booking_change_error_conflict
+            error == BookingRepository.ERROR_BOOKING_CANCEL_NOT_ALLOWED ->
+                R.string.booking_error_cancel_not_allowed
+            error == BookingRepository.ERROR_BOOKING_CANNOT_MODIFY ->
+                R.string.history_cannot_modify_checked_in
+            error == BookingRepository.ERROR_BOOKING_PAST_SCHEDULE ->
+                R.string.booking_error_past_time
+            error == BookingRepository.ERROR_BOOKING_ALREADY_FINISHED ->
+                R.string.booking_error_already_finished
+            error == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED ->
+                R.string.booking_error_voucher_release
+            error == BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED ->
+                R.string.booking_error_resource_release
+            error.startsWith(BookingRepository.ERROR_BOOKING_STATUS_CONFLICT) ->
+                R.string.booking_error_status_conflict
+            error.matches(Regex("[A-Z0-9_:]+")) ->
+                R.string.booking_error_operation_failed
+            else -> return error
+        }
+        return getString(resourceId)
     }
 
     private fun showDatePicker() {

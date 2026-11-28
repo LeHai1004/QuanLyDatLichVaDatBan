@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import com.ute.quanlydatban.R
+import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.FragmentBookingBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.BookingViewModel
@@ -335,10 +336,19 @@ class BookingFragment : Fragment() {
 
         viewModel.errorMessage.observe(viewLifecycleOwner) { err ->
             if (err != null) {
-                SnackbarHelper.show(binding.root, err)
+                SnackbarHelper.show(binding.root, bookingErrorMessage(err))
                 viewModel.clearMessages()
             }
         }
+    }
+
+    private fun bookingErrorMessage(error: String): String = when (error) {
+        BookingRepository.ERROR_INVALID_SCHEDULE -> getString(R.string.booking_error_invalid_schedule)
+        BookingRepository.ERROR_TABLES_LOAD_FAILED -> getString(R.string.booking_error_tables_load)
+        BookingRepository.ERROR_SLOT_CONFLICT -> getString(R.string.booking_change_error_conflict)
+        BookingRepository.ERROR_BOOKING_OPERATION_FAILED,
+        BookingRepository.ERROR_BOOKING_INVALID -> getString(R.string.booking_error_operation_failed)
+        else -> error
     }
 
     override fun onDestroyView() {

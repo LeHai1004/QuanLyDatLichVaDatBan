@@ -12,6 +12,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ute.quanlydatban.R
+import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.databinding.ActivityOwnerBookingDetailBinding
 import com.ute.quanlydatban.databinding.ItemConfirmDishBinding
@@ -142,12 +143,19 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
 
         viewModel.errorMessage.observe(this) { err ->
             if (!err.isNullOrBlank()) {
-                val msg = if (err.contains("STATUS_CONFLICT") || err.contains("thay đổi")) {
-                    "Đơn đã thay đổi bởi khách hoặc hệ thống."
-                } else {
-                    err
+                val message = when {
+                    err == BookingRepository.ERROR_BOOKING_STATUS_CONFLICT ||
+                        err.startsWith("${BookingRepository.ERROR_BOOKING_STATUS_CONFLICT}:") ->
+                        getString(R.string.booking_error_status_conflict)
+                    err == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED ->
+                        getString(R.string.booking_error_voucher_release)
+                    err == BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED ->
+                        getString(R.string.booking_error_resource_release)
+                    err.matches(Regex("[A-Z0-9_:]+")) ->
+                        getString(R.string.booking_error_operation_failed)
+                    else -> err
                 }
-                SnackbarHelper.show(binding.root, msg)
+                SnackbarHelper.show(binding.root, message)
                 viewModel.clearMessages()
             }
         }

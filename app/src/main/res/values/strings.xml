@@ -268,8 +268,8 @@
     <string name="booking_time_expired">Thời gian giữ chỗ đã hết. Vui lòng đặt lại.</string>
 
     <!-- Dialog sau khi đặt bàn T9 -->
-    <string name="booking_success_dialog_title">Đặt bàn thành công!</string>
-    <string name="booking_success_dialog_message">Bàn của bạn đã được giữ chỗ trong 10 phút. Bạn có muốn chọn món trước để quán chuẩn bị chu đáo hơn không?</string>
+    <string name="booking_success_dialog_title">Đã giữ bàn tạm thời</string>
+    <string name="booking_success_dialog_message">Bàn được giữ trong 10 phút. Hãy đặt cọc để hoàn tất đặt bàn. Bạn có muốn chọn món trước để quán chuẩn bị chu đáo hơn không?</string>
     <string name="booking_success_dialog_btn_confirm">Chọn món ngay</string>
 
     <!-- Menu & Cart (T10) -->
@@ -1023,4 +1023,20 @@
 
     <!-- Reminder Demo Switch (Debug) -->
     <string name="profile_reminder_demo_switch">Chế độ demo nhắc lịch (2 phút)</string>
+
+    <!-- Booking and voucher transaction errors -->
+    <string name="booking_error_invalid_schedule">Vui lòng chọn ngày và giờ hợp lệ.</string>
+    <string name="booking_error_tables_load">Không thể tải trạng thái bàn theo khung giờ. Vui lòng thử lại.</string>
+    <string name="booking_error_operation_failed">Không thể hoàn tất thao tác đặt bàn. Vui lòng thử lại.</string>
+    <string name="booking_error_cancel_not_allowed">Đơn đã check-in hoặc đang phục vụ, không thể hủy.</string>
+    <string name="booking_error_already_finished">Đơn đã kết thúc, không thể thao tác.</string>
+    <string name="booking_error_voucher_release">Đơn đã cập nhật nhưng chưa thể hoàn lại voucher. Vui lòng liên hệ hỗ trợ.</string>
+    <string name="booking_error_resource_release">Đơn đã cập nhật nhưng không thể giải phóng bàn. Vui lòng thử lại.</string>
+    <string name="booking_error_status_conflict">Đơn đã thay đổi. Vui lòng tải lại và thử lại.</string>
+    <string name="loyalty_error_invalid_redemption">Thông tin đổi voucher không hợp lệ.</string>
+    <string name="loyalty_error_voucher_not_found">Không tìm thấy voucher này.</string>
+    <string name="loyalty_error_voucher_points_required">Voucher này không đổi bằng điểm.</string>
+    <string name="loyalty_error_voucher_inactive">Voucher hiện không khả dụng.</string>
+    <string name="loyalty_error_voucher_expired">Voucher đã hết hạn.</string>
+    <string name="loyalty_error_insufficient_points">Bạn không đủ điểm để đổi voucher này.</string>
 </resources>

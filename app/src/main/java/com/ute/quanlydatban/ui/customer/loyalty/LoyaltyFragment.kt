@@ -11,8 +11,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ute.quanlydatban.R
-import com.ute.quanlydatban.data.model.Voucher
 import com.ute.quanlydatban.data.repository.LoyaltyRepository
+import com.ute.quanlydatban.data.model.Voucher
 import com.ute.quanlydatban.databinding.FragmentLoyaltyBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
@@ -211,7 +211,7 @@ class LoyaltyFragment : Fragment() {
                     if (success) {
                         SnackbarHelper.show(binding.root, getString(R.string.loyalty_redeem_success))
                     } else {
-                        SnackbarHelper.show(binding.root, errMsg ?: getString(R.string.loyalty_redeem_error))
+                        SnackbarHelper.show(binding.root, loyaltyErrorMessage(errMsg))
                     }
                 }
             }
@@ -225,6 +225,34 @@ class LoyaltyFragment : Fragment() {
             .setMessage(R.string.loyalty_policy_desc)
             .setPositiveButton(R.string.snackbar_action_close, null)
             .show()
+    }
+
+    private fun loyaltyErrorMessage(error: String?): String {
+        val message = error.orEmpty()
+        val resourceId = when (message) {
+            LoyaltyRepository.ERROR_INVALID_VOUCHER_REDEMPTION ->
+                R.string.loyalty_error_invalid_redemption
+            LoyaltyRepository.ERROR_VOUCHER_NOT_FOUND ->
+                R.string.loyalty_error_voucher_not_found
+            LoyaltyRepository.ERROR_VOUCHER_POINTS_REQUIRED ->
+                R.string.loyalty_error_voucher_points_required
+            LoyaltyRepository.ERROR_VOUCHER_INACTIVE ->
+                R.string.loyalty_error_voucher_inactive
+            LoyaltyRepository.ERROR_VOUCHER_EXPIRED ->
+                R.string.loyalty_error_voucher_expired
+            LoyaltyRepository.ERROR_INSUFFICIENT_POINTS ->
+                R.string.loyalty_error_insufficient_points
+            LoyaltyRepository.ERROR_VOUCHER_REDEMPTION_FAILED ->
+                R.string.loyalty_redeem_error
+            else -> null
+        }
+        return if (resourceId != null) {
+            getString(resourceId)
+        } else if (message.matches(Regex("[A-Z0-9_:]+"))) {
+            getString(R.string.loyalty_redeem_error)
+        } else {
+            message.ifBlank { getString(R.string.loyalty_redeem_error) }
+        }
     }
 
     override fun onDestroyView() {

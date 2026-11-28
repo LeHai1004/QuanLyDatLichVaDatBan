@@ -488,12 +488,13 @@ class OwnerBookingViewModel(
                 onFinished(true)
             }.onFailure { error ->
                 Log.e(TAG, "Lỗi rejectBooking: ${error.message}", error)
-                if (error.message?.contains("STATUS_CONFLICT") == true) {
-                    _errorMessage.value = "Trạng thái đơn đã thay đổi bởi khách hoặc hệ thống. Đang tải lại."
+                if (error.message?.contains(BookingRepository.ERROR_BOOKING_STATUS_CONFLICT) == true) {
+                    _errorMessage.value = error.message
                     val rId = _restaurant.value?.id.orEmpty()
                     if (rId.isNotBlank()) loadBookingsForRestaurant(rId)
                 } else {
-                    _errorMessage.value = "Từ chối đơn thất bại. Vui lòng thử lại."
+                    _errorMessage.value =
+                        error.message ?: BookingRepository.ERROR_BOOKING_OPERATION_FAILED
                 }
                 onFinished(false)
             }
