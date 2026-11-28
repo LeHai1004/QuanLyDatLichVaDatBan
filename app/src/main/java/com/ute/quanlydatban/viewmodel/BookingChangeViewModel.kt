@@ -71,22 +71,39 @@ class BookingChangeViewModel(
             }
         }
 
-        bookingRepository.getTables(restaurantId) { tableResult ->
+        val date = _selectedDate.value.orEmpty()
+        val time = _selectedTime.value.orEmpty()
+
+        bookingRepository.getTables(restaurantId, date, time) { tableResult ->
             tableResult.onSuccess { list ->
                 _tables.value = list
                 // Tìm bàn hiện tại
                 val cur = list.firstOrNull { it.id == currentTableId }
                 _selectedTable.value = cur
+            }.onFailure { error ->
+                _tables.value = emptyList()
+                _selectedTable.value = null
+                _errorMessage.value = error.message ?: BookingRepository.ERROR_TABLES_LOAD_FAILED
             }
         }
     }
 
     fun setDate(date: String) {
         _selectedDate.value = date
+        val resId = _restaurant.value?.id.orEmpty()
+        val curTableId = _selectedTable.value?.id.orEmpty()
+        if (resId.isNotBlank()) {
+            loadRestaurantAndTables(resId, curTableId)
+        }
     }
 
     fun setTime(time: String) {
         _selectedTime.value = time
+        val resId = _restaurant.value?.id.orEmpty()
+        val curTableId = _selectedTable.value?.id.orEmpty()
+        if (resId.isNotBlank()) {
+            loadRestaurantAndTables(resId, curTableId)
+        }
     }
 
     fun selectTable(table: DiningTable) {
@@ -122,23 +139,7 @@ class BookingChangeViewModel(
             result.onSuccess {
                 _changeSuccess.value = true
             }.onFailure { err ->
-                when (err.message) {
-                    "TABLE_CONFLICT" -> {
-                        _errorMessage.value = "Bàn này đã có người đặt vào khung giờ đã chọn. Vui lòng chọn giờ hoặc bàn khác!"
-                    }
-                    "CANNOT_MODIFY_CHECKED_IN" -> {
-                        _errorMessage.value = "Đơn đặt bàn đã check-in hoặc đang phục vụ, không thể đổi lịch."
-                    }
-                    "PAST_APPOINTMENT_TIME" -> {
-                        _errorMessage.value = "Đơn đặt bàn đã qua thời gian hẹn, không thể thay đổi."
-                    }
-                    "PAST_NEW_SCHEDULE" -> {
-                        _errorMessage.value = "Thời gian mới phải ở tương lai."
-                    }
-                    else -> {
-                        _errorMessage.value = err.message ?: "Không thể đổi lịch hẹn. Vui lòng thử lại sau."
-                    }
-                }
+                _errorMessage.value = err.message ?: BookingRepository.ERROR_BOOKING_OPERATION_FAILED
             }
         }
     }
@@ -153,17 +154,7 @@ class BookingChangeViewModel(
             result.onSuccess {
                 _cancelSuccess.value = true
             }.onFailure { err ->
-                when (err.message) {
-                    "CANNOT_CANCEL_CHECKED_IN" -> {
-                        _errorMessage.value = "Đơn đặt bàn đã check-in hoặc đang phục vụ, không thể hủy."
-                    }
-                    "PAST_APPOINTMENT_TIME" -> {
-                        _errorMessage.value = "Đơn đặt bàn đã qua thời gian hẹn, không thể hủy."
-                    }
-                    else -> {
-                        _errorMessage.value = err.message ?: "Hủy đặt bàn thất bại. Vui lòng thử lại."
-                    }
-                }
+                _errorMessage.value = err.message ?: BookingRepository.ERROR_BOOKING_OPERATION_FAILED
             }
         }
     }

@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ute.quanlydatban.R
+import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.FragmentOwnerBookingListBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
@@ -199,8 +200,16 @@ class OwnerBookingListFragment : Fragment() {
 
         viewModel.errorMessage.observe(viewLifecycleOwner) { err ->
             if (err != null) {
-                UiStateHelper.showError(binding.layoutStates.root, err)
-                binding.rvBookings.visibility = View.GONE
+                val isActionError = err.startsWith(BookingRepository.ERROR_BOOKING_STATUS_CONFLICT) ||
+                    err == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED ||
+                    err == BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED ||
+                    err == BookingRepository.ERROR_BOOKING_OPERATION_FAILED
+                if (isActionError) {
+                    SnackbarHelper.show(binding.root, bookingErrorMessage(err))
+                } else {
+                    UiStateHelper.showError(binding.layoutStates.root, bookingErrorMessage(err))
+                    binding.rvBookings.visibility = View.GONE
+                }
                 viewModel.clearMessages()
             }
         }
@@ -211,6 +220,22 @@ class OwnerBookingListFragment : Fragment() {
                 viewModel.clearMessages()
             }
         }
+    }
+
+    private fun bookingErrorMessage(error: String): String {
+        val resourceId = when {
+            error == BookingRepository.ERROR_BOOKING_STATUS_CONFLICT ||
+                error.startsWith("${BookingRepository.ERROR_BOOKING_STATUS_CONFLICT}:") ->
+                R.string.booking_error_status_conflict
+            error == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED ->
+                R.string.booking_error_voucher_release
+            error == BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED ->
+                R.string.booking_error_resource_release
+            error.matches(Regex("[A-Z0-9_:]+")) ->
+                R.string.booking_error_operation_failed
+            else -> return error
+        }
+        return getString(resourceId)
     }
 
     private fun updateTabUi(selectedTab: Int) {

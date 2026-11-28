@@ -24,6 +24,13 @@ class LoyaltyRepository(
 
     companion object {
         private const val TAG = "LoyaltyRepository"
+        const val ERROR_INVALID_VOUCHER_REDEMPTION = "INVALID_VOUCHER_REDEMPTION"
+        const val ERROR_VOUCHER_NOT_FOUND = "VOUCHER_NOT_FOUND"
+        const val ERROR_VOUCHER_POINTS_REQUIRED = "VOUCHER_POINTS_REQUIRED"
+        const val ERROR_VOUCHER_INACTIVE = "VOUCHER_INACTIVE"
+        const val ERROR_VOUCHER_EXPIRED = "VOUCHER_EXPIRED"
+        const val ERROR_INSUFFICIENT_POINTS = "INSUFFICIENT_POINTS"
+        const val ERROR_VOUCHER_REDEMPTION_FAILED = "VOUCHER_REDEMPTION_FAILED"
         const val POINTS_PER_CURRENCY = 10_000L
 
         const val RANK_BRONZE = "Đồng"
@@ -196,7 +203,7 @@ class LoyaltyRepository(
         onResult: (Result<UserVoucher>) -> Unit
     ) {
         if (userId.isBlank() || voucherId.isBlank()) {
-            onResult(Result.failure(IllegalArgumentException("Thông tin không hợp lệ")))
+            onResult(Result.failure(IllegalArgumentException(ERROR_INVALID_VOUCHER_REDEMPTION)))
             return
         }
 
@@ -208,25 +215,26 @@ class LoyaltyRepository(
         firestore.runTransaction { transaction ->
             val voucherSnap = transaction.get(voucherRef)
             if (!voucherSnap.exists()) {
-                throw IllegalStateException("Voucher không tồn tại")
+                throw IllegalStateException(ERROR_VOUCHER_NOT_FOUND)
             }
-            val voucher = voucherSnap.toObject(Voucher::class.java) ?: throw IllegalStateException("Lỗi dữ liệu voucher")
+            val voucher = voucherSnap.toObject(Voucher::class.java)
+                ?: throw IllegalStateException(ERROR_VOUCHER_NOT_FOUND)
             val cost = voucher.pointsCost
             if (cost <= 0L) {
-                throw IllegalStateException("Voucher này không yêu cầu đổi bằng điểm")
+                throw IllegalStateException(ERROR_VOUCHER_POINTS_REQUIRED)
             }
             if (!voucher.active) {
-                throw IllegalStateException("Voucher hiện không khả dụng")
+                throw IllegalStateException(ERROR_VOUCHER_INACTIVE)
             }
             val now = System.currentTimeMillis()
             if (voucher.expiry > 0L && voucher.expiry < now) {
-                throw IllegalStateException("Voucher đã hết hạn")
+                throw IllegalStateException(ERROR_VOUCHER_EXPIRED)
             }
 
             val userSnap = transaction.get(userRef)
             val currentPoints = userSnap.getLong("points") ?: 0L
             if (currentPoints < cost) {
-                throw IllegalStateException("Không đủ điểm để đổi voucher này")
+                throw IllegalStateException(ERROR_INSUFFICIENT_POINTS)
             }
 
             val newPoints = currentPoints - cost
@@ -261,7 +269,19 @@ class LoyaltyRepository(
             onResult(Result.success(uv))
         }.addOnFailureListener { error ->
             Log.e(TAG, "redeemVoucher error: ${error.message}", error)
-            onResult(Result.failure(error))
+            val knownCodes = setOf(
+                ERROR_VOUCHER_NOT_FOUND,
+                ERROR_VOUCHER_POINTS_REQUIRED,
+                ERROR_VOUCHER_INACTIVE,
+                ERROR_VOUCHER_EXPIRED,
+                ERROR_INSUFFICIENT_POINTS
+            )
+            val resultError = if (error.message in knownCodes) {
+                error
+            } else {
+                IllegalStateException(ERROR_VOUCHER_REDEMPTION_FAILED, error)
+            }
+            onResult(Result.failure(resultError))
         }
     }
 

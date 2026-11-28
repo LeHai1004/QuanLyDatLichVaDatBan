@@ -93,10 +93,18 @@ class BookingViewModel(
 
     fun setDate(dateStr: String) {
         _selectedDate.value = dateStr
+        val resId = _restaurant.value?.id.orEmpty()
+        if (resId.isNotBlank() && tablesListener != null) {
+            startListeningTables(resId)
+        }
     }
 
     fun setTime(timeStr: String) {
         _selectedTime.value = timeStr
+        val resId = _restaurant.value?.id.orEmpty()
+        if (resId.isNotBlank() && tablesListener != null) {
+            startListeningTables(resId)
+        }
     }
 
     fun setGuests(guests: Long) {
@@ -195,9 +203,14 @@ class BookingViewModel(
         _isLoading.value = true
         _errorMessage.value = null
 
+        val date = _selectedDate.value.orEmpty()
+        val time = _selectedTime.value.orEmpty()
+
         tablesListener?.remove()
         tablesListener = bookingRepository.observeTables(
             restaurantId = restaurantId,
+            date = date,
+            time = time,
             onChange = { tableList ->
                 _isLoading.value = false
                 _tables.value = tableList
@@ -209,7 +222,9 @@ class BookingViewModel(
             onError = { error ->
                 _isLoading.value = false
                 Log.e("BookingViewModel", "Lỗi observeTables: ${error.message}", error)
-                _errorMessage.value = "Không thể tải danh sách bàn. Vui lòng thử lại."
+                _tables.value = emptyList()
+                _selectedTable.value = null
+                _errorMessage.value = BookingRepository.ERROR_TABLES_LOAD_FAILED
             }
         )
     }
@@ -267,13 +282,14 @@ class BookingViewModel(
                 onSuccess(created)
             }.onFailure { error ->
                 Log.e("BookingViewModel", "Lỗi tạo booking: ${error.message}", error)
-                if (error.message?.contains("TABLE_ALREADY_BOOKED") == true) {
-                    _conflictMessage.value = "Bàn vừa được người khác đặt. Danh sách đã cập nhật."
+                if (error.message == BookingRepository.ERROR_SLOT_CONFLICT) {
+                    _conflictMessage.value = BookingRepository.ERROR_SLOT_CONFLICT
                     // Bỏ chọn bàn bị trùng và tải lại danh sách
                     _selectedTable.value = null
                     loadTables(restaurantId)
                 } else {
-                    _errorMessage.value = "Không thể tạo đơn đặt bàn. Vui lòng thử lại."
+                    _errorMessage.value =
+                        error.message ?: BookingRepository.ERROR_BOOKING_OPERATION_FAILED
                 }
             }
         }

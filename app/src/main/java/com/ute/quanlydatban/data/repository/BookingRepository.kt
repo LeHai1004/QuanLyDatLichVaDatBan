@@ -1,7 +1,10 @@
 package com.ute.quanlydatban.data.repository
 
 import android.util.Log
+import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.data.model.DiningTable
@@ -22,7 +25,27 @@ class BookingRepository(
         const val NO_SHOW_GRACE_MS = 15 * 60 * 1000L // 15 phút dung sai
         const val REVIEW_WINDOW_MS = 7L * 24 * 60 * 60 * 1000L // 7 ngày
         const val DEFAULT_DEPOSIT_AMOUNT = 100_000L
+        const val ERROR_INVALID_SCHEDULE = "INVALID_SCHEDULE"
+        const val ERROR_TABLES_LOAD_FAILED = "TABLES_LOAD_FAILED"
+        const val ERROR_SLOT_CONFLICT = "SLOT_CONFLICT"
+        const val ERROR_BOOKING_INVALID = "BOOKING_INVALID"
+        const val ERROR_BOOKING_ID_REQUIRED = "BOOKING_ID_REQUIRED"
+        const val ERROR_BOOKING_NOT_FOUND = "BOOKING_NOT_FOUND"
+        const val ERROR_BOOKING_STATUS_CONFLICT = "BOOKING_STATUS_CONFLICT"
+        const val ERROR_BOOKING_ALREADY_FINISHED = "ALREADY_FINISHED"
+        const val ERROR_BOOKING_CANCEL_NOT_ALLOWED = "CANNOT_CANCEL_CHECKED_IN"
+        const val ERROR_BOOKING_CANNOT_MODIFY = "CANNOT_MODIFY_CHECKED_IN"
+        const val ERROR_BOOKING_PAST_SCHEDULE = "PAST_APPOINTMENT_TIME"
+        const val ERROR_BOOKING_OPERATION_FAILED = "BOOKING_OPERATION_FAILED"
+        const val ERROR_BOOKING_RESOURCE_RELEASE_FAILED = "BOOKING_RESOURCE_RELEASE_FAILED"
+        const val ERROR_VOUCHER_RELEASE_FAILED = "VOUCHER_RELEASE_FAILED"
         private const val TAG = "BookingRepository"
+
+        fun getSlotDocId(tableId: String, date: String, time: String): String {
+            val cleanDate = date.replace("/", "-").trim()
+            val cleanTime = time.replace(":", "-").trim()
+            return "${tableId}_${cleanDate}_${cleanTime}"
+        }
     }
 
     // Lấy thông tin nhà hàng cho màn đặt bàn
@@ -177,10 +200,18 @@ class BookingRepository(
     }
 
     // Lấy danh sách bàn theo quán và tự động giải phóng các bàn giữ chỗ quá 10 phút
-    fun getTables(restaurantId: String, onResult: (Result<List<DiningTable>>) -> Unit) {
+    fun getTables(
+        restaurantId: String,
+        date: String,
+        time: String,
+        onResult: (Result<List<DiningTable>>) -> Unit
+    ) {
         if (restaurantId.isBlank()) {
-            Log.e(TAG, "getTables: restaurantId rỗng")
-            onResult(Result.success(emptyList()))
+            onResult(Result.failure(IllegalArgumentException(ERROR_BOOKING_INVALID)))
+            return
+        }
+        if (!isValidSlotCriteria(date, time)) {
+            onResult(Result.failure(IllegalArgumentException(ERROR_INVALID_SCHEDULE)))
             return
         }
 
@@ -191,42 +222,143 @@ class BookingRepository(
             .collection("tables")
             .get()
             .addOnSuccessListener { snapshot ->
-                val tables = snapshot.toObjects(DiningTable::class.java)
-                onResult(Result.success(tables))
+                val tables = snapshot.documents.mapNotNull { doc ->
+                    doc.toObject(DiningTable::class.java)?.copy(id = doc.id)
+                }
+
+                firestore.collection("tableSlots")
+                    .whereEqualTo("restaurantId", restaurantId)
+                    .whereEqualTo("date", date)
+                    .whereEqualTo("time", time)
+                    .whereEqualTo("status", "booked")
+                    .get()
+                    .addOnSuccessListener { slotSnap ->
+                        val bookedTableIds = slotSnap.documents.mapNotNull { it.getString("tableId") }.toSet()
+                        val updatedTables = tables.map { table ->
+                            when {
+                                bookedTableIds.contains(table.id) -> table.copy(status = "booked")
+                                table.status == "booked" -> table.copy(status = "available")
+                                else -> table
+                            }
+                        }
+                        onResult(Result.success(updatedTables))
+                    }
+                    .addOnFailureListener { error ->
+                        Log.e(TAG, "getTables slot query failed: ${error.message}", error)
+                        onResult(Result.failure(IllegalStateException(ERROR_TABLES_LOAD_FAILED, error)))
+                    }
             }
             .addOnFailureListener { error ->
-                Log.e(TAG, "Lỗi getTables($restaurantId): ${error.message}", error)
-                onResult(Result.failure(error))
+                Log.e(TAG, "getTables failed: ${error.message}", error)
+                onResult(Result.failure(IllegalStateException(ERROR_TABLES_LOAD_FAILED, error)))
             }
     }
 
     fun observeTables(
         restaurantId: String,
+        date: String,
+        time: String,
         onChange: (List<DiningTable>) -> Unit,
         onError: (Exception) -> Unit
-    ): com.google.firebase.firestore.ListenerRegistration {
+    ): ListenerRegistration {
         if (restaurantId.isBlank()) {
-            onChange(emptyList())
-            return firestore.collection("restaurants").whereEqualTo("id", "__NONE__").addSnapshotListener { _, _ -> }
+            onError(IllegalArgumentException(ERROR_BOOKING_INVALID))
+            return noOpListener()
+        }
+        if (!isValidSlotCriteria(date, time)) {
+            onError(IllegalArgumentException(ERROR_INVALID_SCHEDULE))
+            return noOpListener()
         }
 
         cleanupExpiredBookings(restaurantId)
 
-        return firestore.collection("restaurants").document(restaurantId)
-            .collection("tables")
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    Log.e(TAG, "observeTables error: ${error.message}", error)
-                    onError(error)
-                    return@addSnapshotListener
-                }
-                if (snapshot != null) {
-                    val tables = snapshot.documents.mapNotNull { doc ->
-                        doc.toObject(DiningTable::class.java)?.copy(id = doc.id)
-                    }
-                    onChange(tables)
-                }
+        val tablesRef = firestore.collection("restaurants").document(restaurantId).collection("tables")
+
+        return tablesRef.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                Log.e(TAG, "observeTables error: ${error.message}", error)
+                onError(error)
+                return@addSnapshotListener
             }
+            if (snapshot != null) {
+                val tables = snapshot.documents.mapNotNull { doc ->
+                    doc.toObject(DiningTable::class.java)?.copy(id = doc.id)
+                }
+
+                firestore.collection("tableSlots")
+                    .whereEqualTo("restaurantId", restaurantId)
+                    .whereEqualTo("date", date)
+                    .whereEqualTo("time", time)
+                    .whereEqualTo("status", "booked")
+                    .get()
+                    .addOnSuccessListener { slotSnap ->
+                        val bookedTableIds = slotSnap.documents.mapNotNull { it.getString("tableId") }.toSet()
+                        val updatedTables = tables.map { table ->
+                            when {
+                                bookedTableIds.contains(table.id) -> table.copy(status = "booked")
+                                table.status == "booked" -> table.copy(status = "available")
+                                else -> table
+                            }
+                        }
+                        onChange(updatedTables)
+                    }
+                    .addOnFailureListener { queryError ->
+                        Log.e(TAG, "observeTables slot query failed: ${queryError.message}", queryError)
+                        onError(queryError)
+                    }
+            } else {
+                onError(IllegalStateException(ERROR_TABLES_LOAD_FAILED))
+            }
+        }
+    }
+
+    private fun noOpListener(): ListenerRegistration = object : ListenerRegistration {
+        override fun remove() = Unit
+    }
+
+    private fun isValidSlotCriteria(date: String, time: String): Boolean {
+        val datePattern = when {
+            Regex("\\d{2}/\\d{2}/\\d{4}").matches(date) -> "dd/MM/yyyy"
+            Regex("\\d{4}-\\d{2}-\\d{2}").matches(date) -> "yyyy-MM-dd"
+            else -> return false
+        }
+        val validDate = try {
+            SimpleDateFormat(datePattern, Locale.ROOT).apply { isLenient = false }.parse(date) != null
+        } catch (_: IllegalArgumentException) {
+            false
+        } catch (_: java.text.ParseException) {
+            false
+        }
+        if (!validDate || !Regex("\\d{2}:\\d{2}").matches(time)) return false
+        val timeParts = time.split(":")
+        val hour = timeParts[0].toIntOrNull() ?: return false
+        val minute = timeParts[1].toIntOrNull() ?: return false
+        return hour in 0..23 && minute in 0..59
+    }
+
+    private fun normalizeBookingError(error: Exception): Exception {
+        val message = error.message.orEmpty()
+        val knownCodes = setOf(
+            ERROR_INVALID_SCHEDULE,
+            ERROR_SLOT_CONFLICT,
+            ERROR_BOOKING_INVALID,
+            ERROR_BOOKING_ID_REQUIRED,
+            ERROR_BOOKING_NOT_FOUND,
+            ERROR_BOOKING_STATUS_CONFLICT,
+            ERROR_BOOKING_ALREADY_FINISHED,
+            ERROR_BOOKING_CANCEL_NOT_ALLOWED,
+            ERROR_BOOKING_CANNOT_MODIFY,
+            ERROR_BOOKING_PAST_SCHEDULE,
+            ERROR_BOOKING_RESOURCE_RELEASE_FAILED,
+            ERROR_VOUCHER_RELEASE_FAILED
+        )
+        return if (message in knownCodes ||
+            message.startsWith("${ERROR_BOOKING_STATUS_CONFLICT}:")
+        ) {
+            error
+        } else {
+            IllegalStateException(ERROR_BOOKING_OPERATION_FAILED, error)
+        }
     }
 
     // Giải phóng bàn cho các đơn quá 10 phút chưa hoàn tất cọc
@@ -248,6 +380,8 @@ class BookingRepository(
                         updateBookingStatus(booking.id, BookingStatus.EXPIRED) { result ->
                             result.onSuccess {
                                 Log.i(TAG, "Đã hủy đơn hết hạn #${booking.id} và trả bàn ${booking.tableId}")
+                            }.onFailure { error ->
+                                Log.e(TAG, "Không thể dọn đơn hết hạn #${booking.id}: ${error.message}", error)
                             }
                         }
                     }
@@ -265,7 +399,7 @@ class BookingRepository(
         onResult: (Result<Unit>) -> Unit
     ) {
         if (bookingId.isBlank()) {
-            val err = IllegalArgumentException("bookingId không được để trống")
+            val err = IllegalArgumentException(ERROR_BOOKING_ID_REQUIRED)
             Log.e(TAG, err.message ?: "")
             onResult(Result.failure(err))
             return
@@ -275,7 +409,7 @@ class BookingRepository(
             .addOnSuccessListener { snapshot ->
                 val booking = snapshot.toObject(Booking::class.java)
                 if (booking == null) {
-                    val err = IllegalStateException("Không tìm thấy đơn đặt bàn #$bookingId")
+                    val err = IllegalStateException(ERROR_BOOKING_NOT_FOUND)
                     Log.e(TAG, err.message ?: "")
                     onResult(Result.failure(err))
                     return@addOnSuccessListener
@@ -283,7 +417,7 @@ class BookingRepository(
 
                 val currentStatus = BookingStatus.from(booking.status)
                 if (!currentStatus.canTransitionTo(nextStatus)) {
-                    val err = IllegalStateException("Không thể chuyển trạng thái từ $currentStatus sang $nextStatus")
+                    val err = IllegalStateException(ERROR_BOOKING_STATUS_CONFLICT)
                     Log.e(TAG, err.message ?: "")
                     onResult(Result.failure(err))
                     return@addOnSuccessListener
@@ -311,59 +445,93 @@ class BookingRepository(
                             ReminderScheduler.cancelReminder(bookingId)
                         }
 
-                        // Khi đơn hết hạn hoặc bị hủy, giải phóng bàn lại thành available
+                        // Khi đơn kết thúc, dọn khóa bàn và voucher trước khi báo hoàn tất.
                         if (nextStatus == BookingStatus.EXPIRED ||
                             nextStatus == BookingStatus.CANCELLED ||
-                            nextStatus == BookingStatus.REJECTED
+                            nextStatus == BookingStatus.REJECTED ||
+                            nextStatus == BookingStatus.NO_SHOW
                         ) {
-                            if (booking.restaurantId.isNotEmpty() && booking.tableId.isNotEmpty()) {
-                                firestore.collection("restaurants").document(booking.restaurantId)
-                                    .collection("tables").document(booking.tableId)
-                                    .update("status", "available")
-                                    .addOnFailureListener { e ->
-                                        Log.e(TAG, "Lỗi trả bàn khi hủy đơn: ${e.message}", e)
-                                    }
-                            }
+                            releaseTerminalBookingResources(updatedBooking, onResult)
+                        } else {
+                            onResult(Result.success(Unit))
                         }
-                        onResult(Result.success(Unit))
                     }
                     .addOnFailureListener { error ->
                         Log.e(TAG, "Lỗi updateBookingStatus: ${error.message}", error)
-                        onResult(Result.failure(error))
+                        onResult(Result.failure(normalizeBookingError(error)))
                     }
             }
             .addOnFailureListener { error ->
                 Log.e(TAG, "Lỗi đọc booking để cập nhật trạng thái: ${error.message}", error)
-                onResult(Result.failure(error))
+                onResult(Result.failure(normalizeBookingError(error)))
             }
     }
 
-    // Tạo đơn đặt bàn với Firestore Transaction để chống đặt trùng bàn
+    private fun releaseTerminalBookingResources(
+        booking: Booking,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        val tasks = mutableListOf<Task<*>>()
+        if (booking.restaurantId.isNotBlank() && booking.tableId.isNotBlank()) {
+            tasks += firestore.collection("restaurants").document(booking.restaurantId)
+                .collection("tables").document(booking.tableId)
+                .update("status", "available")
+        }
+        if (booking.tableId.isNotBlank() && booking.date.isNotBlank() && booking.time.isNotBlank()) {
+            val slotId = getSlotDocId(booking.tableId, booking.date, booking.time)
+            tasks += firestore.collection("tableSlots").document(slotId).delete()
+        }
+
+        val finish = { resourceError: Exception? ->
+            VoucherRepository(firestore).releaseVoucher(booking.id) { voucherResult ->
+                when {
+                    resourceError != null -> onResult(
+                        Result.failure(IllegalStateException(ERROR_BOOKING_RESOURCE_RELEASE_FAILED, resourceError))
+                    )
+                    voucherResult.isFailure -> onResult(
+                        Result.failure(
+                            IllegalStateException(ERROR_VOUCHER_RELEASE_FAILED, voucherResult.exceptionOrNull())
+                        )
+                    )
+                    else -> onResult(Result.success(Unit))
+                }
+            }
+        }
+
+        if (tasks.isEmpty()) {
+            finish(null)
+            return
+        }
+        Tasks.whenAll(tasks)
+            .addOnSuccessListener { finish(null) }
+            .addOnFailureListener { finish(it) }
+    }
+
+    // Tạo đơn đặt bàn với Firestore Transaction để chống đặt trùng bàn theo khung giờ
     fun createBookingWithTransaction(
         booking: Booking,
         onResult: (Result<Booking>) -> Unit
     ) {
-        if (booking.restaurantId.isBlank() || booking.tableId.isBlank()) {
-            val err = IllegalArgumentException("Thiếu restaurantId hoặc tableId")
+        if (booking.restaurantId.isBlank() || booking.tableId.isBlank() || booking.date.isBlank() || booking.time.isBlank()) {
+            val err = IllegalArgumentException(ERROR_BOOKING_INVALID)
             Log.e(TAG, err.message ?: "")
             onResult(Result.failure(err))
             return
         }
+        if (!isValidSlotCriteria(booking.date, booking.time)) {
+            onResult(Result.failure(IllegalArgumentException(ERROR_INVALID_SCHEDULE)))
+            return
+        }
 
-        val tableRef = firestore.collection("restaurants").document(booking.restaurantId)
-            .collection("tables").document(booking.tableId)
+        val slotId = getSlotDocId(booking.tableId, booking.date, booking.time)
+        val slotRef = firestore.collection("tableSlots").document(slotId)
         val bookingId = booking.id.ifEmpty { collection.document().id }
         val bookingRef = collection.document(bookingId)
 
         firestore.runTransaction { transaction ->
-            val tableSnapshot = transaction.get(tableRef)
-            if (!tableSnapshot.exists()) {
-                throw IllegalStateException("Bàn không tồn tại trên hệ thống")
-            }
-
-            val tableStatus = tableSnapshot.getString("status") ?: "available"
-            if (tableStatus != "available") {
-                throw IllegalStateException("TABLE_ALREADY_BOOKED")
+            val slotSnap = transaction.get(slotRef)
+            if (slotSnap.exists() && slotSnap.getString("status") == "booked") {
+                throw IllegalStateException(ERROR_SLOT_CONFLICT)
             }
 
             val now = System.currentTimeMillis()
@@ -373,15 +541,25 @@ class BookingRepository(
                 createdAt = now
             )
 
-            // Đánh dấu bàn đã được đặt và lưu đơn đặt bàn
-            transaction.update(tableRef, "status", "booked")
+            val slotData = mapOf(
+                "id" to slotId,
+                "bookingId" to bookingId,
+                "restaurantId" to booking.restaurantId,
+                "tableId" to booking.tableId,
+                "date" to booking.date,
+                "time" to booking.time,
+                "status" to "booked",
+                "createdAt" to now
+            )
+
+            transaction.set(slotRef, slotData)
             transaction.set(bookingRef, finalBooking)
             finalBooking
         }.addOnSuccessListener { createdBooking ->
             onResult(Result.success(createdBooking))
         }.addOnFailureListener { error ->
             Log.e(TAG, "Lỗi transaction createBooking: ${error.message}", error)
-            onResult(Result.failure(error))
+            onResult(Result.failure(normalizeBookingError(error)))
         }
     }
 
@@ -393,7 +571,7 @@ class BookingRepository(
         onResult: (Result<Unit>) -> Unit
     ) {
         if (bookingId.isBlank()) {
-            onResult(Result.failure(IllegalArgumentException("bookingId rỗng")))
+            onResult(Result.failure(IllegalArgumentException(ERROR_BOOKING_ID_REQUIRED)))
             return
         }
 
@@ -403,14 +581,14 @@ class BookingRepository(
         firestore.runTransaction { transaction ->
             val snapshot = transaction.get(bookingRef)
             if (!snapshot.exists()) {
-                throw IllegalStateException("Không tìm thấy đơn đặt bàn #$bookingId")
+                throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
             }
 
             val currentStatusStr = snapshot.getString("status") ?: BookingStatus.PENDING.name
             val currentStatus = BookingStatus.from(currentStatusStr)
 
             if (!currentStatus.canTransitionTo(BookingStatus.CONFIRMED)) {
-                throw IllegalStateException("STATUS_CONFLICT:$currentStatusStr")
+                throw IllegalStateException("${ERROR_BOOKING_STATUS_CONFLICT}:$currentStatusStr")
             }
 
             val bookingObj = snapshot.toObject(Booking::class.java) ?: Booking(id = bookingId)
@@ -431,7 +609,7 @@ class BookingRepository(
             onResult(Result.success(Unit))
         }.addOnFailureListener { error ->
             Log.e(TAG, "Lỗi confirmBookingByOwner: ${error.message}", error)
-            onResult(Result.failure(error))
+            onResult(Result.failure(normalizeBookingError(error)))
         }
     }
 
@@ -444,7 +622,7 @@ class BookingRepository(
         onResult: (Result<Unit>) -> Unit
     ) {
         if (bookingId.isBlank()) {
-            onResult(Result.failure(IllegalArgumentException("bookingId rỗng")))
+            onResult(Result.failure(IllegalArgumentException(ERROR_BOOKING_ID_REQUIRED)))
             return
         }
 
@@ -454,14 +632,14 @@ class BookingRepository(
         firestore.runTransaction { transaction ->
             val snapshot = transaction.get(bookingRef)
             if (!snapshot.exists()) {
-                throw IllegalStateException("Không tìm thấy đơn đặt bàn #$bookingId")
+                throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
             }
 
             val currentStatusStr = snapshot.getString("status") ?: BookingStatus.PENDING.name
             val currentStatus = BookingStatus.from(currentStatusStr)
 
             if (!currentStatus.canTransitionTo(BookingStatus.REJECTED)) {
-                throw IllegalStateException("STATUS_CONFLICT:$currentStatusStr")
+                throw IllegalStateException("${ERROR_BOOKING_STATUS_CONFLICT}:$currentStatusStr")
             }
 
             val restaurantId = snapshot.getString("restaurantId").orEmpty()
@@ -480,14 +658,19 @@ class BookingRepository(
             // 1. Đổi trạng thái booking thành REJECTED
             transaction.update(bookingRef, "status", BookingStatus.REJECTED.name)
 
-            // 2. Trả bàn về trạng thái available
+            // 2. Trả bàn về trạng thái available và xóa slot khóa
             if (restaurantId.isNotBlank() && tableId.isNotBlank()) {
                 val tableRef = firestore.collection("restaurants").document(restaurantId)
                     .collection("tables").document(tableId)
                 transaction.update(tableRef, "status", "available")
             }
 
-            // 3. Tạo bản ghi hoàn cọc (refund)
+            if (tableId.isNotBlank() && bookingObj.date.isNotBlank() && bookingObj.time.isNotBlank()) {
+                val slotId = getSlotDocId(tableId, bookingObj.date, bookingObj.time)
+                transaction.delete(firestore.collection("tableSlots").document(slotId))
+            }
+
+            // 4. Tạo bản ghi hoàn cọc (refund)
             val refundPaymentId = "PAY_${bookingId}_REFUND"
             val refundRef = firestore.collection("payments").document(refundPaymentId)
             val refundPayment = com.ute.quanlydatban.data.model.Payment(
@@ -507,10 +690,20 @@ class BookingRepository(
             Log.e("NotiEvent", "rejectBookingByOwner success -> bookingId: $bookingId, userId: ${bookingToNotify.userId}")
             NotificationRepository().createEventNotification(bookingToNotify, BookingStatus.REJECTED)
             ReminderScheduler.cancelReminder(bookingId)
-            onResult(Result.success(Unit))
+            VoucherRepository(firestore).releaseVoucher(bookingId) { result ->
+                if (result.isSuccess) {
+                    onResult(Result.success(Unit))
+                } else {
+                    onResult(
+                        Result.failure(
+                            IllegalStateException(ERROR_VOUCHER_RELEASE_FAILED, result.exceptionOrNull())
+                        )
+                    )
+                }
+            }
         }.addOnFailureListener { error ->
             Log.e(TAG, "Lỗi rejectBookingByOwner: ${error.message}", error)
-            onResult(Result.failure(error))
+            onResult(Result.failure(normalizeBookingError(error)))
         }
     }
 
@@ -527,7 +720,7 @@ class BookingRepository(
         onResult: (Result<Unit>) -> Unit
     ) {
         if (bookingId.isBlank()) {
-            onResult(Result.failure(IllegalArgumentException("bookingId không được để trống")))
+            onResult(Result.failure(IllegalArgumentException(ERROR_BOOKING_ID_REQUIRED)))
             return
         }
 
@@ -536,15 +729,15 @@ class BookingRepository(
         firestore.runTransaction { transaction ->
             val snapshot = transaction.get(bookingRef)
             if (!snapshot.exists()) {
-                throw IllegalStateException("Không tìm thấy đơn đặt bàn #$bookingId")
+                throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
             }
 
             val booking = snapshot.toObject(Booking::class.java)
-                ?: throw IllegalStateException("Không đọc được dữ liệu đơn đặt bàn")
+                ?: throw IllegalStateException(ERROR_BOOKING_INVALID)
 
             val currentStatus = BookingStatus.from(booking.status)
             if (currentStatus == BookingStatus.CHECKED_IN || currentStatus == BookingStatus.SERVING) {
-                throw IllegalStateException("CANNOT_CANCEL_CHECKED_IN")
+                throw IllegalStateException(ERROR_BOOKING_CANCEL_NOT_ALLOWED)
             }
             if (currentStatus == BookingStatus.CANCELLED ||
                 currentStatus == BookingStatus.REJECTED ||
@@ -552,25 +745,30 @@ class BookingRepository(
                 currentStatus == BookingStatus.NO_SHOW ||
                 currentStatus == BookingStatus.COMPLETED
             ) {
-                throw IllegalStateException("ALREADY_FINISHED")
+                throw IllegalStateException(ERROR_BOOKING_ALREADY_FINISHED)
             }
 
             // Kiểm tra xem đơn đã qua thời gian hẹn chưa
             if (isPastSchedule(booking.date, booking.time)) {
-                throw IllegalStateException("PAST_APPOINTMENT_TIME")
+                throw IllegalStateException(ERROR_BOOKING_PAST_SCHEDULE)
             }
 
             // 1. Cập nhật trạng thái booking thành CANCELLED
             transaction.update(bookingRef, "status", BookingStatus.CANCELLED.name)
 
-            // 2. Trả bàn về available
+            // 2. Trả bàn về available và xóa slot khóa
             if (booking.restaurantId.isNotBlank() && booking.tableId.isNotBlank()) {
                 val tableRef = firestore.collection("restaurants").document(booking.restaurantId)
                     .collection("tables").document(booking.tableId)
                 transaction.update(tableRef, "status", "available")
             }
 
-            // 3. Hoàn tiền cọc trong collection payments
+            if (booking.tableId.isNotBlank() && booking.date.isNotBlank() && booking.time.isNotBlank()) {
+                val slotId = getSlotDocId(booking.tableId, booking.date, booking.time)
+                transaction.delete(firestore.collection("tableSlots").document(slotId))
+            }
+
+            // 4. Hoàn tiền cọc trong collection payments
             val refundPaymentId = "PAY_${bookingId}_REFUND"
             val refundRef = firestore.collection("payments").document(refundPaymentId)
             val refundPayment = Payment(
@@ -598,10 +796,20 @@ class BookingRepository(
                 }
             Log.i(TAG, "Khách đã hủy thành công đơn #$bookingId")
             ReminderScheduler.cancelReminder(bookingId)
-            onResult(Result.success(Unit))
+            VoucherRepository(firestore).releaseVoucher(bookingId) { result ->
+                if (result.isSuccess) {
+                    onResult(Result.success(Unit))
+                } else {
+                    onResult(
+                        Result.failure(
+                            IllegalStateException(ERROR_VOUCHER_RELEASE_FAILED, result.exceptionOrNull())
+                        )
+                    )
+                }
+            }
         }.addOnFailureListener { error ->
             Log.e(TAG, "Lỗi cancelBookingByCustomer: ${error.message}", error)
-            onResult(Result.failure(error))
+            onResult(Result.failure(normalizeBookingError(error)))
         }
     }
 
@@ -618,125 +826,108 @@ class BookingRepository(
         newTableId: String?,
         onResult: (Result<Unit>) -> Unit
     ) {
-        if (bookingId.isBlank() || newDate.isBlank() || newTime.isBlank()) {
-            onResult(Result.failure(IllegalArgumentException("Thiếu thông tin đổi lịch hẹn")))
+        if (bookingId.isBlank()) {
+            onResult(Result.failure(IllegalArgumentException(ERROR_BOOKING_ID_REQUIRED)))
+            return
+        }
+        if (!isValidSlotCriteria(newDate, newTime)) {
+            onResult(Result.failure(IllegalArgumentException(ERROR_INVALID_SCHEDULE)))
             return
         }
 
         if (isPastSchedule(newDate, newTime)) {
-            onResult(Result.failure(IllegalArgumentException("PAST_NEW_SCHEDULE")))
+            onResult(Result.failure(IllegalArgumentException(ERROR_BOOKING_PAST_SCHEDULE)))
             return
         }
 
-        collection.document(bookingId).get()
-            .addOnSuccessListener { snapshot ->
-                if (!snapshot.exists()) {
-                    onResult(Result.failure(IllegalStateException("Không tìm thấy đơn #$bookingId")))
-                    return@addOnSuccessListener
-                }
+        val bookingRef = collection.document(bookingId)
 
-                val booking = snapshot.toObject(Booking::class.java)
-                if (booking == null) {
-                    onResult(Result.failure(IllegalStateException("Lỗi dữ liệu booking")))
-                    return@addOnSuccessListener
-                }
-
-                val currentStatus = BookingStatus.from(booking.status)
-                if (currentStatus == BookingStatus.CHECKED_IN || currentStatus == BookingStatus.SERVING) {
-                    onResult(Result.failure(IllegalStateException("CANNOT_MODIFY_CHECKED_IN")))
-                    return@addOnSuccessListener
-                }
-                if (currentStatus == BookingStatus.CANCELLED ||
-                    currentStatus == BookingStatus.REJECTED ||
-                    currentStatus == BookingStatus.EXPIRED ||
-                    currentStatus == BookingStatus.NO_SHOW ||
-                    currentStatus == BookingStatus.COMPLETED
-                ) {
-                    onResult(Result.failure(IllegalStateException("ALREADY_FINISHED")))
-                    return@addOnSuccessListener
-                }
-
-                if (isPastSchedule(booking.date, booking.time)) {
-                    onResult(Result.failure(IllegalStateException("PAST_APPOINTMENT_TIME")))
-                    return@addOnSuccessListener
-                }
-
-                val targetTableId = if (!newTableId.isNullOrBlank()) newTableId else booking.tableId
-
-                // Kiểm tra trùng lịch trên Firestore
-                collection
-                    .whereEqualTo("restaurantId", booking.restaurantId)
-                    .whereEqualTo("tableId", targetTableId)
-                    .whereEqualTo("date", newDate)
-                    .whereEqualTo("time", newTime)
-                    .get()
-                    .addOnSuccessListener { querySnapshot ->
-                        val hasConflict = querySnapshot.documents.any { doc ->
-                            if (doc.id == bookingId) return@any false
-                            val b = doc.toObject(Booking::class.java) ?: return@any false
-                            val st = BookingStatus.from(b.status)
-                            st != BookingStatus.CANCELLED &&
-                                st != BookingStatus.REJECTED &&
-                                st != BookingStatus.EXPIRED &&
-                                st != BookingStatus.NO_SHOW
-                        }
-
-                        if (hasConflict) {
-                            onResult(Result.failure(IllegalStateException("TABLE_CONFLICT")))
-                            return@addOnSuccessListener
-                        }
-
-                        // Thực hiện đổi lịch
-                        val bookingRef = collection.document(bookingId)
-                        val updates = mutableMapOf<String, Any>(
-                            "date" to newDate,
-                            "time" to newTime,
-                            "tableId" to targetTableId
-                        )
-
-                        firestore.runTransaction { tx ->
-                            // Nếu đổi bàn khác, cập nhật bàn cũ thành available và bàn mới thành booked
-                            if (targetTableId != booking.tableId && booking.restaurantId.isNotBlank()) {
-                                if (booking.tableId.isNotBlank()) {
-                                    val oldTableRef = firestore.collection("restaurants")
-                                        .document(booking.restaurantId)
-                                        .collection("tables").document(booking.tableId)
-                                    tx.update(oldTableRef, "status", "available")
-                                }
-                                val newTableRef = firestore.collection("restaurants")
-                                    .document(booking.restaurantId)
-                                    .collection("tables").document(targetTableId)
-                                tx.update(newTableRef, "status", "booked")
-                            }
-                            tx.update(bookingRef, updates)
-                            null
-                        }.addOnSuccessListener {
-                            Log.i(TAG, "Đã đổi lịch thành công cho đơn #$bookingId")
-                            ReminderScheduler.cancelReminder(bookingId)
-                            if (currentStatus == BookingStatus.CONFIRMED) {
-                                val updatedBooking = booking.copy(
-                                    id = bookingId,
-                                    date = newDate,
-                                    time = newTime,
-                                    tableId = targetTableId
-                                )
-                                ReminderScheduler.scheduleReminder(updatedBooking)
-                            }
-                            onResult(Result.success(Unit))
-                        }.addOnFailureListener { err ->
-                            Log.e(TAG, "Lỗi transaction reschedule: ${err.message}", err)
-                            onResult(Result.failure(err))
-                        }
-                    }
-                    .addOnFailureListener { err ->
-                        Log.e(TAG, "Lỗi kiểm tra trùng lịch: ${err.message}", err)
-                        onResult(Result.failure(err))
-                    }
+        firestore.runTransaction { tx ->
+            val snapshot = tx.get(bookingRef)
+            if (!snapshot.exists()) {
+                throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
             }
-            .addOnFailureListener { error ->
-                Log.e(TAG, "Lỗi đọc đơn đổi lịch: ${error.message}", error)
-                onResult(Result.failure(error))
+
+            val booking = snapshot.toObject(Booking::class.java)
+                ?: throw IllegalStateException(ERROR_BOOKING_INVALID)
+
+            val currentStatus = BookingStatus.from(booking.status)
+            if (currentStatus == BookingStatus.CHECKED_IN || currentStatus == BookingStatus.SERVING) {
+                throw IllegalStateException(ERROR_BOOKING_CANNOT_MODIFY)
             }
+            if (currentStatus == BookingStatus.CANCELLED ||
+                currentStatus == BookingStatus.REJECTED ||
+                currentStatus == BookingStatus.EXPIRED ||
+                currentStatus == BookingStatus.NO_SHOW ||
+                currentStatus == BookingStatus.COMPLETED
+            ) {
+                throw IllegalStateException(ERROR_BOOKING_ALREADY_FINISHED)
+            }
+
+            if (isPastSchedule(booking.date, booking.time)) {
+                throw IllegalStateException(ERROR_BOOKING_PAST_SCHEDULE)
+            }
+
+            val targetTableId = if (!newTableId.isNullOrBlank()) newTableId else booking.tableId
+
+            val oldSlotId = getSlotDocId(booking.tableId, booking.date, booking.time)
+            val oldSlotRef = firestore.collection("tableSlots").document(oldSlotId)
+
+            val newSlotId = getSlotDocId(targetTableId, newDate, newTime)
+            val newSlotRef = firestore.collection("tableSlots").document(newSlotId)
+
+            if (newSlotId != oldSlotId) {
+                val newSlotSnap = tx.get(newSlotRef)
+                if (newSlotSnap.exists() && newSlotSnap.getString("status") == "booked") {
+                    throw IllegalStateException(ERROR_SLOT_CONFLICT)
+                }
+
+                tx.delete(oldSlotRef)
+                val now = System.currentTimeMillis()
+                val newSlotData = mapOf(
+                    "id" to newSlotId,
+                    "bookingId" to bookingId,
+                    "restaurantId" to booking.restaurantId,
+                    "tableId" to targetTableId,
+                    "date" to newDate,
+                    "time" to newTime,
+                    "status" to "booked",
+                    "createdAt" to now
+                )
+                tx.set(newSlotRef, newSlotData)
+            }
+
+            val updates = mutableMapOf<String, Any>(
+                "date" to newDate,
+                "time" to newTime,
+                "tableId" to targetTableId
+            )
+            tx.update(bookingRef, updates)
+            booking
+        }.addOnSuccessListener { updatedBooking ->
+            Log.i(TAG, "Đã đổi lịch thành công cho đơn #$bookingId")
+            ReminderScheduler.cancelReminder(bookingId)
+            val st = BookingStatus.from(updatedBooking.status)
+            if (st == BookingStatus.CONFIRMED) {
+                val newBooking = updatedBooking.copy(
+                    id = bookingId,
+                    date = newDate,
+                    time = newTime,
+                    tableId = if (!newTableId.isNullOrBlank()) newTableId else updatedBooking.tableId
+                )
+                ReminderScheduler.scheduleReminder(newBooking)
+            }
+            onResult(Result.success(Unit))
+        }.addOnFailureListener { err ->
+            Log.e(TAG, "Lỗi transaction reschedule: ${err.message}", err)
+            when (err.message) {
+                ERROR_SLOT_CONFLICT -> onResult(Result.failure(IllegalStateException(ERROR_SLOT_CONFLICT)))
+                ERROR_BOOKING_CANNOT_MODIFY -> onResult(Result.failure(IllegalStateException(ERROR_BOOKING_CANNOT_MODIFY)))
+                ERROR_BOOKING_ALREADY_FINISHED -> onResult(Result.failure(IllegalStateException(ERROR_BOOKING_ALREADY_FINISHED)))
+                ERROR_BOOKING_PAST_SCHEDULE -> onResult(Result.failure(IllegalStateException(ERROR_BOOKING_PAST_SCHEDULE)))
+                else -> onResult(Result.failure(normalizeBookingError(err)))
+            }
+        }
     }
 
     /**
@@ -792,6 +983,8 @@ class BookingRepository(
                                     BookingStatus.NO_SHOW
                                 )
                                 // TODO(T32): Báo danh sách chờ khi có bàn trống (nhả bàn)
+                            }.onFailure { error ->
+                                Log.e(TAG, "Không thể dọn đơn NO_SHOW #${booking.id}: ${error.message}", error)
                             }
                         }
                     }
