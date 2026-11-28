@@ -20,7 +20,7 @@ class BookingReminderUnitTest {
 
         // Exactly 2 hours before booking
         val nowMillis = bookingTimeMillis - 2 * 60 * 60 * 1000L
-        val delay = ReminderScheduler.calculateDelay(baseDateStr, baseTimeStr, nowMillis)
+        val delay = ReminderScheduler.calculateDelay(dateStr = baseDateStr, timeStr = baseTimeStr, nowMillis = nowMillis)
 
         assertNotNull(delay)
         // Delay should be exactly 1 hour (bookingTime - 1h - now)
@@ -35,7 +35,7 @@ class BookingReminderUnitTest {
 
         // 45 minutes before booking (< 1h)
         val nowMillis = bookingTimeMillis - 45 * 60 * 1000L
-        val delay = ReminderScheduler.calculateDelay(baseDateStr, baseTimeStr, nowMillis)
+        val delay = ReminderScheduler.calculateDelay(dateStr = baseDateStr, timeStr = baseTimeStr, nowMillis = nowMillis)
 
         assertNotNull(delay)
         assertEquals(0L, delay)
@@ -49,7 +49,7 @@ class BookingReminderUnitTest {
 
         // 10 minutes after booking (in the past)
         val nowMillis = bookingTimeMillis + 10 * 60 * 1000L
-        val delay = ReminderScheduler.calculateDelay(baseDateStr, baseTimeStr, nowMillis)
+        val delay = ReminderScheduler.calculateDelay(dateStr = baseDateStr, timeStr = baseTimeStr, nowMillis = nowMillis)
 
         assertNull(delay)
     }
@@ -58,9 +58,9 @@ class BookingReminderUnitTest {
     fun testInvalidDateTime_ReturnsNull() {
         val nowMillis = 1700000000000L
 
-        assertNull(ReminderScheduler.calculateDelay("", "18:00", nowMillis))
-        assertNull(ReminderScheduler.calculateDelay("20/11/2026", "", nowMillis))
-        assertNull(ReminderScheduler.calculateDelay("invalid-date", "invalid-time", nowMillis))
+        assertNull(ReminderScheduler.calculateDelay(dateStr = "", timeStr = "18:00", nowMillis = nowMillis))
+        assertNull(ReminderScheduler.calculateDelay(dateStr = "20/11/2026", timeStr = "", nowMillis = nowMillis))
+        assertNull(ReminderScheduler.calculateDelay(dateStr = "invalid-date", timeStr = "invalid-time", nowMillis = nowMillis))
     }
 
     @Test

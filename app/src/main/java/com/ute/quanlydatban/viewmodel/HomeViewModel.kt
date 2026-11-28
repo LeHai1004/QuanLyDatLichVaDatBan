@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.ute.quanlydatban.data.model.MenuItem
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.data.repository.RestaurantRepository
+import com.ute.quanlydatban.util.removeAccents
 import com.ute.quanlydatban.util.toViMessage
 import java.util.Calendar
 
@@ -113,13 +114,13 @@ class HomeViewModel(
 
     // Thực hiện lọc kết hợp theo từ khóa, loại món và đánh giá
     fun applySearchAndFilter() {
-        val query = _searchQuery.value.orEmpty().trim().lowercase()
+        val query = removeAccents(_searchQuery.value.orEmpty().trim())
         val category = _selectedCategory.value.orEmpty()
         val ratingThreshold = _minRating.value ?: 0.0
 
         val list = _restaurants.value.orEmpty()
         val filtered = list.filter { r ->
-            val matchName = query.isEmpty() || r.name.lowercase().contains(query)
+            val matchName = query.isEmpty() || removeAccents(r.name).contains(query)
             val matchCategory = category == "Tất cả" || r.category.equals(category, ignoreCase = true)
             val matchRating = r.rating >= ratingThreshold
             matchName && matchCategory && matchRating
