@@ -14,10 +14,16 @@ import com.ute.quanlydatban.data.repository.BookingRepository
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
 class BookingViewModel(
     private val bookingRepository: BookingRepository = BookingRepository()
 ) : ViewModel() {
+
+    companion object {
+        const val ERROR_NO_DATE = "BOOKING_NO_DATE"
+        const val ERROR_SELECTED_TIME_PASSED = "BOOKING_SELECTED_TIME_PASSED"
+    }
 
     private val _restaurant = MutableLiveData<Restaurant?>()
     val restaurant: LiveData<Restaurant?> = _restaurant
@@ -148,7 +154,7 @@ class BookingViewModel(
         val res = _restaurant.value
 
         if (date.isNullOrBlank()) {
-            _errorMessage.value = "Vui lòng chọn ngày đặt bàn."
+            _errorMessage.value = ERROR_NO_DATE
             return false
         }
 
@@ -159,11 +165,13 @@ class BookingViewModel(
 
         // Kiểm tra thời gian không được ở quá khứ
         try {
-            val format = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-            val parsed = format.parse("$date $time") ?: return false
-            val selectedCalendar = Calendar.getInstance().apply { setTime(parsed) }
-            if (selectedCalendar.before(Calendar.getInstance())) {
-                _errorMessage.value = "Vui lòng chọn ngày và giờ trong tương lai."
+            val format = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).apply {
+                timeZone = TimeZone.getTimeZone("Asia/Ho_Chi_Minh")
+                isLenient = false
+            }
+            val selectedDateTime = format.parse("$date $time") ?: return false
+            if (selectedDateTime.time <= System.currentTimeMillis()) {
+                _errorMessage.value = ERROR_SELECTED_TIME_PASSED
                 return false
             }
         } catch (e: Exception) {
