@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
@@ -14,6 +15,7 @@ import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.databinding.ActivityBookingQrBinding
 import com.ute.quanlydatban.util.QrCodeGenerator
 import com.ute.quanlydatban.util.SnackbarHelper
+import com.ute.quanlydatban.util.formatMoney
 import com.ute.quanlydatban.viewmodel.PaymentViewModel
 
 class BookingQRActivity : AppCompatActivity() {
@@ -26,6 +28,7 @@ class BookingQRActivity : AppCompatActivity() {
 
     private var bookingId: String = ""
     private var restaurantId: String = ""
+    private var hasStartedBookingLoad = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +42,8 @@ class BookingQRActivity : AppCompatActivity() {
             insets
         }
 
+        binding.llBottomActions.visibility = View.GONE
+        setBookingContentVisible(false)
         initIntentData()
         setupListeners()
         observeViewModel()
@@ -47,6 +52,7 @@ class BookingQRActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         if (bookingId.isNotBlank()) {
+            hasStartedBookingLoad = true
             viewModel.startListeningBooking(bookingId)
         }
     }
@@ -61,7 +67,8 @@ class BookingQRActivity : AppCompatActivity() {
         restaurantId = intent.getStringExtra(EXTRA_RESTAURANT_ID).orEmpty()
 
         if (bookingId.isEmpty()) {
-            SnackbarHelper.show(binding.root, getString(R.string.payment_missing_booking_id))
+            showEmptyState()
+            SnackbarHelper.show(binding.root, getString(R.string.qr_detail_error_missing_id))
             return
         }
 
@@ -113,11 +120,18 @@ class BookingQRActivity : AppCompatActivity() {
     private fun observeViewModel() {
         viewModel.booking.observe(this) { b ->
             if (b != null) {
+                showBookingState()
+                viewModel.loadBookingDetailExtras(b)
                 renderStatus(b)
 
                 val guestsStr = getString(R.string.booking_guest_format, b.guests)
                 val summary = listOf(b.date, b.time, guestsStr).filter { it.isNotBlank() }.joinToString(" · ")
                 binding.tvBookingDateTimeGuests.text = summary
+                binding.tvDetailDateTime.text = listOf(b.date, b.time).filter { it.isNotBlank() }.joinToString(" · ")
+                binding.tvDetailGuests.text = guestsStr
+                binding.tvDetailDeposit.text = formatMoney(b.depositAmount)
+                binding.tvDetailTable.text = getString(R.string.qr_detail_table_loading)
+                binding.tvRoomTableLabel.text = getString(R.string.qr_detail_table_loading)
 
                 val code = "BT${b.id}".take(12)
                 binding.tvBookingCode.text = code
@@ -125,6 +139,47 @@ class BookingQRActivity : AppCompatActivity() {
                 val qrString = if (b.qrCode.isNotBlank()) b.qrCode else "BOOKTABLE_TICKET:$code"
                 val qrBitmap = QrCodeGenerator.generateQrBitmap(qrString)
                 binding.ivQrTicket.setImageBitmap(qrBitmap)
+            } else if (
+                hasStartedBookingLoad &&
+                viewModel.isLoading.value != true &&
+                viewModel.errorMessage.value.isNullOrBlank()
+            ) {
+                showEmptyState()
+            }
+        }
+
+        viewModel.isLoading.observe(this) { loading ->
+            if (loading) {
+                showLoadingState()
+            } else if (
+                hasStartedBookingLoad &&
+                viewModel.booking.value == null &&
+                viewModel.errorMessage.value.isNullOrBlank()
+            ) {
+                showEmptyState()
+            }
+        }
+
+        viewModel.bookingTable.observe(this) { table ->
+            val booking = viewModel.booking.value ?: return@observe
+            val tableLabel = when {
+                table == null && booking.tableId.isBlank() -> getString(R.string.qr_detail_table_missing)
+                table == null -> getString(R.string.qr_detail_table_table_format, booking.tableId)
+                table.type == "room" -> getString(R.string.qr_detail_table_room_format, table.name, table.floor)
+                else -> getString(R.string.qr_detail_table_table_format, table.name)
+            }
+            binding.tvDetailTable.text = tableLabel
+            binding.tvRoomTableLabel.text = tableLabel
+        }
+
+        viewModel.orderItems.observe(this) { items ->
+            if (items.isEmpty()) {
+                binding.llPreOrderItems.visibility = View.GONE
+            } else {
+                binding.tvPreOrderItems.text = items.joinToString("\n") { item ->
+                    getString(R.string.qr_detail_preorder_item_format, item.name, item.qty)
+                }
+                binding.llPreOrderItems.visibility = View.VISIBLE
             }
         }
 
@@ -137,48 +192,128 @@ class BookingQRActivity : AppCompatActivity() {
 
         viewModel.errorMessage.observe(this) { err ->
             if (!err.isNullOrBlank()) {
-                SnackbarHelper.show(binding.root, err) {
-                    if (bookingId.isNotBlank()) {
-                        viewModel.startListeningBooking(bookingId)
-                    }
+                binding.llQrLoadingState.visibility = View.GONE
+                if (viewModel.booking.value == null) {
+                    binding.llQrEmptyState.visibility = View.GONE
+                    hideBookingContent()
                 }
+                val message = when (err) {
+                    PaymentViewModel.ERROR_QR_TABLE_LOAD -> getString(R.string.qr_detail_error_table)
+                    PaymentViewModel.ERROR_QR_ORDER_ITEMS_LOAD -> getString(R.string.qr_detail_error_items)
+                    else -> getString(R.string.qr_detail_error_generic)
+                }
+                SnackbarHelper.show(binding.root, message)
                 viewModel.clearMessages()
             }
         }
     }
 
+    private fun showLoadingState() {
+        binding.llQrLoadingState.visibility = View.VISIBLE
+        binding.llQrEmptyState.visibility = View.GONE
+        hideBookingContent()
+    }
+
+    private fun showEmptyState() {
+        binding.llQrLoadingState.visibility = View.GONE
+        binding.llQrEmptyState.visibility = View.VISIBLE
+        hideBookingContent()
+    }
+
+    private fun showBookingState() {
+        binding.llQrLoadingState.visibility = View.GONE
+        binding.llQrEmptyState.visibility = View.GONE
+        setBookingContentVisible(true)
+    }
+
+    private fun hideBookingContent() {
+        setBookingContentVisible(false)
+        binding.llBottomActions.visibility = View.GONE
+    }
+
+    private fun setBookingContentVisible(visible: Boolean) {
+        val visibility = if (visible) View.VISIBLE else View.GONE
+        binding.tvQrIntroTitle.visibility = visibility
+        binding.tvQrIntroSubtitle.visibility = visibility
+        binding.llTicketCard.visibility = visibility
+        if (!visible) {
+            binding.tvQrTicketFooterNote.visibility = View.GONE
+            binding.llBookingDetails.visibility = View.GONE
+            binding.llPreOrderItems.visibility = View.GONE
+        } else {
+            binding.llBookingDetails.visibility = View.VISIBLE
+        }
+    }
+
     private fun renderStatus(b: Booking) {
         val status = BookingStatus.from(b.status)
-        val statusText = when (status) {
-            BookingStatus.PENDING, BookingStatus.WAITING -> "Chờ xác nhận"
-            BookingStatus.CONFIRMED -> "Đã xác nhận"
-            BookingStatus.CHECKED_IN -> "Đã nhận bàn (Check-in)"
-            BookingStatus.SERVING -> "Đang phục vụ"
-            BookingStatus.PAID -> "Đã thanh toán"
-            BookingStatus.COMPLETED -> "Đã hoàn tất"
-            BookingStatus.REJECTED -> "Đã bị từ chối"
-            BookingStatus.EXPIRED -> "Đã hết hạn"
-            BookingStatus.CANCELLED -> "Đã hủy"
-            BookingStatus.NO_SHOW -> "Không đến (No-show)"
+        val statusTextId = when (status) {
+            BookingStatus.PENDING -> R.string.history_status_pending
+            BookingStatus.WAITING -> R.string.history_status_waiting
+            BookingStatus.CONFIRMED -> R.string.history_status_confirmed
+            BookingStatus.CHECKED_IN -> R.string.history_status_checked_in
+            BookingStatus.SERVING -> R.string.history_status_serving
+            BookingStatus.PAID -> R.string.history_status_paid
+            BookingStatus.COMPLETED -> R.string.history_status_completed
+            BookingStatus.REJECTED -> R.string.history_status_rejected
+            BookingStatus.EXPIRED -> R.string.history_status_expired
+            BookingStatus.CANCELLED -> R.string.history_status_cancelled
+            BookingStatus.NO_SHOW -> R.string.history_status_no_show
         }
-        binding.tvTicketStatus.text = statusText
+        binding.tvTicketStatus.setText(statusTextId)
+        binding.tvDetailStatus.setText(statusTextId)
+
+        val (statusBackgroundId, statusBackgroundColorId, statusColorId) = when (status) {
+            BookingStatus.PENDING, BookingStatus.WAITING, BookingStatus.CONFIRMED ->
+                Triple(
+                    R.drawable.bg_history_status_confirmed,
+                    R.color.history_status_confirmed_bg,
+                    R.color.history_status_confirmed_text
+                )
+            BookingStatus.CHECKED_IN, BookingStatus.SERVING ->
+                Triple(
+                    R.drawable.bg_history_status_serving,
+                    R.color.history_status_serving_bg,
+                    R.color.history_status_serving_text
+                )
+            BookingStatus.PAID, BookingStatus.COMPLETED ->
+                Triple(
+                    R.drawable.bg_history_status_completed,
+                    R.color.history_status_completed_bg,
+                    R.color.history_status_completed_text
+                )
+            BookingStatus.CANCELLED, BookingStatus.REJECTED, BookingStatus.EXPIRED, BookingStatus.NO_SHOW ->
+                Triple(
+                    R.drawable.bg_history_status_cancelled,
+                    R.color.history_status_cancelled_bg,
+                    R.color.history_status_cancelled_text
+                )
+        }
+        binding.tvTicketStatus.setBackgroundResource(statusBackgroundId)
+        binding.tvTicketStatus.backgroundTintList = ContextCompat.getColorStateList(this, statusBackgroundColorId)
+        binding.tvTicketStatus.setTextColor(ContextCompat.getColor(this, statusColorId))
+
+        val canShowQr = status == BookingStatus.CONFIRMED || status == BookingStatus.CHECKED_IN
+        binding.tvTitle.setText(if (canShowQr) R.string.qr_header_title else R.string.qr_detail_title)
+        binding.tvBreadcrumb.setText(if (canShowQr) R.string.qr_breadcrumb else statusSubtitle(status))
+        binding.tvQrIntroTitle.setText(if (canShowQr) R.string.qr_intro_title else R.string.qr_detail_intro_title)
+        binding.tvQrIntroSubtitle.setText(if (canShowQr) R.string.qr_intro_subtitle else R.string.qr_detail_intro_subtitle)
+        binding.tvQrIntroTitle.visibility = if (canShowQr) View.VISIBLE else View.GONE
+        binding.tvQrIntroSubtitle.visibility = View.VISIBLE
+        binding.ivQrTicket.visibility = if (canShowQr) View.VISIBLE else View.GONE
+        binding.btnManualInput.visibility = if (canShowQr) View.VISIBLE else View.GONE
+        binding.tvQrTicketFooterNote.visibility = if (canShowQr) View.VISIBLE else View.GONE
 
         when (status) {
             BookingStatus.PENDING, BookingStatus.WAITING -> {
-                binding.ivQrTicket.visibility = View.VISIBLE
-                binding.btnManualInput.visibility = View.VISIBLE
                 binding.btnArrived.visibility = View.GONE
                 binding.btnViewMap.visibility = View.VISIBLE
             }
             BookingStatus.CONFIRMED -> {
-                binding.ivQrTicket.visibility = View.VISIBLE
-                binding.btnManualInput.visibility = View.VISIBLE
                 binding.btnArrived.visibility = View.VISIBLE
                 binding.btnViewMap.visibility = View.VISIBLE
             }
             BookingStatus.CHECKED_IN, BookingStatus.SERVING -> {
-                binding.ivQrTicket.visibility = View.VISIBLE
-                binding.btnManualInput.visibility = View.VISIBLE
                 binding.btnArrived.visibility = View.GONE
                 binding.btnViewMap.visibility = View.VISIBLE
             }
@@ -189,6 +324,23 @@ class BookingQRActivity : AppCompatActivity() {
                 binding.btnViewMap.visibility = View.GONE
             }
         }
+
+        val actionsVisible = status == BookingStatus.PENDING || status == BookingStatus.WAITING ||
+            status == BookingStatus.CONFIRMED || status == BookingStatus.CHECKED_IN || status == BookingStatus.SERVING
+        binding.llBottomActions.visibility = if (actionsVisible) View.VISIBLE else View.GONE
+    }
+
+    private fun statusSubtitle(status: BookingStatus): Int = when (status) {
+        BookingStatus.PENDING -> R.string.qr_detail_subtitle_pending
+        BookingStatus.WAITING -> R.string.qr_detail_subtitle_waiting
+        BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN -> R.string.qr_breadcrumb
+        BookingStatus.SERVING -> R.string.qr_detail_subtitle_serving
+        BookingStatus.PAID -> R.string.qr_detail_subtitle_paid
+        BookingStatus.COMPLETED -> R.string.qr_detail_subtitle_completed
+        BookingStatus.REJECTED -> R.string.qr_detail_subtitle_rejected
+        BookingStatus.EXPIRED -> R.string.qr_detail_subtitle_expired
+        BookingStatus.CANCELLED -> R.string.qr_detail_subtitle_cancelled
+        BookingStatus.NO_SHOW -> R.string.qr_detail_subtitle_no_show
     }
 
     companion object {

@@ -7,13 +7,18 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.databinding.FragmentHistoryBinding
+import com.ute.quanlydatban.ui.customer.booking.BookingQRActivity
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.HistoryViewModel
@@ -39,6 +44,7 @@ class HistoryFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        setupHeader()
         setupRecyclerView()
         setupTabs()
         setupListeners()
@@ -47,12 +53,30 @@ class HistoryFragment : Fragment() {
         viewModel.loadUserBookings()
     }
 
+    private fun setupHeader() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val statusBarInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            binding.llHistoryHeader.updatePadding(
+                top = statusBarInset + resources.getDimensionPixelSize(R.dimen.history_header_padding_top)
+            )
+            insets
+        }
+
+        binding.ivBack.setOnClickListener {
+            val navController = findNavController()
+            if (!navController.popBackStack()) {
+                navController.navigate(R.id.customerHomeFragment)
+            }
+        }
+    }
+
     private fun setupRecyclerView() {
         adapter = HistoryAdapter(
             onChangeSchedule = { booking -> handleActionChangeSchedule(booking) },
             onCancelBooking = { booking -> handleActionCancelBooking(booking) },
             onReview = { booking -> handleActionReview(booking) },
-            onReorder = { booking -> handleActionReorder(booking) }
+            onReorder = { booking -> handleActionReorder(booking) },
+            onBookingClick = { booking -> handleBookingClick(booking) }
         )
         binding.rvHistory.layoutManager = LinearLayoutManager(requireContext())
         binding.rvHistory.adapter = adapter
@@ -182,6 +206,14 @@ class HistoryFragment : Fragment() {
 
         val intent = Intent(requireContext(), BookingChangeActivity::class.java).apply {
             putExtra(BookingChangeActivity.EXTRA_BOOKING_ID, booking.id)
+        }
+        startActivity(intent)
+    }
+
+    private fun handleBookingClick(booking: Booking) {
+        val intent = Intent(requireContext(), BookingQRActivity::class.java).apply {
+            putExtra(BookingQRActivity.EXTRA_BOOKING_ID, booking.id)
+            putExtra(BookingQRActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
         }
         startActivity(intent)
     }

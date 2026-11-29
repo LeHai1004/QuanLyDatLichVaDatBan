@@ -18,7 +18,8 @@ class HistoryAdapter(
     private val onChangeSchedule: (Booking) -> Unit,
     private val onCancelBooking: (Booking) -> Unit,
     private val onReview: (Booking) -> Unit,
-    private val onReorder: (Booking) -> Unit
+    private val onReorder: (Booking) -> Unit,
+    private val onBookingClick: (Booking) -> Unit
 ) : ListAdapter<Booking, HistoryAdapter.HistoryViewHolder>(DiffCallback) {
 
     private var restaurantMap: Map<String, Restaurant> = emptyMap()
@@ -102,6 +103,7 @@ class HistoryAdapter(
             }
 
             // Gán sự kiện click
+            binding.root.setOnClickListener { onBookingClick(booking) }
             binding.btnChangeSchedule.setOnClickListener { onChangeSchedule(booking) }
             binding.btnCancelBooking.setOnClickListener { onCancelBooking(booking) }
             binding.btnReview.setOnClickListener { onReview(booking) }
