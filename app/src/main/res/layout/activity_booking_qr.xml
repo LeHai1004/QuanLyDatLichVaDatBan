@@ -68,6 +68,62 @@
             android:paddingHorizontal="@dimen/screen_padding"
             android:paddingBottom="16dp">
 
+            <LinearLayout
+                android:id="@+id/llQrLoadingState"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:padding="@dimen/qr_state_padding"
+                android:visibility="gone">
+
+                <ProgressBar
+                    android:id="@+id/pbQrLoading"
+                    android:layout_width="@dimen/qr_state_icon_size"
+                    android:layout_height="@dimen/qr_state_icon_size" />
+
+                <TextView
+                    android:id="@+id/tvQrLoadingMessage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/qr_details_row_gap"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:text="@string/qr_detail_loading"
+                    android:textColor="@color/booktable_muted"
+                    android:textSize="@dimen/qr_state_message_size" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/llQrEmptyState"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="@dimen/qr_state_padding"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvQrEmptyTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:text="@string/qr_detail_empty_title"
+                    android:textColor="@color/booktable_dark"
+                    android:textSize="@dimen/qr_state_title_size"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvQrEmptyMessage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:gravity="center"
+                    android:text="@string/qr_detail_empty_message"
+                    android:textColor="@color/booktable_muted"
+                    android:textSize="@dimen/qr_state_message_size" />
+            </LinearLayout>
+
             <!-- Introduction -->
             <TextView
                 android:id="@+id/tvQrIntroTitle"
@@ -135,7 +191,9 @@
                     android:text="@string/qr_ticket_status"
                     android:textColor="@color/booking_success_green"
                     android:textSize="10sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:paddingHorizontal="@dimen/qr_status_chip_padding_horizontal"
+                    android:paddingVertical="@dimen/qr_status_chip_padding_vertical" />
 
                 <!-- QR Code View -->
                 <ImageView
@@ -165,6 +223,7 @@
 
                 <!-- Booking Code Section -->
                 <TextView
+                    android:id="@+id/tvBookingCodeLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
@@ -231,6 +290,7 @@
             </LinearLayout>
 
             <TextView
+                android:id="@+id/tvQrTicketFooterNote"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -239,6 +299,187 @@
                 android:text="@string/qr_ticket_footer_note"
                 android:textColor="@color/booktable_muted"
                 android:textSize="10sp" />
+
+            <LinearLayout
+                android:id="@+id/llBookingDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/qr_details_section_margin_top"
+                android:background="@drawable/bg_qr_ticket"
+                android:orientation="vertical"
+                android:padding="@dimen/qr_details_card_padding">
+
+                <TextView
+                    android:id="@+id/tvBookingDetailsTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:text="@string/qr_detail_intro_title"
+                    android:textColor="@color/booktable_dark"
+                    android:textSize="@dimen/qr_details_title_size"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/qr_detail_label_table"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/qr_details_label_size" />
+
+                    <TextView
+                        android:id="@+id/tvDetailTable"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.5"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:gravity="end"
+                        android:text="@string/qr_detail_table_loading"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/qr_details_value_size" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/qr_detail_label_datetime"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/qr_details_label_size" />
+
+                    <TextView
+                        android:id="@+id/tvDetailDateTime"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.5"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:gravity="end"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/qr_details_value_size" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/qr_detail_label_guests"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/qr_details_label_size" />
+
+                    <TextView
+                        android:id="@+id/tvDetailGuests"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.5"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:gravity="end"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/qr_details_value_size" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/qr_detail_label_deposit"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/qr_details_label_size" />
+
+                    <TextView
+                        android:id="@+id/tvDetailDeposit"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.5"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:gravity="end"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/qr_details_value_size" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/qr_detail_label_status"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/qr_details_label_size" />
+
+                    <TextView
+                        android:id="@+id/tvDetailStatus"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.5"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:gravity="end"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/qr_details_value_size" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/llPreOrderItems"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/qr_details_section_margin_top"
+                android:background="@drawable/bg_qr_ticket"
+                android:orientation="vertical"
+                android:padding="@dimen/qr_details_card_padding"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvPreOrderTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:text="@string/qr_detail_preorder_title"
+                    android:textColor="@color/booktable_dark"
+                    android:textSize="@dimen/qr_details_title_size"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPreOrderItems"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:textColor="@color/booktable_dark"
+                    android:textSize="@dimen/qr_details_value_size" />
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

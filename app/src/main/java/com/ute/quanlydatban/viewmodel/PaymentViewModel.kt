@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingStatus
+import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.model.OrderItem
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.data.model.Voucher
@@ -28,6 +29,8 @@ class PaymentViewModel(
     companion object {
         private const val TAG = "PaymentViewModel"
         const val HOLD_TIME_MS = 10 * 60 * 1000L // 10 phút
+        const val ERROR_QR_TABLE_LOAD = "QR_TABLE_LOAD_FAILED"
+        const val ERROR_QR_ORDER_ITEMS_LOAD = "QR_ORDER_ITEMS_LOAD_FAILED"
     }
 
     private val _booking = MutableLiveData<Booking?>()
@@ -35,6 +38,9 @@ class PaymentViewModel(
 
     private val _restaurant = MutableLiveData<Restaurant?>()
     val restaurant: LiveData<Restaurant?> = _restaurant
+
+    private val _bookingTable = MutableLiveData<DiningTable?>()
+    val bookingTable: LiveData<DiningTable?> = _bookingTable
 
     private val _orderItems = MutableLiveData<List<OrderItem>>(emptyList())
     val orderItems: LiveData<List<OrderItem>> = _orderItems
@@ -63,6 +69,38 @@ class PaymentViewModel(
     val isPaymentSuccess: LiveData<Boolean> = _isPaymentSuccess
 
     private var countDownTimer: CountDownTimer? = null
+    private var qrDetailsBookingId = ""
+    private var qrTableLookupKey = ""
+
+    fun loadBookingDetailExtras(booking: Booking) {
+        if (booking.id != qrDetailsBookingId) {
+            qrDetailsBookingId = booking.id
+            _orderItems.value = emptyList()
+            orderRepository.getWhere("bookingId", booking.id) { result ->
+                result.onSuccess { items ->
+                    _orderItems.value = items.filter { it.source == OrderRepository.SOURCE_PRE }
+                }.onFailure {
+                    Log.e(TAG, "Lỗi tải món đặt trước: ${it.message}", it)
+                    _errorMessage.value = ERROR_QR_ORDER_ITEMS_LOAD
+                }
+            }
+        }
+
+        val tableKey = "${booking.restaurantId}_${booking.tableId}"
+        if (tableKey == qrTableLookupKey) return
+        qrTableLookupKey = tableKey
+        _bookingTable.value = null
+        if (booking.restaurantId.isBlank() || booking.tableId.isBlank()) return
+
+        bookingRepository.getTable(booking.restaurantId, booking.tableId) { result ->
+            result.onSuccess { table ->
+                _bookingTable.value = table
+            }.onFailure {
+                Log.e(TAG, "Lỗi tải bàn đặt: ${it.message}", it)
+                _errorMessage.value = ERROR_QR_TABLE_LOAD
+            }
+        }
+    }
 
     fun loadData(bookingId: String, restaurantId: String) {
         if (bookingId.isBlank()) {
@@ -279,11 +317,19 @@ class PaymentViewModel(
         bookingListener = paymentRepository.observeBooking(
             bookingId = bookingId,
             onChange = { b ->
-                _isLoading.value = false
                 _booking.value = b
-                if (b != null && b.restaurantId.isNotBlank() && _restaurant.value == null) {
-                    loadRestaurant(b.restaurantId)
-                    startCountdown(b.createdAt)
+                _isLoading.value = false
+                if (b != null) {
+                    loadBookingDetailExtras(b)
+                    if (b.restaurantId.isNotBlank() && _restaurant.value == null) {
+                        loadRestaurant(b.restaurantId)
+                        startCountdown(b.createdAt)
+                    }
+                } else {
+                    _bookingTable.value = null
+                    _orderItems.value = emptyList()
+                    qrDetailsBookingId = ""
+                    qrTableLookupKey = ""
                 }
             },
             onError = { err ->
@@ -314,4 +360,5 @@ class PaymentViewModel(
             return PaymentViewModel(paymentRepo, bookingRepo, orderRepo) as T
         }
     }
+
 }

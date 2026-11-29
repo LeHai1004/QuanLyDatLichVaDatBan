@@ -7,32 +7,96 @@
     android:background="@color/booktable_cream"
     android:orientation="vertical">
 
-    <!-- Top Header -->
+    <!-- Header -->
     <LinearLayout
+        android:id="@+id/llHistoryHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="12dp">
+        android:paddingHorizontal="@dimen/screen_padding"
+        android:paddingBottom="@dimen/history_header_padding_bottom">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/history_header_action_size"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/ivBack"
+                android:layout_width="@dimen/history_header_action_size"
+                android:layout_height="@dimen/history_header_action_size"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_back_button"
+                android:src="@drawable/ic_auth_back"
+                app:tint="@color/booktable_dark" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/flBrandLogo"
+                    android:layout_width="@dimen/history_brand_icon_box_size"
+                    android:layout_height="@dimen/history_brand_icon_box_size"
+                    android:background="@drawable/bg_button_orange">
+
+                    <ImageView
+                        android:id="@+id/ivBrandLogo"
+                        android:layout_width="@dimen/history_brand_icon_size"
+                        android:layout_height="@dimen/history_brand_icon_size"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_restaurant_placeholder"
+                        app:tint="@color/white" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tvBrandName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/history_brand_icon_gap"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:text="@string/history_brand_name"
+                    android:textColor="@color/booktable_dark"
+                    android:textSize="@dimen/history_brand_text_size"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/ivNotification"
+                android:layout_width="@dimen/history_header_action_size"
+                android:layout_height="@dimen/history_header_action_size"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/history_notification_cd"
+                android:src="@drawable/ic_auth_bell"
+                app:tint="@color/booktable_dark" />
+        </LinearLayout>
 
         <TextView
+            android:id="@+id/tvEyebrow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-black"
-            android:text="@string/history_title"
-            android:textColor="@color/booktable_dark"
-            android:textSize="24sp"
+            android:layout_marginTop="@dimen/history_section_eyebrow_margin"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:text="@string/history_header_eyebrow"
+            android:textColor="@color/booktable_orange"
+            android:textSize="@dimen/history_section_eyebrow_size"
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/tvTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="sans-serif"
-            android:text="@string/history_subtitle"
-            android:textColor="@color/booktable_muted"
-            android:textSize="14sp" />
+            android:layout_marginTop="@dimen/history_section_title_margin"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:text="@string/history_title"
+            android:textColor="@color/booktable_dark"
+            android:textSize="@dimen/history_section_title_size"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- Custom Segmented Tabs (Sắp tới, Đã xong, Đã hủy) -->
