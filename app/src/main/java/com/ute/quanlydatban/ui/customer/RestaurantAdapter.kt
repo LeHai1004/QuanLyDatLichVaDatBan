@@ -2,10 +2,12 @@ package com.ute.quanlydatban.ui.customer
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import coil.load
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.databinding.ItemRestaurantBinding
@@ -36,6 +38,16 @@ class RestaurantAdapter(
 
         fun bind(restaurant: Restaurant) {
             val context = itemView.context
+
+            if (restaurant.imageUrl.isNotBlank()) {
+                binding.ivRestaurantImage.load(restaurant.imageUrl) {
+                    listener(onError = { _, result ->
+                        Log.e("RestaurantImage", "load lỗi: ${restaurant.imageUrl}", result.throwable)
+                    })
+                }
+            } else {
+                binding.ivRestaurantImage.load(null)
+            }
 
             binding.tvRestaurantName.text = restaurant.name
             binding.tvRestaurantCategory.text = restaurant.category

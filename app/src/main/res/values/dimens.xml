@@ -501,4 +501,5 @@
     <!-- Order Tracking & Kitchen (T27) -->
     <dimen name="order_tracking_card_radius">16dp</dimen>
     <dimen name="kitchen_card_radius">14dp</dimen>
+    <dimen name="restaurant_placeholder_icon_size">56dp</dimen>
 </resources>

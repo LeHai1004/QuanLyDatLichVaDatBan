@@ -13,7 +13,7 @@ data class Restaurant(
     val id: String = "", val ownerId: String = "", val name: String = "",
     val address: String = "", val category: String = "",
     val lat: Double = 0.0, val lng: Double = 0.0,
-    val openTime: String = "", val closeTime: String = "",
+    val openTime: String = "", val closeTime: String = "", val imageUrl: String = "",
     val rating: Double = 0.0, val depositAmount: Long = 100_000
 )
 
