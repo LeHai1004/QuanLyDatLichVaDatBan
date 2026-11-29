@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/booktable_cream">
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/svContent"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -511,7 +511,7 @@
                 app:strokeColor="@color/booktable_error"
                 app:strokeWidth="1dp" />
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 
     <!-- Shared States -->
     <include

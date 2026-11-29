@@ -43,34 +43,31 @@
             android:layout_height="40dp" />
     </LinearLayout>
 
-    <!-- 3 States: Loading, Empty, Error -->
-    <include
-        android:id="@+id/layoutStates"
-        layout="@layout/layout_shared_states"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
-
-    <!-- RecyclerView for Favorite Restaurants -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvFavorites"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingHorizontal="12dp"
-        android:paddingTop="6dp"
-        android:paddingBottom="24dp"
-        tools:listitem="@layout/item_favorite" />
+        android:layout_weight="1">
 
-    <!-- Custom Empty State -->
-    <LinearLayout
-        android:id="@+id/llEmptyState"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="24dp"
-        android:visibility="gone">
+        <!-- RecyclerView for Favorite Restaurants -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvFavorites"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="12dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="24dp"
+            tools:listitem="@layout/item_favorite" />
+
+        <!-- Custom Empty State -->
+        <LinearLayout
+            android:id="@+id/llEmptyState"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
 
         <ImageView
             android:layout_width="72dp"
@@ -111,6 +108,14 @@
             android:textColor="@color/white"
             android:textSize="14sp"
             app:cornerRadius="22dp" />
-    </LinearLayout>
+        </LinearLayout>
+
+        <!-- Loading and error states overlay the content area. -->
+        <include
+            android:id="@+id/layoutStates"
+            layout="@layout/layout_shared_states"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
 
 </LinearLayout>

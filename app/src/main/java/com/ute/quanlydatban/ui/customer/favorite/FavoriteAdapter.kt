@@ -6,6 +6,7 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import coil.load
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.databinding.ItemFavoriteBinding
@@ -37,6 +38,12 @@ class FavoriteAdapter(
 
         fun bind(item: Restaurant) {
             val context = itemView.context
+
+            if (item.imageUrl.isNotBlank()) {
+                binding.ivRestaurantBanner.load(item.imageUrl)
+            } else {
+                binding.ivRestaurantBanner.setImageDrawable(null)
+            }
 
             binding.tvRestaurantName.text = item.name
             binding.tvRestaurantCategory.text = item.category

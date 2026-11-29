@@ -21,21 +21,24 @@
         <!-- Banner + Floating Heart Button -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="140dp">
+            android:layout_height="@dimen/restaurant_card_image_height"
+            android:background="@drawable/bg_image_rounded">
+
+            <ImageView
+                android:id="@+id/ivRestaurantPlaceholder"
+                android:layout_width="@dimen/restaurant_placeholder_icon_size"
+                android:layout_height="@dimen/restaurant_placeholder_icon_size"
+                android:layout_gravity="center"
+                android:contentDescription="@string/app_name"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_restaurant_placeholder" />
 
             <ImageView
                 android:id="@+id/ivRestaurantBanner"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@color/placeholder_image_bg"
-                android:contentDescription="@null"
-                android:scaleType="centerCrop"
-                android:src="@drawable/ic_restaurant_placeholder" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_detail_banner_overlay" />
+                android:contentDescription="@string/app_name"
+                android:scaleType="centerCrop" />
 
             <!-- Floating Heart Button -->
             <ImageView
