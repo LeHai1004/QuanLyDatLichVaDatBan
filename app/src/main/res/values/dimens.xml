@@ -554,4 +554,5 @@
     <dimen name="qr_details_label_size">11sp</dimen>
     <dimen name="qr_details_value_size">12sp</dimen>
     <dimen name="qr_details_preorder_item_gap">6dp</dimen>
+    <dimen name="loyalty_tab_content_gap">8dp</dimen>
 </resources>
