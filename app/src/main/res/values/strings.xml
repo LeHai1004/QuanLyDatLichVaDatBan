@@ -1039,4 +1039,5 @@
     <string name="loyalty_error_voucher_inactive">Voucher hiện không khả dụng.</string>
     <string name="loyalty_error_voucher_expired">Voucher đã hết hạn.</string>
     <string name="loyalty_error_insufficient_points">Bạn không đủ điểm để đổi voucher này.</string>
+    <string name="booking_error_selected_time_passed">Giờ này đã qua, vui lòng chọn giờ khác</string>
 </resources>

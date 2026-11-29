@@ -319,9 +319,6 @@ class BookingFragment : Fragment() {
                     R.id.action_bookingFragment_to_tableSelectFragment,
                     bundle
                 )
-            } else {
-                val error = viewModel.errorMessage.value ?: getString(R.string.booking_error_no_date)
-                SnackbarHelper.show(binding.root, error)
             }
         }
     }
@@ -343,6 +340,9 @@ class BookingFragment : Fragment() {
     }
 
     private fun bookingErrorMessage(error: String): String = when (error) {
+        BookingViewModel.ERROR_NO_DATE -> getString(R.string.booking_error_no_date)
+        BookingViewModel.ERROR_SELECTED_TIME_PASSED ->
+            getString(R.string.booking_error_selected_time_passed)
         BookingRepository.ERROR_INVALID_SCHEDULE -> getString(R.string.booking_error_invalid_schedule)
         BookingRepository.ERROR_TABLES_LOAD_FAILED -> getString(R.string.booking_error_tables_load)
         BookingRepository.ERROR_SLOT_CONFLICT -> getString(R.string.booking_change_error_conflict)
