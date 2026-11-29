@@ -29,6 +29,7 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.ute.quanlydatban.R
+import com.ute.quanlydatban.data.repository.CheckInException
 import com.ute.quanlydatban.databinding.ActivityQrScanBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.CheckInViewModel
@@ -84,9 +85,6 @@ class QRScanActivity : AppCompatActivity() {
         bookingId = intent.getStringExtra(EXTRA_BOOKING_ID).orEmpty()
         restaurantId = intent.getStringExtra(EXTRA_RESTAURANT_ID).orEmpty()
 
-        if (bookingId.isEmpty()) {
-            SnackbarHelper.show(binding.root, getString(R.string.qr_scan_error_booking_not_found))
-        }
     }
 
     private fun setupListeners() {
@@ -115,7 +113,7 @@ class QRScanActivity : AppCompatActivity() {
                     .setPositiveButton(R.string.qr_scan_permission_btn_grant) { _, _ ->
                         requestPermissionLauncher.launch(Manifest.permission.CAMERA)
                     }
-                    .setNegativeButton(R.string.qr_scan_btn_manual) { _, _ ->
+                    .setNegativeButton(R.string.qr_scan_btn_manual_entry) { _, _ ->
                         showManualInputDialog()
                     }
                     .show()
@@ -149,7 +147,7 @@ class QRScanActivity : AppCompatActivity() {
                 cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageAnalysis)
             } catch (e: Exception) {
                 Log.e(TAG, "Không thể khởi động camera: ${e.message}", e)
-                SnackbarHelper.show(binding.root, "Không thể khởi động máy ảnh. Bạn hãy nhập mã thủ công.")
+                SnackbarHelper.show(binding.root, getString(R.string.qr_scan_error_camera_start))
             }
         }, ContextCompat.getMainExecutor(this))
     }
@@ -189,16 +187,9 @@ class QRScanActivity : AppCompatActivity() {
     }
 
     private fun handleQrDetected(rawContent: String) {
-        if (bookingId.isEmpty()) {
-            SnackbarHelper.show(binding.root, getString(R.string.qr_scan_error_booking_not_found))
-            resumeScanningDelay()
-            return
-        }
-
         binding.pbScanning.visibility = View.VISIBLE
         viewModel.performCheckIn(bookingId, restaurantId, rawContent)
     }
-
     private fun showManualInputDialog() {
         val container = FrameLayout(this)
         val padding = (20 * resources.displayMetrics.density).toInt()
@@ -242,7 +233,7 @@ class QRScanActivity : AppCompatActivity() {
 
         viewModel.errorMessage.observe(this) { errorMsg ->
             if (!errorMsg.isNullOrBlank()) {
-                SnackbarHelper.show(binding.root, errorMsg)
+                SnackbarHelper.show(binding.root, resolveErrorMessage(errorMsg))
                 viewModel.clearError()
                 resumeScanningDelay()
             }
@@ -265,6 +256,22 @@ class QRScanActivity : AppCompatActivity() {
         Handler(Looper.getMainLooper()).postDelayed({
             isScanningActive = true
         }, 2000)
+    }
+
+    private fun resolveErrorMessage(errorMessage: String): String = when (errorMessage) {
+        CheckInException.NoBookingToday.message -> getString(R.string.qr_scan_error_no_booking_today)
+        CheckInException.NotToday.message -> getString(R.string.qr_scan_error_not_today)
+        CheckInException.TooEarly.message -> getString(R.string.qr_scan_error_too_early)
+        CheckInException.TooLate.message -> getString(R.string.qr_scan_error_too_late)
+        CheckInException.InvalidQr.message -> getString(R.string.qr_scan_error_invalid_qr)
+        CheckInException.WrongRestaurant.message -> getString(R.string.qr_scan_error_wrong_restaurant)
+        CheckInException.NotConfirmed.message -> getString(R.string.qr_scan_error_not_confirmed)
+        CheckInException.Expired.message -> getString(R.string.qr_scan_error_expired)
+        CheckInException.NoShow.message -> getString(R.string.qr_scan_error_no_show)
+        CheckInException.Cancelled.message -> getString(R.string.qr_scan_error_cancelled)
+        CheckInException.AlreadyCheckedIn.message -> getString(R.string.qr_scan_error_already_checked_in)
+        CheckInException.BookingNotFound.message -> getString(R.string.qr_scan_error_booking_not_found)
+        else -> getString(R.string.qr_scan_error_generic)
     }
 
     override fun onDestroy() {

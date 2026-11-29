@@ -1,6 +1,7 @@
 package com.ute.quanlydatban
 
 import android.os.Bundle
+import android.content.Intent
 import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.enableEdgeToEdge
@@ -10,6 +11,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import com.ute.quanlydatban.databinding.ActivityMainBinding
+import com.ute.quanlydatban.ui.customer.booking.QRScanActivity
 import com.ute.quanlydatban.util.SnackbarHelper
 
 class MainActivity : AppCompatActivity() {
@@ -166,6 +168,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun configureCustomerTab(item: LinearLayout, destinationId: Int, index: Int) {
         item.setOnClickListener {
+            if (index == CUSTOMER_BOOKING_TAB_INDEX) {
+                startActivity(Intent(this, QRScanActivity::class.java))
+                selectCustomerTab(index)
+                return@setOnClickListener
+            }
             if (navController.currentDestination?.id != destinationId) {
                 val options = androidx.navigation.NavOptions.Builder()
                     .setLaunchSingleTop(true)
@@ -270,6 +277,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val CUSTOMER_BOOKING_TAB_INDEX = 1
         const val EXTRA_ROLE = "role"
         const val ROLE_CUSTOMER = "customer"
         const val ROLE_OWNER = "owner"

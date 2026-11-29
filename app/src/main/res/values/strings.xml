@@ -1084,4 +1084,13 @@
     <string name="qr_detail_error_generic">Không thể tải thông tin đơn đặt bàn. Vui lòng thử lại.</string>
     <string name="qr_detail_error_table">Không thể tải thông tin bàn/phòng.</string>
     <string name="qr_detail_error_items">Không thể tải danh sách món đặt trước.</string>
+    <string name="qr_scan_title_entrance">Quét mã QR tại cửa quán</string>
+    <string name="qr_scan_subtitle_entrance">Hướng camera vào mã QR tại quán để check-in</string>
+    <string name="qr_scan_btn_manual_entry">Nhập mã thủ công</string>
+    <string name="qr_scan_error_no_booking_today">Không có đơn đặt bàn đã xác nhận hôm nay tại quán này.</string>
+    <string name="qr_scan_error_not_today">Đơn đặt bàn không phải trong hôm nay.</string>
+    <string name="qr_scan_error_too_early">Chưa đến giờ đặt bàn. Vui lòng thử lại đúng giờ.</string>
+    <string name="qr_scan_error_too_late">Đã quá giờ đặt bàn, không thể check-in.</string>
+    <string name="qr_scan_error_camera_start">Không thể mở camera. Vui lòng thử lại hoặc nhập mã thủ công.</string>
+    <string name="qr_scan_error_generic">Không thể xác thực mã check-in. Vui lòng thử lại.</string>
 </resources>

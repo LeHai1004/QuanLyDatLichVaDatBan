@@ -92,7 +92,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/be_vietnam_pro"
-                android:text="@string/qr_scan_title"
+                android:text="@string/qr_scan_title_entrance"
                 android:textColor="@color/booktable_dark"
                 android:textSize="24sp"
                 android:textStyle="bold" />
@@ -103,7 +103,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:fontFamily="@font/be_vietnam_pro"
-                android:text="@string/qr_scan_subtitle_bold"
+                android:text="@string/qr_scan_subtitle_entrance"
                 android:textColor="@color/booktable_dark"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -297,7 +297,7 @@
             android:layout_height="52dp"
             android:background="@drawable/bg_booking_btn_primary"
             android:fontFamily="@font/be_vietnam_pro"
-            android:text="@string/qr_scan_btn_manual"
+            android:text="@string/qr_scan_btn_manual_entry"
             android:textAllCaps="false"
             android:textColor="@color/white"
             android:textSize="14sp"

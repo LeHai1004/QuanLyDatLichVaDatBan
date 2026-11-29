@@ -39,6 +39,17 @@ class BookingRepository(
         const val ERROR_BOOKING_OPERATION_FAILED = "BOOKING_OPERATION_FAILED"
         const val ERROR_BOOKING_RESOURCE_RELEASE_FAILED = "BOOKING_RESOURCE_RELEASE_FAILED"
         const val ERROR_VOUCHER_RELEASE_FAILED = "VOUCHER_RELEASE_FAILED"
+        const val ERROR_CHECKIN_NOT_TODAY = "CHECKIN_NOT_TODAY"
+        const val ERROR_CHECKIN_TOO_EARLY = "CHECKIN_TOO_EARLY"
+        const val ERROR_CHECKIN_TOO_LATE = "CHECKIN_TOO_LATE"
+        const val ERROR_CHECKIN_WRONG_USER = "CHECKIN_WRONG_USER"
+        const val ERROR_CHECKIN_WRONG_RESTAURANT = "CHECKIN_WRONG_RESTAURANT"
+        const val ERROR_CHECKIN_INVALID_SCHEDULE = "CHECKIN_INVALID_SCHEDULE"
+        const val ERROR_CHECKIN_ALREADY_DONE = "CHECKIN_ALREADY_DONE"
+        const val ERROR_CHECKIN_EXPIRED = "CHECKIN_EXPIRED"
+        const val ERROR_CHECKIN_NO_SHOW = "CHECKIN_NO_SHOW"
+        const val ERROR_CHECKIN_CANCELLED = "CHECKIN_CANCELLED"
+        const val ERROR_CHECKIN_USE_CHECKIN_METHOD = "USE_CHECKIN_BOOKING_METHOD"
         private const val TAG = "BookingRepository"
 
         fun getSlotDocId(tableId: String, date: String, time: String): String {
@@ -398,6 +409,10 @@ class BookingRepository(
         nextStatus: BookingStatus,
         onResult: (Result<Unit>) -> Unit
     ) {
+        if (nextStatus == BookingStatus.CHECKED_IN) {
+            onResult(Result.failure(IllegalArgumentException(ERROR_CHECKIN_USE_CHECKIN_METHOD)))
+            return
+        }
         if (bookingId.isBlank()) {
             val err = IllegalArgumentException(ERROR_BOOKING_ID_REQUIRED)
             Log.e(TAG, err.message ?: "")
@@ -560,6 +575,70 @@ class BookingRepository(
         }.addOnFailureListener { error ->
             Log.e(TAG, "Lỗi transaction createBooking: ${error.message}", error)
             onResult(Result.failure(normalizeBookingError(error)))
+        }
+    }
+
+    fun checkInBooking(
+        bookingId: String,
+        userId: String,
+        expectedRestaurantId: String,
+        onResult: (Result<Booking>) -> Unit
+    ) {
+        if (bookingId.isBlank() || userId.isBlank()) {
+            onResult(Result.failure(IllegalArgumentException(ERROR_BOOKING_ID_REQUIRED)))
+            return
+        }
+
+        val bookingRef = collection.document(bookingId)
+        firestore.runTransaction { transaction ->
+            val snapshot = transaction.get(bookingRef)
+            val booking = snapshot.toObject(Booking::class.java)
+                ?: throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
+            if (booking.userId != userId) throw IllegalStateException(ERROR_CHECKIN_WRONG_USER)
+            if (booking.restaurantId != expectedRestaurantId) {
+                throw IllegalStateException(ERROR_CHECKIN_WRONG_RESTAURANT)
+            }
+
+            val currentStatus = BookingStatus.from(booking.status)
+            when (currentStatus) {
+                BookingStatus.CHECKED_IN -> throw IllegalStateException(ERROR_CHECKIN_ALREADY_DONE)
+                BookingStatus.EXPIRED -> throw IllegalStateException(ERROR_CHECKIN_EXPIRED)
+                BookingStatus.NO_SHOW -> throw IllegalStateException(ERROR_CHECKIN_NO_SHOW)
+                BookingStatus.CANCELLED, BookingStatus.REJECTED -> throw IllegalStateException(ERROR_CHECKIN_CANCELLED)
+                BookingStatus.CONFIRMED -> Unit
+                else -> throw IllegalStateException(ERROR_BOOKING_STATUS_CONFLICT)
+            }
+
+            val todayFormats = listOf("dd/MM/yyyy", "yyyy-MM-dd")
+            val today = todayFormats.map { pattern ->
+                SimpleDateFormat(pattern, Locale.getDefault()).format(java.util.Date())
+            }
+            if (booking.date !in today) throw IllegalStateException(ERROR_CHECKIN_NOT_TODAY)
+
+            val appointmentTime = parseAppointmentTime(booking.date, booking.time)
+                ?: throw IllegalStateException(ERROR_CHECKIN_INVALID_SCHEDULE)
+            val now = System.currentTimeMillis()
+            if (now < appointmentTime) throw IllegalStateException(ERROR_CHECKIN_TOO_EARLY)
+            if (now > appointmentTime + NO_SHOW_GRACE_MS) {
+                throw IllegalStateException(ERROR_CHECKIN_TOO_LATE)
+            }
+            if (!currentStatus.canTransitionTo(BookingStatus.CHECKED_IN)) {
+                throw IllegalStateException(ERROR_BOOKING_STATUS_CONFLICT)
+            }
+
+            transaction.update(
+                bookingRef,
+                mapOf(
+                    "status" to BookingStatus.CHECKED_IN.name,
+                    "checkedInAt" to now
+                )
+            )
+            booking.copy(id = snapshot.id, status = BookingStatus.CHECKED_IN.name, checkedInAt = now)
+        }.addOnSuccessListener { booking ->
+            onResult(Result.success(booking))
+        }.addOnFailureListener { error ->
+            Log.e(TAG, "Lỗi check-in booking $bookingId", error)
+            onResult(Result.failure(error))
         }
     }
 
