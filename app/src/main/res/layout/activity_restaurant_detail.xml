@@ -22,17 +22,24 @@
             <!-- Banner Header Area -->
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/detail_banner_height">
+                android:layout_height="@dimen/detail_banner_height"
+                android:background="@color/placeholder_image_bg">
+
+                <ImageView
+                    android:id="@+id/ivRestaurantPlaceholder"
+                    android:layout_width="@dimen/restaurant_placeholder_icon_size"
+                    android:layout_height="@dimen/restaurant_placeholder_icon_size"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_restaurant_placeholder" />
 
                 <ImageView
                     android:id="@+id/ivRestaurantBanner"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@color/placeholder_image_bg"
                     android:contentDescription="@string/app_name"
-                    android:padding="@dimen/splash_gap_large"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_restaurant_placeholder" />
+                    android:scaleType="centerCrop" />
 
                 <View
                     android:layout_width="match_parent"

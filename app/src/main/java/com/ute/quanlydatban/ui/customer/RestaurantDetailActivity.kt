@@ -6,6 +6,7 @@ import android.util.Log
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import coil.load
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -282,6 +283,15 @@ class RestaurantDetailActivity : AppCompatActivity() {
     }
 
     private fun bindRestaurantData(restaurant: Restaurant) {
+        if (restaurant.imageUrl.isNotBlank()) {
+            binding.ivRestaurantBanner.load(restaurant.imageUrl) {
+                listener(onError = { _, result ->
+                    Log.e("RestaurantImage", "load lỗi: ${restaurant.imageUrl}", result.throwable)
+                })
+            }
+        } else {
+            binding.ivRestaurantBanner.load(null)
+        }
         binding.tvRestaurantName.text = restaurant.name
         binding.tvCategory.text = restaurant.category
         binding.tvRating.text = String.format(Locale.US, "★ %.1f (Đánh giá chất lượng)", restaurant.rating)

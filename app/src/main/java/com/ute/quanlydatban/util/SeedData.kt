@@ -1,14 +1,20 @@
 package com.ute.quanlydatban.util
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import android.util.Log
 
 // Dữ liệu mẫu dùng chung cho cả nhóm. Id cố định để nạp lại không bị trùng.
 object SeedData {
     private const val DEPOSIT = 100_000L
+    private const val R1_IMAGE_URL = "https://images.pexels.com/photos/18807980/pexels-photo-18807980.jpeg?auto=compress&cs=tinysrgb&w=800"
+    private const val R2_IMAGE_URL = "https://images.pexels.com/photos/16155698/pexels-photo-16155698.jpeg?auto=compress&cs=tinysrgb&w=800"
+    private const val R3_IMAGE_URL = "https://images.pexels.com/photos/20344536/pexels-photo-20344536.png?auto=compress&cs=tinysrgb&w=800"
 
     private data class R(
         val id: String, val name: String, val address: String,
-        val category: String, val lat: Double, val lng: Double, val rating: Double
+        val category: String, val lat: Double, val lng: Double, val rating: Double,
+        val imageUrl: String
     )
 
     private data class T(
@@ -18,9 +24,9 @@ object SeedData {
     private data class M(val name: String, val price: Long, val category: String)
 
     private val restaurants = listOf(
-        R("r1", "Bếp Nhà · Thảo Điền", "12 Nguyễn Văn Hưởng, TP. Hồ Chí Minh", "Món Việt", 10.8031, 106.7377, 4.7),
-        R("r2", "Cà Phê Góc Phố", "25 Lê Lợi, Quận 1, TP. Hồ Chí Minh", "Cà phê", 10.7745, 106.7011, 4.5),
-        R("r3", "Lẩu Nướng Sài Gòn", "88 Nguyễn Trãi, Quận 5, TP. Hồ Chí Minh", "Lẩu & nướng", 10.7540, 106.6680, 4.6)
+        R("r1", "Bếp Nhà · Thảo Điền", "12 Nguyễn Văn Hưởng, TP. Hồ Chí Minh", "Món Việt", 10.8031, 106.7377, 4.7, R1_IMAGE_URL),
+        R("r2", "Cà Phê Góc Phố", "25 Lê Lợi, Quận 1, TP. Hồ Chí Minh", "Cà phê", 10.7745, 106.7011, 4.5, R2_IMAGE_URL),
+        R("r3", "Lẩu Nướng Sài Gòn", "88 Nguyễn Trãi, Quận 5, TP. Hồ Chí Minh", "Lẩu & nướng", 10.7540, 106.6680, 4.6, R3_IMAGE_URL)
     )
 
     // Mỗi quán dùng chung bộ bàn này: 2 tầng, có bàn và phòng
@@ -73,8 +79,9 @@ object SeedData {
                 "id" to r.id, "ownerId" to "", "name" to r.name, "address" to r.address,
                 "category" to r.category, "lat" to r.lat, "lng" to r.lng,
                 "openTime" to "09:00", "closeTime" to "22:00",
-                "rating" to r.rating, "depositAmount" to DEPOSIT
-            ))
+                "rating" to r.rating, "depositAmount" to DEPOSIT,
+                "imageUrl" to r.imageUrl
+            ), SetOptions.merge())
             tables.forEachIndexed { i, t ->
                 val id = "${r.id}_t${i + 1}"
                 batch.set(rRef.collection("tables").document(id), mapOf(
@@ -116,5 +123,24 @@ object SeedData {
         batch.commit()
             .addOnSuccessListener { onResult(true) }
             .addOnFailureListener { onResult(false) }
+    }
+
+    fun updateRestaurantImages() {
+        val db = FirebaseFirestore.getInstance()
+        val batch = db.batch()
+        restaurants.forEach { restaurant ->
+            batch.set(
+                db.collection("restaurants").document(restaurant.id),
+                mapOf("imageUrl" to restaurant.imageUrl),
+                SetOptions.merge()
+            )
+        }
+        batch.commit()
+            .addOnSuccessListener {
+                Log.d("RestaurantImage", "đã merge imageUrl cho r1,r2,r3")
+            }
+            .addOnFailureListener { error ->
+                Log.e("RestaurantImage", "merge lỗi", error)
+            }
     }
 }

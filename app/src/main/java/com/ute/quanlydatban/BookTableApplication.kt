@@ -2,6 +2,7 @@ package com.ute.quanlydatban
 
 import android.app.Application
 import android.content.Context
+import com.ute.quanlydatban.util.SeedData
 
 class BookTableApplication : Application() {
 
@@ -13,5 +14,7 @@ class BookTableApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         appContext = applicationContext
+        // TẠM, xóa sau khi nạp xong.
+        SeedData.updateRestaurantImages()
     }
 }

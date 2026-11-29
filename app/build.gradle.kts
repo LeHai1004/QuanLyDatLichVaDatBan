@@ -66,4 +66,5 @@ dependencies {
     // WorkManager & Coroutines Play Services cho Nhắc lịch đặt bàn (T33)
     implementation("androidx.work:work-runtime-ktx:2.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+    implementation("io.coil-kt:coil:2.7.0")
 }
