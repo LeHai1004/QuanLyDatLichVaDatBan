@@ -54,9 +54,10 @@ class ProfileViewModel(
         }
     }
 
-    fun updateProfile(name: String, phone: String, avatarUrl: String) {
+    fun updateProfile(name: String, phone: String, birthDate: String, avatarUrl: String) {
         val cleanName = name.trim()
         val cleanPhone = phone.trim()
+        val cleanBirthDate = birthDate.trim()
 
         if (cleanName.isBlank()) {
             _errorMessage.value = "Vui lòng nhập họ và tên."
@@ -77,7 +78,7 @@ class ProfileViewModel(
         _isLoading.value = true
         _errorMessage.value = null
 
-        userRepository.updateUserProfile(userId, cleanName, cleanPhone, avatarUrl) { result ->
+        userRepository.updateUserProfile(userId, cleanName, cleanPhone, cleanBirthDate, avatarUrl) { result ->
             _isLoading.value = false
             result.onSuccess {
                 _saveSuccess.value = true

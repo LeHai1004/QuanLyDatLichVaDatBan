@@ -165,4 +165,5 @@
     <color name="order_status_done_text">#D97706</color>
     <color name="order_status_served_bg">#E8F8F0</color>
     <color name="order_status_served_text">#258C63</color>
+    <color name="profile_avatar_background">#FFF0E8</color>
 </resources>

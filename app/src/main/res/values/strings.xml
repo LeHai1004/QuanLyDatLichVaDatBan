@@ -1040,4 +1040,14 @@
     <string name="loyalty_error_voucher_expired">Voucher đã hết hạn.</string>
     <string name="loyalty_error_insufficient_points">Bạn không đủ điểm để đổi voucher này.</string>
     <string name="booking_error_selected_time_passed">Giờ này đã qua, vui lòng chọn giờ khác</string>
+    <string name="profile_edit_header_eyebrow">BookTable · Hồ sơ</string>
+    <string name="profile_edit_personal_title">Thông tin cá nhân</string>
+    <string name="profile_edit_avatar_change">Thay đổi ảnh đại diện</string>
+    <string name="profile_edit_birth_date">Ngày sinh</string>
+    <string name="profile_edit_birth_date_hint">Nhập ngày sinh (DD/MM/YYYY)</string>
+    <string name="profile_edit_privacy_note">Thông tin của bạn luôn được bảo mật</string>
+    <string name="profile_edit_cd_notification">Thông báo</string>
+    <string name="profile_edit_cd_camera">Đổi ảnh đại diện</string>
+    <string name="profile_edit_error_birth_date_invalid">Ngày sinh không đúng định dạng DD/MM/YYYY.</string>
+    <string name="profile_edit_avatar_initial_fallback">U</string>
 </resources>

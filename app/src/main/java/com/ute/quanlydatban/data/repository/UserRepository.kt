@@ -31,6 +31,7 @@ class UserRepository(
         userId: String,
         name: String,
         phone: String,
+        birthDate: String,
         avatarUrl: String,
         onResult: (Result<Unit>) -> Unit
     ) {
@@ -40,7 +41,8 @@ class UserRepository(
         }
         val updates = mutableMapOf<String, Any>(
             "name" to name,
-            "phone" to phone
+            "phone" to phone,
+            "birthDate" to birthDate
         )
         if (avatarUrl.isNotBlank()) {
             updates["avatarUrl"] = avatarUrl

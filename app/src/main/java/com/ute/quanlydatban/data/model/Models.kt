@@ -6,7 +6,8 @@ package com.ute.quanlydatban.data.model
 data class User(
     val id: String = "", val name: String = "", val email: String = "",
     val phone: String = "", val role: String = "customer",
-    val points: Long = 0, val rank: String = "Đồng", val avatarUrl: String = ""
+    val points: Long = 0, val rank: String = "Đồng", val avatarUrl: String = "",
+    val birthDate: String = ""
 )
 
 data class Restaurant(
