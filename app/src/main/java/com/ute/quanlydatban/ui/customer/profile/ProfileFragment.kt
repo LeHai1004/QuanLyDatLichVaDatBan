@@ -6,6 +6,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
@@ -47,6 +49,23 @@ class ProfileFragment : Fragment() {
         setupListeners()
         setupReminderDemoSwitch()
         observeViewModel()
+        applyWindowInsets()
+    }
+
+    private fun applyWindowInsets() {
+        val initialPaddingTop = binding.svContent.paddingTop
+        val initialPaddingBottom = binding.svContent.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
+            val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            binding.svContent.setPadding(
+                binding.svContent.paddingLeft,
+                initialPaddingTop + systemBars.top,
+                binding.svContent.paddingRight,
+                initialPaddingBottom + systemBars.bottom
+            )
+            windowInsets
+        }
+        ViewCompat.requestApplyInsets(binding.root)
     }
 
     private fun setupReminderDemoSwitch() {
