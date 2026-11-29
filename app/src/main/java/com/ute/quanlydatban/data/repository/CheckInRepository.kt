@@ -1,12 +1,16 @@
 package com.ute.quanlydatban.data.repository
 
 import android.util.Log
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.model.QrLocation
 import com.ute.quanlydatban.data.model.Restaurant
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Các loại lỗi đặc thù khi check-in theo mô tả thẻ Trello
@@ -20,6 +24,10 @@ sealed class CheckInException(message: String) : Exception(message) {
     object Cancelled : CheckInException("Đơn đặt bàn đã bị hủy, không thể check-in.")
     object AlreadyCheckedIn : CheckInException("Đơn đặt bàn này đã được check-in trước đó.")
     object BookingNotFound : CheckInException("Không tìm thấy thông tin đơn đặt bàn.")
+    object NoBookingToday : CheckInException("NO_BOOKING_TODAY")
+    object NotToday : CheckInException("CHECKIN_NOT_TODAY")
+    object TooEarly : CheckInException("CHECKIN_TOO_EARLY")
+    object TooLate : CheckInException("CHECKIN_TOO_LATE")
     class GeneralError(msg: String) : CheckInException(msg)
 }
 
@@ -108,180 +116,156 @@ class CheckInRepository(
         qrRawContent: String,
         onResult: (Result<CheckInResultData>) -> Unit
     ) {
-        val trimmed = qrRawContent.trim()
-        if (trimmed.isEmpty()) {
+        val rawCode = qrRawContent.trim()
+        if (rawCode.isBlank()) {
             onResult(Result.failure(CheckInException.InvalidQr))
             return
         }
 
-        // 1. Phân tích mã QR / mã vị trí
-        resolveQrLocation(trimmed, expectedRestaurantId) { locResult ->
-            locResult.onFailure { error ->
-                onResult(Result.failure(error))
-            }.onSuccess { qrLocation ->
-                // Đối chiếu restaurantId nếu tìm thấy location
-                if (qrLocation != null && qrLocation.restaurantId.isNotBlank() &&
-                    expectedRestaurantId.isNotBlank() &&
-                    qrLocation.restaurantId != expectedRestaurantId
-                ) {
-                    onResult(Result.failure(CheckInException.WrongRestaurant))
-                    return@onSuccess
+        resolveQrLocation(rawCode) { locationResult ->
+            locationResult.onFailure { onResult(Result.failure(it)) }
+                .onSuccess { location ->
+                    if (location == null || location.restaurantId.isBlank()) {
+                        onResult(Result.failure(CheckInException.InvalidQr))
+                        return@onSuccess
+                    }
+                    if (expectedRestaurantId.isNotBlank() && location.restaurantId != expectedRestaurantId) {
+                        onResult(Result.failure(CheckInException.WrongRestaurant))
+                        return@onSuccess
+                    }
+
+                    val userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+                    if (userId.isBlank()) {
+                        onResult(Result.failure(CheckInException.BookingNotFound))
+                        return@onSuccess
+                    }
+                    val completeCheckIn: (String) -> Unit = { targetBookingId ->
+                        BookingRepository().checkInBooking(
+                            targetBookingId,
+                            userId,
+                            location.restaurantId
+                        ) { result ->
+                            result.onSuccess { booking ->
+                                onResult(Result.success(CheckInResultData(booking, location)))
+                            }.onFailure { error ->
+                                onResult(Result.failure(mapBookingError(error)))
+                            }
+                        }
+                    }
+
+                    if (bookingId.isNotBlank()) {
+                        completeCheckIn(bookingId)
+                    } else {
+                        findTodayBooking(location.restaurantId) { result ->
+                            result.onSuccess(completeCheckIn)
+                                .onFailure { onResult(Result.failure(it)) }
+                        }
+                    }
                 }
-
-                // 2. Kiểm tra trạng thái đơn đặt bàn
-                firestore.collection("bookings").document(bookingId).get()
-                    .addOnSuccessListener { snapshot ->
-                        val booking = snapshot.toObject(Booking::class.java)?.copy(id = snapshot.id)
-                        if (booking == null) {
-                            onResult(Result.failure(CheckInException.BookingNotFound))
-                            return@addOnSuccessListener
-                        }
-
-                        // Đối chiếu thêm mã nhà hàng từ booking nếu trước đó chưa có
-                        val bookingRestaurantId = booking.restaurantId
-                        if (qrLocation != null && qrLocation.restaurantId.isNotBlank() &&
-                            bookingRestaurantId.isNotBlank() &&
-                            qrLocation.restaurantId != bookingRestaurantId
-                        ) {
-                            onResult(Result.failure(CheckInException.WrongRestaurant))
-                            return@addOnSuccessListener
-                        }
-
-                        val currentStatus = BookingStatus.from(booking.status)
-
-                        when (currentStatus) {
-                            BookingStatus.CHECKED_IN -> {
-                                // Quét hai lần: không đổi trạng thái lần hai, báo lý do
-                                onResult(Result.failure(CheckInException.AlreadyCheckedIn))
-                                return@addOnSuccessListener
-                            }
-                            BookingStatus.EXPIRED -> {
-                                onResult(Result.failure(CheckInException.Expired))
-                                return@addOnSuccessListener
-                            }
-                            BookingStatus.NO_SHOW -> {
-                                onResult(Result.failure(CheckInException.NoShow))
-                                return@addOnSuccessListener
-                            }
-                            BookingStatus.CANCELLED, BookingStatus.REJECTED -> {
-                                onResult(Result.failure(CheckInException.Cancelled))
-                                return@addOnSuccessListener
-                            }
-                            BookingStatus.CONFIRMED -> {
-                                // Trạng thái hợp lệ -> cập nhật CHECKED_IN và checkedInAt
-                                val now = System.currentTimeMillis()
-                                val updates = mapOf(
-                                    "status" to BookingStatus.CHECKED_IN.name,
-                                    "checkedInAt" to now
-                                )
-
-                                firestore.collection("bookings").document(bookingId)
-                                    .update(updates)
-                                    .addOnSuccessListener {
-                                        val updatedBooking = booking.copy(
-                                            status = BookingStatus.CHECKED_IN.name,
-                                            checkedInAt = now
-                                        )
-                                        Log.i(TAG, "Check-in thành công booking #$bookingId lúc $now")
-                                        onResult(Result.success(CheckInResultData(updatedBooking, qrLocation)))
-                                    }
-                                    .addOnFailureListener { e ->
-                                        Log.e(TAG, "Lỗi cập nhật trạng thái check-in: ${e.message}", e)
-                                        onResult(Result.failure(CheckInException.GeneralError("Không thể cập nhật trạng thái check-in: ${e.message}")))
-                                    }
-                            }
-                            else -> {
-                                // Đơn chưa CONFIRMED (PENDING, WAITING...)
-                                onResult(Result.failure(CheckInException.NotConfirmed))
-                            }
-                        }
-                    }
-                    .addOnFailureListener { e ->
-                        Log.e(TAG, "Lỗi đọc booking để check-in: ${e.message}", e)
-                        onResult(Result.failure(e))
-                    }
-            }
         }
     }
 
-    /**
-     * Tra cứu vị trí QR từ chuỗi quét được hoặc mã nhập
-     */
-    private fun resolveQrLocation(
-        rawContent: String,
-        expectedRestaurantId: String,
-        onResolved: (Result<QrLocation?>) -> Unit
-    ) {
-        val cleanContent = if (rawContent.startsWith(PREFIX_LOCATION, ignoreCase = true)) {
+    private fun findTodayBooking(restaurantId: String, onResult: (Result<String>) -> Unit) {
+        val userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        if (userId.isBlank()) {
+            onResult(Result.failure(CheckInException.BookingNotFound))
+            return
+        }
+        val now = System.currentTimeMillis()
+        val datePatterns = listOf("dd/MM/yyyy", "yyyy-MM-dd")
+        val today = datePatterns.map { SimpleDateFormat(it, Locale.getDefault()).format(Date(now)) }
+        firestore.collection("bookings").whereEqualTo("userId", userId).get()
+            .addOnSuccessListener { snapshot ->
+                val candidates = snapshot.documents.mapNotNull { document ->
+                    document.toObject(Booking::class.java)?.copy(id = document.id)
+                }.filter { booking ->
+                    booking.restaurantId == restaurantId &&
+                        booking.status == BookingStatus.CONFIRMED.name && booking.date in today
+                }
+                if (candidates.isEmpty()) {
+                    onResult(Result.failure(CheckInException.NoBookingToday))
+                    return@addOnSuccessListener
+                }
+
+                val scheduled = candidates.mapNotNull { booking ->
+                    parseAppointmentTime(booking.date, booking.time)?.let { booking to it }
+                }
+                if (scheduled.isEmpty()) {
+                    onResult(Result.failure(CheckInException.NoBookingToday))
+                    return@addOnSuccessListener
+                }
+                val selected = scheduled.firstOrNull { (_, appointment) ->
+                    now in appointment..(appointment + BookingRepository.NO_SHOW_GRACE_MS)
+                } ?: scheduled.minByOrNull { (_, appointment) -> kotlin.math.abs(appointment - now) }
+                if (selected == null) onResult(Result.failure(CheckInException.NoBookingToday))
+                else onResult(Result.success(selected.first.id))
+            }
+            .addOnFailureListener { error ->
+                Log.e(TAG, "Không thể tìm đơn check-in hôm nay", error)
+                onResult(Result.failure(error))
+            }
+    }
+
+    private fun parseAppointmentTime(date: String, time: String): Long? {
+        val formats = listOf("dd/MM/yyyy HH:mm", "yyyy-MM-dd HH:mm", "d/M/yyyy H:m")
+        for (pattern in formats) {
+            try {
+                SimpleDateFormat(pattern, Locale.getDefault()).parse("$date $time")?.let { return it.time }
+            } catch (_: Exception) {
+                // Thử định dạng ngày giờ khác.
+            }
+        }
+        return null
+    }
+
+    private fun mapBookingError(error: Throwable): Throwable = when (error.message) {
+        BookingRepository.ERROR_BOOKING_STATUS_CONFLICT -> CheckInException.NotConfirmed
+        BookingRepository.ERROR_CHECKIN_ALREADY_DONE -> CheckInException.AlreadyCheckedIn
+        BookingRepository.ERROR_CHECKIN_EXPIRED -> CheckInException.Expired
+        BookingRepository.ERROR_CHECKIN_NO_SHOW -> CheckInException.NoShow
+        BookingRepository.ERROR_CHECKIN_CANCELLED -> CheckInException.Cancelled
+        BookingRepository.ERROR_BOOKING_NOT_FOUND,
+        BookingRepository.ERROR_CHECKIN_WRONG_USER -> CheckInException.BookingNotFound
+        BookingRepository.ERROR_CHECKIN_WRONG_RESTAURANT -> CheckInException.WrongRestaurant
+        BookingRepository.ERROR_CHECKIN_NOT_TODAY -> CheckInException.NotToday
+        BookingRepository.ERROR_CHECKIN_TOO_EARLY -> CheckInException.TooEarly
+        BookingRepository.ERROR_CHECKIN_TOO_LATE -> CheckInException.TooLate
+        BookingRepository.ERROR_CHECKIN_INVALID_SCHEDULE -> CheckInException.InvalidQr
+        else -> error
+    }
+    private fun resolveQrLocation(rawContent: String, onResolved: (Result<QrLocation?>) -> Unit) {
+        val clean = if (rawContent.startsWith(PREFIX_LOCATION, ignoreCase = true)) {
             rawContent.substring(PREFIX_LOCATION.length).trim()
         } else {
             rawContent
         }
-
-        // Nếu nội dung chứa dấu hai chấm ví dụ "res_01:loc_01"
-        val locationId = if (cleanContent.contains(":")) {
-            val parts = cleanContent.split(":")
-            val resPart = parts[0]
-            val locPart = parts[1]
-            if (expectedRestaurantId.isNotBlank() && resPart != expectedRestaurantId) {
-                onResolved(Result.failure(CheckInException.WrongRestaurant))
-                return
-            }
-            locPart
-        } else {
-            cleanContent
-        }
-
+        val locationId = clean.substringAfterLast(':').trim()
         if (locationId.isBlank()) {
             onResolved(Result.failure(CheckInException.InvalidQr))
             return
         }
 
-        // Tra cứu trong Firestore collection qrLocations
         firestore.collection("qrLocations").document(locationId).get()
-            .addOnSuccessListener { doc ->
-                if (doc.exists()) {
-                    val loc = doc.toObject(QrLocation::class.java)?.copy(id = doc.id)
-                    onResolved(Result.success(loc))
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    val location = document.toObject(QrLocation::class.java)?.copy(id = document.id)
+                    onResolved(Result.success(location))
                 } else {
-                    // Thử tìm theo label hoặc id trong sub-collection hoặc query whereEqualTo
-                    firestore.collection("qrLocations")
-                        .whereEqualTo("label", locationId)
-                        .limit(1)
-                        .get()
-                        .addOnSuccessListener { querySnap ->
-                            if (!querySnap.isEmpty) {
-                                val matchDoc = querySnap.documents[0]
-                                val loc = matchDoc.toObject(QrLocation::class.java)?.copy(id = matchDoc.id)
-                                onResolved(Result.success(loc))
+                    firestore.collection("qrLocations").whereEqualTo("label", locationId).limit(1).get()
+                        .addOnSuccessListener { query ->
+                            if (query.isEmpty) {
+                                onResolved(Result.failure(CheckInException.InvalidQr))
                             } else {
-                                // Nếu người dùng nhập mã vị trí khớp với quán hoặc seed thử nghiệm
-                                if (locationId.startsWith("LOC_", ignoreCase = true) ||
-                                    locationId.startsWith("QRLOC_", ignoreCase = true) ||
-                                    locationId.startsWith("TABLE_", ignoreCase = true) ||
-                                    locationId.startsWith("BAN_", ignoreCase = true)
-                                ) {
-                                    // Tạo mock/fallback QrLocation với expectedRestaurantId
-                                    val fallback = QrLocation(
-                                        id = locationId,
-                                        restaurantId = expectedRestaurantId,
-                                        label = locationId
-                                    )
-                                    onResolved(Result.success(fallback))
-                                } else {
-                                    // QR sai định dạng hoặc không phải QR vị trí
-                                    onResolved(Result.failure(CheckInException.InvalidQr))
-                                }
+                                val match = query.documents.first()
+                                onResolved(Result.success(match.toObject(QrLocation::class.java)?.copy(id = match.id)))
                             }
                         }
-                        .addOnFailureListener {
-                            onResolved(Result.failure(CheckInException.InvalidQr))
-                        }
+                        .addOnFailureListener { error -> onResolved(Result.failure(error)) }
                 }
             }
-            .addOnFailureListener { e ->
-                Log.e(TAG, "Lỗi tra cứu qrLocation: ${e.message}", e)
-                onResolved(Result.failure(CheckInException.InvalidQr))
+            .addOnFailureListener { error ->
+                Log.e(TAG, "QR location lookup failed", error)
+                onResolved(Result.failure(error))
             }
     }
 }

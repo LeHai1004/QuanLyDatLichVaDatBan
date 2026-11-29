@@ -7,6 +7,9 @@ import android.util.Log
 // Dữ liệu mẫu dùng chung cho cả nhóm. Id cố định để nạp lại không bị trùng.
 object SeedData {
     private const val DEPOSIT = 100_000L
+    private const val R1_ID = "r1"
+    private const val R1_QR_DOOR_ID = "r1_qr_door"
+    private const val R1_QR_STAIRS_ID = "r1_qr_stairs2"
     private const val R1_IMAGE_URL = "https://images.pexels.com/photos/18807980/pexels-photo-18807980.jpeg?auto=compress&cs=tinysrgb&w=800"
     private const val R2_IMAGE_URL = "https://images.pexels.com/photos/16155698/pexels-photo-16155698.jpeg?auto=compress&cs=tinysrgb&w=800"
     private const val R3_IMAGE_URL = "https://images.pexels.com/photos/20344536/pexels-photo-20344536.png?auto=compress&cs=tinysrgb&w=800"
@@ -22,9 +25,15 @@ object SeedData {
         val x: Double, val y: Double
     )
     private data class M(val name: String, val price: Long, val category: String)
+    private data class Q(val id: String, val floor: Long, val label: String, val x: Double, val y: Double)
+
+    private val qrLocations = listOf(
+        Q(R1_QR_DOOR_ID, 1L, "Cửa chính", 50.0, 92.0),
+        Q(R1_QR_STAIRS_ID, 2L, "Cầu thang tầng 2", 30.0, 85.0)
+    )
 
     private val restaurants = listOf(
-        R("r1", "Bếp Nhà · Thảo Điền", "12 Nguyễn Văn Hưởng, TP. Hồ Chí Minh", "Món Việt", 10.8031, 106.7377, 4.7, R1_IMAGE_URL),
+        R(R1_ID, "Bếp Nhà · Thảo Điền", "12 Nguyễn Văn Hưởng, TP. Hồ Chí Minh", "Món Việt", 10.8031, 106.7377, 4.7, R1_IMAGE_URL),
         R("r2", "Cà Phê Góc Phố", "25 Lê Lợi, Quận 1, TP. Hồ Chí Minh", "Cà phê", 10.7745, 106.7011, 4.5, R2_IMAGE_URL),
         R("r3", "Lẩu Nướng Sài Gòn", "88 Nguyễn Trãi, Quận 5, TP. Hồ Chí Minh", "Lẩu & nướng", 10.7540, 106.6680, 4.6, R3_IMAGE_URL)
     )
@@ -90,6 +99,21 @@ object SeedData {
                     "status" to "available", "qrCode" to id
                 ))
             }
+        }
+
+        qrLocations.forEach { location ->
+            batch.set(
+                db.collection("qrLocations").document(location.id),
+                mapOf(
+                    "id" to location.id,
+                    "restaurantId" to R1_ID,
+                    "floor" to location.floor,
+                    "label" to location.label,
+                    "x" to location.x,
+                    "y" to location.y
+                ),
+                SetOptions.merge()
+            )
         }
 
         menus.forEach { (rid, items) ->
