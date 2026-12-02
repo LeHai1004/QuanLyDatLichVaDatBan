@@ -37,15 +37,6 @@
             android:textStyle="bold" />
 
         <ImageView
-            android:id="@+id/btnScanQr"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="12dp"
-            android:contentDescription="Quét vé QR"
-            android:src="@drawable/ic_owner_table_qr"
-            app:tint="@color/booktable_orange" />
-
-        <ImageView
             android:id="@+id/btnFilterOptions"
             android:layout_width="21dp"
             android:layout_height="21dp"
@@ -249,7 +240,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/be_vietnam_pro"
-                android:text="@string/owner_booking_sort_earliest"
+                android:text="@string/owner_booking_sort_earliest_label"
                 android:textColor="@color/booktable_muted"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -260,8 +251,36 @@
         android:id="@+id/layoutStates"
         layout="@layout/layout_shared_states"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/llEmptyBookings"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="@dimen/owner_booking_empty_icon_size"
+            android:layout_height="@dimen/owner_booking_empty_icon_size"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_nav_calendar"
+            app:tint="@color/booktable_muted" />
+
+        <TextView
+            android:id="@+id/tvEmptyBookings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/owner_booking_empty_gap"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:text="@string/owner_booking_empty_title"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/owner_booking_empty_text_size" />
+    </LinearLayout>
 
     <!-- RecyclerView for Bookings -->
     <androidx.recyclerview.widget.RecyclerView
@@ -272,5 +291,5 @@
         android:clipToPadding="false"
         android:paddingHorizontal="16dp"
         android:paddingTop="10dp"
-        android:paddingBottom="16dp" />
+        android:paddingBottom="0dp" />
 </LinearLayout>
