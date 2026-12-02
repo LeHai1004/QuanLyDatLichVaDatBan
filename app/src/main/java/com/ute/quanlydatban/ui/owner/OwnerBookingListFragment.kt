@@ -66,12 +66,9 @@ class OwnerBookingListFragment : Fragment() {
 
     private fun setupTopBar() {
         binding.btnBack.setOnClickListener {
-            findNavController().navigateUp()
-        }
-
-        binding.btnScanQr.setOnClickListener {
-            val intent = Intent(requireContext(), com.ute.quanlydatban.ui.owner.scan.OwnerQRScanActivity::class.java)
-            startActivity(intent)
+            if (findNavController().currentDestination?.id != R.id.ownerOverviewFragment) {
+                findNavController().navigate(R.id.ownerOverviewFragment)
+            }
         }
 
         binding.btnFilterOptions.setOnClickListener {
@@ -119,6 +116,7 @@ class OwnerBookingListFragment : Fragment() {
             onConfirmClick = { item ->
                 viewModel.confirmBooking(item.booking.id) { success ->
                     if (success) {
+                        viewModel.restaurant.value?.id?.let(viewModel::loadBookingsForRestaurant)
                         SnackbarHelper.show(binding.root, getString(R.string.owner_booking_confirm_success))
                     }
                 }
@@ -132,6 +130,15 @@ class OwnerBookingListFragment : Fragment() {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = bookingAdapter
         }
+        binding.rvBookings.post {
+            val navHeight = requireActivity().findViewById<View>(R.id.llNavBottom)?.height ?: 0
+            binding.rvBookings.setPadding(
+                binding.rvBookings.paddingLeft,
+                binding.rvBookings.paddingTop,
+                binding.rvBookings.paddingRight,
+                navHeight
+            )
+        }
     }
 
     private fun showRejectConfirmDialog(item: BookingWithDetails) {
@@ -142,6 +149,7 @@ class OwnerBookingListFragment : Fragment() {
                 dialog.dismiss()
                 viewModel.rejectBooking(item.booking.id) { success ->
                     if (success) {
+                        viewModel.restaurant.value?.id?.let(viewModel::loadBookingsForRestaurant)
                         SnackbarHelper.show(binding.root, getString(R.string.owner_booking_reject_success))
                     }
                 }
@@ -170,6 +178,7 @@ class OwnerBookingListFragment : Fragment() {
         viewModel.isLoading.observe(viewLifecycleOwner) { loading ->
             if (loading) {
                 UiStateHelper.showLoading(binding.layoutStates.root)
+                binding.llEmptyBookings.visibility = View.GONE
                 binding.rvBookings.visibility = View.GONE
             }
         }
@@ -178,28 +187,31 @@ class OwnerBookingListFragment : Fragment() {
             val loading = viewModel.isLoading.value ?: false
             if (!loading) {
                 if (list.isEmpty()) {
-                    UiStateHelper.showEmpty(binding.layoutStates.root)
+                    UiStateHelper.hideAll(binding.layoutStates.root)
+                    binding.layoutStates.root.visibility = View.GONE
+                    binding.llEmptyBookings.visibility = View.VISIBLE
                     binding.rvBookings.visibility = View.GONE
                 } else {
                     UiStateHelper.hideAll(binding.layoutStates.root)
+                    binding.llEmptyBookings.visibility = View.GONE
                     binding.rvBookings.visibility = View.VISIBLE
                     bookingAdapter.submitList(list)
                 }
 
                 // Cập nhật dòng tóm tắt số lượng
                 val tab = viewModel.selectedTab.value ?: OwnerBookingViewModel.TAB_WAITING
-                val tabName = when (tab) {
-                    OwnerBookingViewModel.TAB_WAITING -> getString(R.string.owner_booking_tab_waiting).lowercase()
-                    OwnerBookingViewModel.TAB_CONFIRMED -> getString(R.string.owner_booking_tab_confirmed).lowercase()
-                    OwnerBookingViewModel.TAB_ARRIVED -> getString(R.string.owner_booking_tab_arrived).lowercase()
-                    else -> getString(R.string.owner_booking_tab_cancelled).lowercase()
+                binding.tvQueueSummary.text = when (tab) {
+                    OwnerBookingViewModel.TAB_WAITING -> getString(R.string.owner_booking_count_waiting, list.size)
+                    OwnerBookingViewModel.TAB_CONFIRMED -> getString(R.string.owner_booking_count_confirmed, list.size)
+                    OwnerBookingViewModel.TAB_ARRIVED -> getString(R.string.owner_booking_count_arrived, list.size)
+                    else -> getString(R.string.owner_booking_count_cancelled, list.size)
                 }
-                binding.tvQueueSummary.text = getString(R.string.owner_booking_count_format, list.size, tabName)
             }
         }
 
         viewModel.errorMessage.observe(viewLifecycleOwner) { err ->
             if (err != null) {
+                binding.llEmptyBookings.visibility = View.GONE
                 val isActionError = err.startsWith(BookingRepository.ERROR_BOOKING_STATUS_CONFLICT) ||
                     err == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED ||
                     err == BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED ||
@@ -239,7 +251,7 @@ class OwnerBookingListFragment : Fragment() {
     }
 
     private fun updateTabUi(selectedTab: Int) {
-        val activeColor = ContextCompat.getColor(requireContext(), R.color.booktable_active)
+        val activeColor = ContextCompat.getColor(requireContext(), R.color.booktable_orange)
         val mutedColor = ContextCompat.getColor(requireContext(), R.color.booktable_muted)
         val orangeUnderline = ContextCompat.getColor(requireContext(), R.color.booktable_orange)
         val unselectedUnderline = ContextCompat.getColor(requireContext(), R.color.owner_booking_tab_unselected)

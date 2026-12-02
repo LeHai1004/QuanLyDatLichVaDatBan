@@ -54,7 +54,7 @@
         android:textSize="14sp" />
 
     <!-- Camera Frame Area -->
-    <FrameLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
@@ -64,22 +64,115 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <!-- Overlay Reticle / Frame -->
+        <!-- Scrim leaves the camera visible inside the reticle. -->
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:alpha="0.55"
+            android:background="@color/qr_camera_bg"
+            app:layout_constraintBottom_toTopOf="@id/flScanFrame"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:alpha="0.55"
+            android:background="@color/qr_camera_bg"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/flScanFrame" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:alpha="0.55"
+            android:background="@color/qr_camera_bg"
+            app:layout_constraintBottom_toBottomOf="@id/flScanFrame"
+            app:layout_constraintEnd_toStartOf="@id/flScanFrame"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/flScanFrame" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:alpha="0.55"
+            android:background="@color/qr_camera_bg"
+            app:layout_constraintBottom_toBottomOf="@id/flScanFrame"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/flScanFrame"
+            app:layout_constraintTop_toTopOf="@id/flScanFrame" />
+
         <FrameLayout
+            android:id="@+id/flScanFrame"
             android:layout_width="@dimen/qr_scan_box_size"
             android:layout_height="@dimen/qr_scan_box_size"
             android:layout_gravity="center"
-            android:background="@drawable/bg_qr_scan_camera_frame">
+            android:background="@android:color/transparent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <View
+                android:layout_width="@dimen/qr_scan_corner_length"
+                android:layout_height="@dimen/owner_qr_scan_corner_thickness"
+                android:layout_gravity="top|start"
+                android:background="@color/booktable_orange" />
+
+            <View
+                android:layout_width="@dimen/owner_qr_scan_corner_thickness"
+                android:layout_height="@dimen/qr_scan_corner_length"
+                android:layout_gravity="top|start"
+                android:background="@color/booktable_orange" />
+
+            <View
+                android:layout_width="@dimen/qr_scan_corner_length"
+                android:layout_height="@dimen/owner_qr_scan_corner_thickness"
+                android:layout_gravity="top|end"
+                android:background="@color/booktable_orange" />
+
+            <View
+                android:layout_width="@dimen/owner_qr_scan_corner_thickness"
+                android:layout_height="@dimen/qr_scan_corner_length"
+                android:layout_gravity="top|end"
+                android:background="@color/booktable_orange" />
+
+            <View
+                android:layout_width="@dimen/qr_scan_corner_length"
+                android:layout_height="@dimen/owner_qr_scan_corner_thickness"
+                android:layout_gravity="bottom|start"
+                android:background="@color/booktable_orange" />
+
+            <View
+                android:layout_width="@dimen/owner_qr_scan_corner_thickness"
+                android:layout_height="@dimen/qr_scan_corner_length"
+                android:layout_gravity="bottom|start"
+                android:background="@color/booktable_orange" />
+
+            <View
+                android:layout_width="@dimen/qr_scan_corner_length"
+                android:layout_height="@dimen/owner_qr_scan_corner_thickness"
+                android:layout_gravity="bottom|end"
+                android:background="@color/booktable_orange" />
+
+            <View
+                android:layout_width="@dimen/owner_qr_scan_corner_thickness"
+                android:layout_height="@dimen/qr_scan_corner_length"
+                android:layout_gravity="bottom|end"
+                android:background="@color/booktable_orange" />
 
             <!-- Laser Line effect -->
             <View
                 android:id="@+id/vLaserLine"
                 android:layout_width="match_parent"
-                android:layout_height="2dp"
+                android:layout_height="@dimen/qr_scan_laser_thickness"
                 android:layout_gravity="center"
                 android:background="@color/qr_laser_line" />
         </FrameLayout>
-    </FrameLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Bottom Actions -->
     <LinearLayout

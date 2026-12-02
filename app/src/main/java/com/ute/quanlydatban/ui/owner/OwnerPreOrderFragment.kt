@@ -108,6 +108,15 @@ class OwnerPreOrderFragment : Fragment() {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = preOrderAdapter
         }
+        binding.rvPreOrders.post {
+            val navHeight = requireActivity().findViewById<View>(R.id.llNavBottom)?.height ?: 0
+            binding.rvPreOrders.setPadding(
+                binding.rvPreOrders.paddingLeft,
+                binding.rvPreOrders.paddingTop,
+                binding.rvPreOrders.paddingRight,
+                navHeight
+            )
+        }
     }
 
     private fun setupRetryButton() {

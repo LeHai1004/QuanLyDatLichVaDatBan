@@ -561,4 +561,15 @@
     <dimen name="owner_menu_image_prompt_padding_horizontal">12dp</dimen>
     <dimen name="owner_menu_image_prompt_padding_vertical">20dp</dimen>
     <dimen name="owner_menu_toolbar_min_height">56dp</dimen>
+    <dimen name="owner_booking_empty_icon_size">32dp</dimen>
+    <dimen name="owner_booking_empty_gap">8dp</dimen>
+    <dimen name="owner_booking_empty_text_size">13sp</dimen>
+    <dimen name="owner_dashboard_scan_button_height">48dp</dimen>
+    <dimen name="owner_dashboard_scan_button_margin_top">8dp</dimen>
+    <dimen name="owner_dashboard_scan_button_margin_bottom">8dp</dimen>
+    <dimen name="owner_dashboard_scan_button_text_size">14sp</dimen>
+    <dimen name="owner_dashboard_scan_button_radius">12dp</dimen>
+    <dimen name="owner_dashboard_scan_scroll_padding">16dp</dimen>
+    <dimen name="qr_scan_laser_thickness">2dp</dimen>
+    <dimen name="owner_qr_scan_corner_thickness">3dp</dimen>
 </resources>

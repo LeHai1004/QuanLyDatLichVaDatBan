@@ -29,6 +29,8 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.ute.quanlydatban.R
+import com.ute.quanlydatban.data.model.BookingStatus
+import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.ActivityOwnerQrScanBinding
 import com.ute.quanlydatban.ui.owner.checkout.OwnerCheckoutActivity
 import com.ute.quanlydatban.util.SnackbarHelper
@@ -93,7 +95,7 @@ class OwnerQRScanActivity : AppCompatActivity() {
 
         viewModel.scanError.observe(this) { error ->
             if (!error.isNullOrBlank()) {
-                SnackbarHelper.show(binding.root, error)
+                SnackbarHelper.show(binding.root, scanErrorMessage(error))
                 Handler(Looper.getMainLooper()).postDelayed({
                     isScanningActive = true
                 }, 2000)
@@ -102,9 +104,42 @@ class OwnerQRScanActivity : AppCompatActivity() {
 
         viewModel.scanSuccessBooking.observe(this) { booking ->
             if (booking != null) {
-                showScanSuccessDialog(booking.id)
+                if (BookingStatus.from(booking.status) != BookingStatus.CHECKED_IN) {
+                    SnackbarHelper.show(binding.root, getString(R.string.owner_scan_error_not_checked_in))
+                    isScanningActive = true
+                } else {
+                    BookingRepository().updateBookingStatus(booking.id, BookingStatus.SERVING) { result ->
+                        result.onSuccess {
+                            showScanSuccessDialog(booking.id)
+                        }.onFailure { error ->
+                            SnackbarHelper.show(
+                                binding.root,
+                                scanErrorMessage(error.message.orEmpty())
+                            )
+                            isScanningActive = true
+                        }
+                    }
+                }
             }
         }
+    }
+
+    private fun scanErrorMessage(error: String): String = when {
+        error.contains(BookingRepository.ERROR_CHECKIN_WRONG_RESTAURANT) ->
+            getString(R.string.owner_scan_error_wrong_restaurant)
+        error.contains(BookingRepository.ERROR_CHECKIN_ALREADY_DONE) ->
+            getString(R.string.owner_scan_error_already_serving)
+        error.contains(BookingRepository.ERROR_CHECKIN_EXPIRED) ||
+            error.contains(BookingRepository.ERROR_CHECKIN_NO_SHOW) ||
+            error.contains(BookingRepository.ERROR_CHECKIN_CANCELLED) ->
+            getString(R.string.owner_scan_error_cancelled)
+        error.contains(BookingRepository.ERROR_BOOKING_NOT_FOUND) ||
+            error.contains(BookingRepository.ERROR_BOOKING_INVALID) ||
+            error.contains(BookingRepository.ERROR_CHECKIN_WRONG_USER) ->
+            getString(R.string.owner_scan_error_not_found)
+        error.contains(BookingRepository.ERROR_BOOKING_STATUS_CONFLICT) ->
+            getString(R.string.owner_scan_error_not_checked_in)
+        else -> error
     }
 
     private fun checkCameraPermissionAndStart() {

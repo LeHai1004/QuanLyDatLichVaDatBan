@@ -37,6 +37,9 @@ class OwnerDashboardFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupQuickActions()
+        binding.btnScanQr.setOnClickListener {
+            startActivity(Intent(requireContext(), com.ute.quanlydatban.ui.owner.scan.OwnerQRScanActivity::class.java))
+        }
         // Thêm nút thông báo
         binding.ivNotifications.setOnClickListener {
             try {

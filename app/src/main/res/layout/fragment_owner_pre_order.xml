@@ -127,7 +127,8 @@
         android:id="@+id/layoutStates"
         layout="@layout/layout_shared_states"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:visibility="gone" />
 
     <!-- RecyclerView for PreOrder groups per booking -->
@@ -139,5 +140,5 @@
         android:clipToPadding="false"
         android:paddingHorizontal="16dp"
         android:paddingTop="10dp"
-        android:paddingBottom="16dp" />
+        android:paddingBottom="0dp" />
 </LinearLayout>

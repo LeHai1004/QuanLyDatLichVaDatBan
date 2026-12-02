@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/nsvOwnerDashboard"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/booktable_cream"
-    android:fillViewport="true">
+    android:orientation="vertical">
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/nsvOwnerDashboardScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,7 +21,7 @@
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/owner_screen_padding"
         android:paddingTop="@dimen/owner_header_margin_top"
-        android:paddingBottom="@dimen/nav_bottom_height">
+        android:paddingBottom="@dimen/owner_dashboard_scan_scroll_padding">
 
         <!-- Header: Greeting -->
         <TextView
@@ -641,4 +648,24 @@
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+    </androidx.core.widget.NestedScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnScanQr"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/owner_dashboard_scan_button_height"
+        android:layout_marginHorizontal="@dimen/owner_screen_padding"
+        android:layout_marginTop="@dimen/owner_dashboard_scan_button_margin_top"
+        android:layout_marginBottom="@dimen/owner_dashboard_scan_button_margin_bottom"
+        android:backgroundTint="@color/booktable_orange"
+        android:fontFamily="@font/be_vietnam_pro"
+        android:text="@string/owner_dashboard_scan_qr"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textSize="@dimen/owner_dashboard_scan_button_text_size"
+        android:textStyle="bold"
+        app:cornerRadius="@dimen/owner_dashboard_scan_button_radius"
+        app:icon="@drawable/ic_owner_table_qr"
+        app:iconGravity="textStart"
+        app:iconTint="@color/white" />
+</LinearLayout>
