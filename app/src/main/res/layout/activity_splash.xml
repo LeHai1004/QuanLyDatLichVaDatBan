@@ -12,7 +12,7 @@
         android:id="@+id/llSplashContent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
+        android:gravity="center"
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/splash_horizontal_padding"
         android:paddingTop="@dimen/splash_top_padding"
@@ -55,6 +55,8 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/splash_meal_card_height"
             android:layout_marginTop="@dimen/splash_meal_margin_top"
+            android:clipChildren="true"
+            android:clipToPadding="true"
             app:cardBackgroundColor="@color/booktable_surface"
             app:cardCornerRadius="@dimen/splash_meal_radius"
             app:cardElevation="@dimen/splash_meal_elevation"
@@ -70,28 +72,7 @@
                     android:layout_height="match_parent"
                     android:contentDescription="@string/splash_meal"
                     android:scaleType="centerCrop"
-                    android:src="@drawable/img_splash_meal" />
-
-                <TextView
-                    android:id="@+id/tvSplashMealPrompt"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="top|start"
-                    android:layout_marginStart="@dimen/splash_prompt_margin"
-                    android:layout_marginTop="@dimen/splash_prompt_margin"
-                    android:background="@drawable/bg_splash_prompt"
-                    android:drawablePadding="@dimen/splash_prompt_icon_padding"
-                    android:fontFamily="@font/be_vietnam_pro"
-                    android:gravity="center_vertical"
-                    android:paddingStart="@dimen/splash_prompt_padding_horizontal"
-                    android:paddingTop="@dimen/splash_prompt_padding_vertical"
-                    android:paddingEnd="@dimen/splash_prompt_padding_horizontal"
-                    android:paddingBottom="@dimen/splash_prompt_padding_vertical"
-                    android:text="@string/splash_meal_prompt"
-                    android:textColor="@color/booktable_dark"
-                    android:textSize="@dimen/splash_prompt_text_size"
-                    android:textStyle="bold"
-                    app:drawableStartCompat="@drawable/ic_splash_heart" />
+                    android:src="@drawable/img_splash_meal_clean" />
             </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
 

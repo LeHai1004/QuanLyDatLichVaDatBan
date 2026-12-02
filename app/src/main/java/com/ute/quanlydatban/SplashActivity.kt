@@ -7,6 +7,8 @@ import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.ute.quanlydatban.databinding.ActivitySplashBinding
 import com.ute.quanlydatban.ui.auth.LoginActivity
 import com.ute.quanlydatban.ui.auth.navigateToHome
@@ -24,6 +26,20 @@ class SplashActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivitySplashBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val rootPaddingTop = binding.splashRoot.paddingTop
+        val rootPaddingBottom = binding.splashRoot.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.splashRoot) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(
+                view.paddingLeft,
+                rootPaddingTop + systemBars.top,
+                view.paddingRight,
+                rootPaddingBottom + systemBars.bottom
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.splashRoot)
 
         viewModel.state.observe(this) { state ->
             if (state.sessionChecked) {
