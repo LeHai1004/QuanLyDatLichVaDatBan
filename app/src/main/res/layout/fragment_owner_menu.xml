@@ -14,7 +14,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="@dimen/owner_header_margin_top"
         android:paddingBottom="12dp">
 
         <LinearLayout
@@ -98,7 +98,7 @@
         android:clipToPadding="false"
         android:paddingHorizontal="12dp"
         android:paddingTop="4dp"
-        android:paddingBottom="80dp"
+        android:paddingBottom="0dp"
         tools:listitem="@layout/item_owner_menu" />
 
 </LinearLayout>

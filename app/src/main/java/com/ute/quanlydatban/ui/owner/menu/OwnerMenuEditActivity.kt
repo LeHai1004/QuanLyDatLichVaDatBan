@@ -1,26 +1,24 @@
 package com.ute.quanlydatban.ui.owner.menu
 
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.View
 import android.widget.ArrayAdapter
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.ViewModelProvider
+import coil.load
 import com.google.android.material.snackbar.Snackbar
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.MenuItem
 import com.ute.quanlydatban.databinding.ActivityOwnerMenuEditBinding
 import com.ute.quanlydatban.viewmodel.MenuValidationResult
 import com.ute.quanlydatban.viewmodel.OwnerMenuViewModel
-import java.net.URL
-import java.util.concurrent.Executors
 
 class OwnerMenuEditActivity : AppCompatActivity() {
 
@@ -58,6 +56,22 @@ class OwnerMenuEditActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOwnerMenuEditBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        val baseHeaderPaddingTop = binding.llHeader.paddingTop
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val topInset = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+            ).top
+            val topSpacing = resources.getDimensionPixelSize(R.dimen.owner_header_top_spacing)
+            binding.llHeader.setPadding(
+                binding.llHeader.paddingLeft,
+                baseHeaderPaddingTop + topInset + topSpacing,
+                binding.llHeader.paddingRight,
+                binding.llHeader.paddingBottom
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.root)
 
         extractExtras()
         setupToolbar()
@@ -76,6 +90,8 @@ class OwnerMenuEditActivity : AppCompatActivity() {
         binding.ivBack.setOnClickListener {
             finish()
         }
+        binding.ivBack.isClickable = true
+        binding.ivBack.isFocusable = true
 
         if (menuItemId.isNotBlank()) {
             binding.tvToolbarTitle.text = getString(R.string.owner_menu_edit_title_edit)
@@ -245,19 +261,9 @@ class OwnerMenuEditActivity : AppCompatActivity() {
     }
 
     private fun loadRemoteImage(url: String) {
-        val executor = Executors.newSingleThreadExecutor()
-        val handler = Handler(Looper.getMainLooper())
-        executor.execute {
-            try {
-                val stream = URL(url).openStream()
-                val bitmap = BitmapFactory.decodeStream(stream)
-                handler.post {
-                    if (!isFinishing && bitmap != null) {
-                        binding.ivDishImage.setImageBitmap(bitmap)
-                    }
-                }
-            } catch (_: Exception) {
-            }
+        binding.ivDishImage.load(url) {
+            crossfade(true)
+            scale(coil.size.Scale.FILL)
         }
     }
 }

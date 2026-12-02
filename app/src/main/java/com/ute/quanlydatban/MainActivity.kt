@@ -29,11 +29,21 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        val basePaddingLeft = binding.root.paddingLeft
+        val basePaddingTop = binding.root.paddingTop
+        val basePaddingRight = binding.root.paddingRight
+        val basePaddingBottom = binding.root.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            v.setPadding(
+                basePaddingLeft + systemBars.left,
+                basePaddingTop + systemBars.top,
+                basePaddingRight + systemBars.right,
+                basePaddingBottom + systemBars.bottom
+            )
             insets
         }
+        ViewCompat.requestApplyInsets(binding.root)
 
         val role = intent.getStringExtra(EXTRA_ROLE)?.lowercase()
         val isOwner = (role == ROLE_OWNER)

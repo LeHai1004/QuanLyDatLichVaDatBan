@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -40,6 +41,17 @@ class OwnerMenuFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        ViewCompat.postOnAnimation(binding.root) {
+            val bottomNavigation = requireActivity().findViewById<View?>(R.id.llNavBottom)
+            val navHeight = bottomNavigation?.height ?: 0
+            binding.rvOwnerMenu.setPadding(
+                binding.rvOwnerMenu.paddingLeft,
+                binding.rvOwnerMenu.paddingTop,
+                binding.rvOwnerMenu.paddingRight,
+                navHeight
+            )
+        }
 
         setupRecyclerView()
         setupListeners()
