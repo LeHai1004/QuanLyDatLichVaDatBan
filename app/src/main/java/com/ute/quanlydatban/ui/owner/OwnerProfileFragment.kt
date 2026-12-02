@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.fragment.findNavController
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.databinding.FragmentOwnerProfileBinding
@@ -37,8 +38,23 @@ class OwnerProfileFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        setupBackButton()
         setupButtons()
         observeViewModel()
+    }
+
+    private fun setupBackButton() {
+        val showBackButton = arguments?.getBoolean(ARG_SHOW_BACK_BUTTON, false) == true
+        binding.btnBack.visibility = if (showBackButton) View.VISIBLE else View.GONE
+        binding.btnBack.setOnClickListener {
+            val navController = findNavController()
+            if (!navController.popBackStack(R.id.ownerOverviewFragment, false)) {
+                navController.popBackStack(R.id.ownerProfileFragment, true)
+                if (navController.currentDestination?.id != R.id.ownerOverviewFragment) {
+                    navController.navigate(R.id.ownerOverviewFragment)
+                }
+            }
+        }
     }
 
     private fun setupButtons() {
@@ -208,5 +224,9 @@ class OwnerProfileFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        const val ARG_SHOW_BACK_BUTTON = "showBackButton"
     }
 }

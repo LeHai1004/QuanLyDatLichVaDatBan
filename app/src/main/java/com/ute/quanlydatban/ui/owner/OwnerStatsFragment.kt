@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.databinding.FragmentOwnerStatsBinding
@@ -40,11 +41,24 @@ class OwnerStatsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupPeriodChips()
+        setupBackButton()
         setupRecyclerView()
         setupRetryButton()
         observeViewModel()
 
         viewModel.loadStats()
+    }
+
+    private fun setupBackButton() {
+        binding.btnBack.setOnClickListener {
+            val navController = findNavController()
+            if (!navController.popBackStack(R.id.ownerOverviewFragment, false)) {
+                navController.popBackStack(R.id.ownerHistoryFragment, true)
+                if (navController.currentDestination?.id != R.id.ownerOverviewFragment) {
+                    navController.navigate(R.id.ownerOverviewFragment)
+                }
+            }
+        }
     }
 
     private fun setupPeriodChips() {
@@ -93,6 +107,7 @@ class OwnerStatsFragment : Fragment() {
         viewModel.isStatsLoading.observe(viewLifecycleOwner) { loading ->
             if (loading) {
                 UiStateHelper.showLoading(binding.layoutStates.root)
+                binding.layoutStates.root.visibility = View.VISIBLE
                 binding.llStatsBody.visibility = View.GONE
             }
         }
@@ -100,6 +115,7 @@ class OwnerStatsFragment : Fragment() {
         viewModel.statsErrorMessage.observe(viewLifecycleOwner) { error ->
             if (error != null) {
                 UiStateHelper.showError(binding.layoutStates.root, error)
+                binding.layoutStates.root.visibility = View.VISIBLE
                 binding.llStatsBody.visibility = View.GONE
                 SnackbarHelper.show(binding.root, error) {
                     viewModel.loadStats()
@@ -110,6 +126,7 @@ class OwnerStatsFragment : Fragment() {
         viewModel.totalRevenue.observe(viewLifecycleOwner) { revenue ->
             if (viewModel.isStatsLoading.value == false && viewModel.statsErrorMessage.value == null) {
                 UiStateHelper.hideAll(binding.layoutStates.root)
+                binding.layoutStates.root.visibility = View.GONE
                 binding.llStatsBody.visibility = View.VISIBLE
                 binding.tvRevenueValue.text = formatMoney(revenue)
             }

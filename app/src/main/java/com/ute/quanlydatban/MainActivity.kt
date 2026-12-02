@@ -11,6 +11,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import com.ute.quanlydatban.databinding.ActivityMainBinding
+import com.ute.quanlydatban.ui.owner.OwnerProfileFragment
 import com.ute.quanlydatban.ui.customer.booking.QRScanActivity
 import com.ute.quanlydatban.util.SnackbarHelper
 
@@ -82,7 +83,7 @@ class MainActivity : AppCompatActivity() {
             setCustomerNavigation()
         }
 
-        navController.addOnDestinationChangedListener { _, destination, _ ->
+        navController.addOnDestinationChangedListener { _, destination, arguments ->
             if (isOwner) {
                 when (destination.id) {
                     R.id.ownerOverviewFragment -> {
@@ -101,9 +102,15 @@ class MainActivity : AppCompatActivity() {
                         binding.llNavBottom.visibility = View.VISIBLE
                         selectOwnerTab(3)
                     }
+                    R.id.ownerHistoryFragment, R.id.ownerWaitlistFragment -> {
+                        binding.llNavBottom.visibility = View.VISIBLE
+                        selectOwnerTab(0)
+                    }
                     R.id.ownerProfileFragment -> {
                         binding.llNavBottom.visibility = View.VISIBLE
-                        selectOwnerTab(4)
+                        val showBackButton = arguments
+                            ?.getBoolean(OwnerProfileFragment.ARG_SHOW_BACK_BUTTON, false) == true
+                        selectOwnerTab(if (showBackButton) 0 else 4)
                     }
                     else -> {
                         binding.llNavBottom.visibility = View.GONE

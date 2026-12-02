@@ -23,6 +23,16 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="@dimen/booking_back_btn_size"
+                android:layout_height="@dimen/booking_back_btn_size"
+                android:layout_marginEnd="@dimen/owner_stat_gap"
+                android:background="@drawable/bg_booking_back_btn"
+                android:contentDescription="@string/cd_back_button"
+                android:src="@drawable/ic_auth_back"
+                android:visibility="gone" />
+
             <ImageView
                 android:id="@+id/ivStoreAvatar"
                 android:layout_width="@dimen/owner_avatar_size"

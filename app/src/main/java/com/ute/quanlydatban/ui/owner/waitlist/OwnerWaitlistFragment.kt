@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.WaitlistEntry
@@ -37,6 +38,7 @@ class OwnerWaitlistFragment : Fragment() {
     private var selectedDate: String = ""
     private var currentFilter: String = "all"
     private var fullEntries: List<WaitlistEntry> = emptyList()
+    private var hasWaitlistError: Boolean = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -55,12 +57,25 @@ class OwnerWaitlistFragment : Fragment() {
         selectedDate = sdf.format(cal.time)
 
         setupDateView()
+        setupBackButton()
         setupFilterChips()
         setupRecyclerView()
         setupRetryButton()
         observeViewModel()
 
         loadRestaurantAndWaitlist()
+    }
+
+    private fun setupBackButton() {
+        binding.btnBack.setOnClickListener {
+            val navController = findNavController()
+            if (!navController.popBackStack(R.id.ownerOverviewFragment, false)) {
+                navController.popBackStack(R.id.ownerWaitlistFragment, true)
+                if (navController.currentDestination?.id != R.id.ownerOverviewFragment) {
+                    navController.navigate(R.id.ownerOverviewFragment)
+                }
+            }
+        }
     }
 
     private fun setupDateView() {
@@ -107,6 +122,8 @@ class OwnerWaitlistFragment : Fragment() {
     }
 
     private fun applyFilter() {
+        if (viewModel.isLoading.value == true || hasWaitlistError) return
+
         val activeEntries = fullEntries.filter { it.status != "cancelled" }
         val filtered = when (currentFilter) {
             "waiting" -> activeEntries.filter { it.status == "waiting" && !it.handled }
@@ -117,10 +134,14 @@ class OwnerWaitlistFragment : Fragment() {
 
         waitlistAdapter.submitList(filtered)
         if (filtered.isEmpty()) {
-            UiStateHelper.showEmpty(binding.layoutStates.root)
+            UiStateHelper.hideAll(binding.layoutStates.root)
+            binding.layoutStates.root.visibility = View.GONE
+            binding.llOwnerEmptyState.visibility = View.VISIBLE
             binding.rvOwnerWaitlist.visibility = View.GONE
         } else {
             UiStateHelper.hideAll(binding.layoutStates.root)
+            binding.layoutStates.root.visibility = View.GONE
+            binding.llOwnerEmptyState.visibility = View.GONE
             binding.rvOwnerWaitlist.visibility = View.VISIBLE
         }
     }
@@ -158,12 +179,16 @@ class OwnerWaitlistFragment : Fragment() {
     }
 
     private fun loadRestaurantAndWaitlist() {
+        hasWaitlistError = false
         val argRestaurantId = arguments?.getString("restaurantId").orEmpty()
         if (argRestaurantId.isNotBlank()) {
             restaurantId = argRestaurantId
             viewModel.listenOwnerWaitlist(restaurantId, selectedDate)
         } else {
             UiStateHelper.showLoading(binding.layoutStates.root)
+            binding.layoutStates.root.visibility = View.VISIBLE
+            binding.llOwnerEmptyState.visibility = View.GONE
+            binding.rvOwnerWaitlist.visibility = View.GONE
             OwnerRepository().getOwnerRestaurant { result ->
                 result.fold(
                     onSuccess = { restaurant ->
@@ -171,7 +196,9 @@ class OwnerWaitlistFragment : Fragment() {
                         viewModel.listenOwnerWaitlist(restaurantId, selectedDate)
                     },
                     onFailure = { err ->
+                        hasWaitlistError = true
                         UiStateHelper.showError(binding.layoutStates.root, err.message ?: getString(R.string.state_error))
+                        binding.layoutStates.root.visibility = View.VISIBLE
                     }
                 )
             }
@@ -180,20 +207,27 @@ class OwnerWaitlistFragment : Fragment() {
 
     private fun observeViewModel() {
         viewModel.isLoading.observe(viewLifecycleOwner) { loading ->
+            if (loading) hasWaitlistError = false
             if (loading && fullEntries.isEmpty()) {
                 UiStateHelper.showLoading(binding.layoutStates.root)
+                binding.layoutStates.root.visibility = View.VISIBLE
+                binding.llOwnerEmptyState.visibility = View.GONE
                 binding.rvOwnerWaitlist.visibility = View.GONE
             }
         }
 
         viewModel.errorMessage.observe(viewLifecycleOwner) { err ->
             if (err != null && fullEntries.isEmpty()) {
+                hasWaitlistError = true
                 UiStateHelper.showError(binding.layoutStates.root, err)
+                binding.layoutStates.root.visibility = View.VISIBLE
+                binding.llOwnerEmptyState.visibility = View.GONE
                 binding.rvOwnerWaitlist.visibility = View.GONE
             }
         }
 
         viewModel.ownerWaitlist.observe(viewLifecycleOwner) { entries ->
+            hasWaitlistError = false
             fullEntries = entries
             applyFilter()
         }
