@@ -9,12 +9,13 @@
 
     <!-- Top Header -->
     <LinearLayout
+        android:id="@+id/llHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="20dp"
-        android:paddingTop="20dp"
+        android:paddingTop="@dimen/owner_header_margin_top"
         android:paddingBottom="12dp">
 
         <LinearLayout

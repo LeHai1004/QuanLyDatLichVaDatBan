@@ -10,17 +10,22 @@
     <!-- Top Toolbar -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:id="@+id/llHeader"
+        android:layoutDirection="ltr"
+        android:minHeight="@dimen/owner_menu_toolbar_min_height"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp">
 
         <ImageView
             android:id="@+id/ivBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_booking_back_btn"
+            android:clickable="true"
             android:contentDescription="@null"
+            android:focusable="true"
             android:padding="8dp"
             android:src="@drawable/ic_auth_back"
             app:tint="@color/booktable_dark" />
@@ -82,20 +87,22 @@
                         android:id="@+id/ivDishImage"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
+                        android:layout_margin="@dimen/owner_menu_image_prompt_margin"
                         android:background="#F2E5DC"
                         android:contentDescription="@null"
                         android:scaleType="centerCrop" />
 
                     <LinearLayout
                         android:id="@+id/llSelectImagePrompt"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
                         android:layout_gravity="center"
+                        android:layout_margin="@dimen/owner_menu_image_prompt_margin"
                         android:background="@drawable/bg_menu_dish_card"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:paddingHorizontal="20dp"
-                        android:paddingVertical="12dp">
+                        android:paddingHorizontal="@dimen/owner_menu_image_prompt_padding_horizontal"
+                        android:paddingVertical="@dimen/owner_menu_image_prompt_padding_vertical">
 
                         <ImageView
                             android:layout_width="32dp"

@@ -555,4 +555,10 @@
     <dimen name="qr_details_value_size">12sp</dimen>
     <dimen name="qr_details_preorder_item_gap">6dp</dimen>
     <dimen name="loyalty_tab_content_gap">8dp</dimen>
+
+    <dimen name="owner_header_top_spacing">8dp</dimen>
+    <dimen name="owner_menu_image_prompt_margin">16dp</dimen>
+    <dimen name="owner_menu_image_prompt_padding_horizontal">12dp</dimen>
+    <dimen name="owner_menu_image_prompt_padding_vertical">20dp</dimen>
+    <dimen name="owner_menu_toolbar_min_height">56dp</dimen>
 </resources>
