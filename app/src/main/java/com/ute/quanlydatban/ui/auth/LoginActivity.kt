@@ -4,6 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Patterns
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.ViewModelProvider
 import com.ute.quanlydatban.R
@@ -21,6 +23,22 @@ class LoginActivity : AppCompatActivity() {
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
         configureAuthWindow(binding.loginRoot)
+
+        binding.cvLoginHeader.layoutParams = binding.cvLoginHeader.layoutParams.apply {
+            height = resources.displayMetrics.heightPixels / 4
+        }
+        val initialScrollPaddingTop = binding.nsvLogin.paddingTop
+        ViewCompat.setOnApplyWindowInsetsListener(binding.loginRoot) { _, insets ->
+            val statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            binding.nsvLogin.setPadding(
+                binding.nsvLogin.paddingLeft,
+                initialScrollPaddingTop + statusBarTop,
+                binding.nsvLogin.paddingRight,
+                binding.nsvLogin.paddingBottom
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.loginRoot)
 
         binding.etLoginEmail.doAfterTextChanged { binding.tilLoginEmail.error = null }
         binding.etLoginPassword.doAfterTextChanged { binding.tilLoginPassword.error = null }

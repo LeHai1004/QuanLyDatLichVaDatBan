@@ -44,48 +44,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="@string/auth_login_header_description"
-                        android:scaleType="centerCrop"
+                        android:scaleType="fitCenter"
                         android:src="@drawable/img_auth_header" />
 
-                    <!-- BookTable identity -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cvLoginBrand"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="bottom|start"
-                        android:layout_margin="@dimen/auth_brand_pill_margin"
-                        app:cardBackgroundColor="@color/white"
-                        app:cardCornerRadius="@dimen/auth_brand_pill_radius"
-                        app:cardElevation="0dp"
-                        app:strokeWidth="0dp">
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/auth_brand_pill_padding">
-
-                            <ImageView
-                                android:id="@+id/ivLoginBrandMark"
-                                android:layout_width="@dimen/auth_brand_icon_size"
-                                android:layout_height="@dimen/auth_brand_icon_size"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_splash_logo" />
-
-                            <TextView
-                                android:id="@+id/tvLoginBrand"
-                                style="@style/BookTableAuthText"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/auth_brand_gap"
-                                android:layout_marginEnd="@dimen/auth_brand_inset"
-                                android:text="@string/splash_name"
-                                android:textColor="@color/booktable_active"
-                                android:textSize="@dimen/auth_brand_text_size"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
