@@ -1,209 +1,210 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/qr_camera_bg"
-    android:orientation="vertical">
+    android:background="@color/booktable_cream">
 
-    <!-- Top Bar -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/owner_qr_screen_padding"
+        android:paddingVertical="@dimen/owner_qr_screen_padding_vertical">
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_qr_scan_badge"
+            android:layout_width="@dimen/booking_back_btn_size"
+            android:layout_height="@dimen/booking_back_btn_size"
+            android:background="@drawable/bg_booking_back_btn"
             android:contentDescription="@string/cd_back_button"
-            android:src="@drawable/ic_auth_back"
-            app:tint="@color/white" />
+            android:src="@drawable/ic_auth_back" />
 
         <TextView
-            android:layout_width="0dp"
+            android:id="@+id/tvTitle"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:layout_weight="1"
-            android:fontFamily="sans-serif-bold"
-            android:gravity="center"
+            android:layout_marginTop="@dimen/owner_qr_title_margin_top"
+            android:fontFamily="@font/be_vietnam_pro"
             android:text="@string/owner_scan_title"
-            android:textColor="@color/white"
-            android:textSize="18sp"
+            android:textColor="@color/booktable_dark"
+            android:textSize="@dimen/owner_qr_title_size"
             android:textStyle="bold" />
 
-        <View
-            android:layout_width="40dp"
-            android:layout_height="40dp" />
-    </LinearLayout>
-
-    <!-- Subtitle instruction -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="24dp"
-        android:layout_marginTop="8dp"
-        android:fontFamily="sans-serif"
-        android:gravity="center"
-        android:text="@string/owner_scan_subtitle"
-        android:textColor="@color/white"
-        android:textSize="14sp" />
-
-    <!-- Camera Frame Area -->
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <androidx.camera.view.PreviewView
-            android:id="@+id/previewView"
+        <TextView
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/owner_qr_subtitle_margin_top"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:text="@string/owner_scan_subtitle_redesigned"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/owner_qr_subtitle_size" />
 
-        <!-- Scrim leaves the camera visible inside the reticle. -->
-        <View
-            android:layout_width="0dp"
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/owner_qr_chip_margin_top"
+            android:background="@drawable/bg_voucher_tag"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:paddingHorizontal="@dimen/qr_status_chip_padding_horizontal"
+            android:paddingVertical="@dimen/qr_status_chip_padding_vertical"
+            android:text="@string/owner_scan_ready"
+            android:textColor="@color/booktable_orange"
+            android:textSize="@dimen/owner_qr_chip_text_size"
+            android:textStyle="bold" />
+
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:alpha="0.55"
-            android:background="@color/qr_camera_bg"
-            app:layout_constraintBottom_toTopOf="@id/flScanFrame"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            android:layout_marginTop="@dimen/owner_qr_frame_margin_top"
+            android:layout_weight="1"
+            app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="@dimen/owner_qr_frame_radius"
+            app:cardElevation="@dimen/owner_qr_frame_elevation"
+            app:cardUseCompatPadding="true">
 
-        <View
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:alpha="0.55"
-            android:background="@color/qr_camera_bg"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/flScanFrame" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:alpha="0.55"
-            android:background="@color/qr_camera_bg"
-            app:layout_constraintBottom_toBottomOf="@id/flScanFrame"
-            app:layout_constraintEnd_toStartOf="@id/flScanFrame"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="@id/flScanFrame" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:alpha="0.55"
-            android:background="@color/qr_camera_bg"
-            app:layout_constraintBottom_toBottomOf="@id/flScanFrame"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@id/flScanFrame"
-            app:layout_constraintTop_toTopOf="@id/flScanFrame" />
-
-        <FrameLayout
-            android:id="@+id/flScanFrame"
-            android:layout_width="@dimen/qr_scan_box_size"
-            android:layout_height="@dimen/qr_scan_box_size"
-            android:layout_gravity="center"
-            android:background="@android:color/transparent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
-
-            <View
-                android:layout_width="@dimen/qr_scan_corner_length"
-                android:layout_height="@dimen/owner_qr_scan_corner_thickness"
-                android:layout_gravity="top|start"
-                android:background="@color/booktable_orange" />
-
-            <View
-                android:layout_width="@dimen/owner_qr_scan_corner_thickness"
-                android:layout_height="@dimen/qr_scan_corner_length"
-                android:layout_gravity="top|start"
-                android:background="@color/booktable_orange" />
-
-            <View
-                android:layout_width="@dimen/qr_scan_corner_length"
-                android:layout_height="@dimen/owner_qr_scan_corner_thickness"
-                android:layout_gravity="top|end"
-                android:background="@color/booktable_orange" />
-
-            <View
-                android:layout_width="@dimen/owner_qr_scan_corner_thickness"
-                android:layout_height="@dimen/qr_scan_corner_length"
-                android:layout_gravity="top|end"
-                android:background="@color/booktable_orange" />
-
-            <View
-                android:layout_width="@dimen/qr_scan_corner_length"
-                android:layout_height="@dimen/owner_qr_scan_corner_thickness"
-                android:layout_gravity="bottom|start"
-                android:background="@color/booktable_orange" />
-
-            <View
-                android:layout_width="@dimen/owner_qr_scan_corner_thickness"
-                android:layout_height="@dimen/qr_scan_corner_length"
-                android:layout_gravity="bottom|start"
-                android:background="@color/booktable_orange" />
-
-            <View
-                android:layout_width="@dimen/qr_scan_corner_length"
-                android:layout_height="@dimen/owner_qr_scan_corner_thickness"
-                android:layout_gravity="bottom|end"
-                android:background="@color/booktable_orange" />
-
-            <View
-                android:layout_width="@dimen/owner_qr_scan_corner_thickness"
-                android:layout_height="@dimen/qr_scan_corner_length"
-                android:layout_gravity="bottom|end"
-                android:background="@color/booktable_orange" />
-
-            <!-- Laser Line effect -->
-            <View
-                android:id="@+id/vLaserLine"
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/qr_scan_laser_thickness"
-                android:layout_gravity="center"
-                android:background="@color/qr_laser_line" />
-        </FrameLayout>
-    </androidx.constraintlayout.widget.ConstraintLayout>
+                android:layout_height="match_parent">
 
-    <!-- Bottom Actions -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="24dp">
+                <androidx.camera.view.PreviewView
+                    android:id="@+id/previewView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/qr_camera_bg" />
 
-        <androidx.appcompat.widget.AppCompatButton
+                <FrameLayout
+                    android:id="@+id/flScanFrame"
+                    android:layout_width="@dimen/qr_scan_box_size"
+                    android:layout_height="@dimen/qr_scan_box_size"
+                    android:background="@android:color/transparent"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <View
+                        android:layout_width="@dimen/qr_scan_corner_length"
+                        android:layout_height="@dimen/owner_qr_scan_corner_thickness"
+                        android:layout_gravity="top|start"
+                        android:background="@color/booktable_orange" />
+                    <View
+                        android:layout_width="@dimen/owner_qr_scan_corner_thickness"
+                        android:layout_height="@dimen/qr_scan_corner_length"
+                        android:layout_gravity="top|start"
+                        android:background="@color/booktable_orange" />
+                    <View
+                        android:layout_width="@dimen/qr_scan_corner_length"
+                        android:layout_height="@dimen/owner_qr_scan_corner_thickness"
+                        android:layout_gravity="top|end"
+                        android:background="@color/booktable_orange" />
+                    <View
+                        android:layout_width="@dimen/owner_qr_scan_corner_thickness"
+                        android:layout_height="@dimen/qr_scan_corner_length"
+                        android:layout_gravity="top|end"
+                        android:background="@color/booktable_orange" />
+                    <View
+                        android:layout_width="@dimen/qr_scan_corner_length"
+                        android:layout_height="@dimen/owner_qr_scan_corner_thickness"
+                        android:layout_gravity="bottom|start"
+                        android:background="@color/booktable_orange" />
+                    <View
+                        android:layout_width="@dimen/owner_qr_scan_corner_thickness"
+                        android:layout_height="@dimen/qr_scan_corner_length"
+                        android:layout_gravity="bottom|start"
+                        android:background="@color/booktable_orange" />
+                    <View
+                        android:layout_width="@dimen/qr_scan_corner_length"
+                        android:layout_height="@dimen/owner_qr_scan_corner_thickness"
+                        android:layout_gravity="bottom|end"
+                        android:background="@color/booktable_orange" />
+                    <View
+                        android:layout_width="@dimen/owner_qr_scan_corner_thickness"
+                        android:layout_height="@dimen/qr_scan_corner_length"
+                        android:layout_gravity="bottom|end"
+                        android:background="@color/booktable_orange" />
+                    <View
+                        android:id="@+id/vLaserLine"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/qr_scan_laser_thickness"
+                        android:layout_gravity="center"
+                        android:background="@color/qr_laser_line" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/owner_qr_hint_margin_horizontal"
+                    android:layout_marginBottom="@dimen/owner_qr_hint_margin_bottom"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:gravity="center"
+                    android:text="@string/owner_scan_frame_hint"
+                    android:textColor="@color/white"
+                    android:textSize="@dimen/owner_qr_hint_text_size"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.cardview.widget.CardView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/owner_qr_info_margin_top"
+            android:background="@drawable/bg_profile_menu_card"
+            android:orientation="vertical"
+            android:padding="@dimen/owner_qr_info_padding">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/owner_scan_ticket_qr_title"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/owner_qr_info_title_size"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/owner_qr_info_gap"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/owner_scan_ticket_qr_help"
+                android:textColor="@color/booktable_muted"
+                android:textSize="@dimen/owner_qr_subtitle_size" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnManualInput"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:background="@drawable/bg_auth_white_rounded"
-            android:drawableStart="@drawable/ic_notebook_pen"
-            android:drawablePadding="10dp"
-            android:drawableTint="@color/booktable_orange"
-            android:fontFamily="sans-serif-bold"
-            android:paddingHorizontal="24dp"
+            android:layout_height="@dimen/owner_qr_manual_button_height"
+            android:layout_marginTop="@dimen/owner_qr_manual_margin_top"
+            android:fontFamily="@font/be_vietnam_pro"
             android:text="@string/owner_scan_manual_button"
             android:textAllCaps="false"
-            android:textColor="@color/booktable_dark"
-            android:textSize="15sp" />
+            android:textColor="@color/white"
+            android:textSize="@dimen/owner_button_text_size"
+            android:textStyle="bold"
+            app:backgroundTint="@color/booktable_orange"
+            app:cornerRadius="@dimen/owner_button_radius" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/owner_qr_footer_margin_top"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:gravity="center"
+            android:text="@string/owner_scan_manual_footer"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/owner_qr_hint_text_size" />
     </LinearLayout>
 
-    <!-- Loading State Overlay -->
     <FrameLayout
         android:id="@+id/flLoadingOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#99000000"
+        android:background="@color/owner_qr_loading_scrim"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone"
@@ -215,4 +216,4 @@
             android:layout_gravity="center"
             android:indeterminateTint="@color/booktable_orange" />
     </FrameLayout>
-</LinearLayout>
+</FrameLayout>
