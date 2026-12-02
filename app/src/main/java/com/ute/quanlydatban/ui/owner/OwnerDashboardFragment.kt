@@ -6,6 +6,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
@@ -37,6 +39,7 @@ class OwnerDashboardFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupQuickActions()
+        applyWindowInsets()
         // Thêm nút thông báo
         binding.ivNotifications.setOnClickListener {
             try {
@@ -47,6 +50,24 @@ class OwnerDashboardFragment : Fragment() {
         }
         setupRetryButton()
         observeViewModel()
+    }
+
+    private fun applyWindowInsets() {
+        val initialPaddingTop = binding.nsvOwnerDashboard.paddingTop
+        ViewCompat.setOnApplyWindowInsetsListener(binding.nsvOwnerDashboard) { view, insets ->
+            val statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            val screenPosition = IntArray(2)
+            view.getLocationOnScreen(screenPosition)
+            val additionalTopPadding = (statusBarTop - screenPosition[1]).coerceAtLeast(0)
+            view.setPadding(
+                view.paddingLeft,
+                initialPaddingTop + additionalTopPadding,
+                view.paddingRight,
+                view.paddingBottom
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.nsvOwnerDashboard)
     }
 
     override fun onStart() {
@@ -111,7 +132,7 @@ class OwnerDashboardFragment : Fragment() {
         // Lối vào Thông tin quán / Hồ sơ
         binding.cardActionProfile.setOnClickListener {
             try {
-                findNavController().navigate(R.id.ownerProfileFragment)
+                findNavController().navigate(R.id.action_ownerOverviewFragment_to_ownerProfileFromDashboard)
             } catch (e: Exception) {
                 SnackbarHelper.show(binding.root, getString(R.string.owner_action_profile_title))
             }

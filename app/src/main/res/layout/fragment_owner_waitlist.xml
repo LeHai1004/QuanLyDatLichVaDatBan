@@ -16,23 +16,48 @@
         android:paddingTop="20dp"
         android:paddingBottom="12dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/be_vietnam_pro"
-            android:text="@string/waitlist_owner_title"
-            android:textColor="@color/booktable_dark"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/be_vietnam_pro"
-            android:text="@string/waitlist_owner_subtitle"
-            android:textColor="@color/booktable_muted"
-            android:textSize="13sp" />
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="@dimen/booking_back_btn_size"
+                android:layout_height="@dimen/booking_back_btn_size"
+                android:layout_marginEnd="@dimen/owner_header_gap"
+                android:background="@drawable/bg_booking_back_btn"
+                android:contentDescription="@string/cd_back_button"
+                android:src="@drawable/ic_auth_back" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvOwnerWaitlistTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:text="@string/waitlist_owner_title"
+                    android:textColor="@color/booktable_dark"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvOwnerWaitlistSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:text="@string/waitlist_owner_subtitle"
+                    android:textColor="@color/booktable_muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Date selector row -->
@@ -128,20 +153,54 @@
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 
-    <!-- 3 States: Loading, Empty, Error -->
-    <include
-        android:id="@+id/layoutStates"
-        layout="@layout/layout_shared_states"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-    <!-- RecyclerView for Owner Waitlist -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvOwnerWaitlist"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:paddingBottom="24dp"
-        tools:listitem="@layout/item_waitlist" />
+        <!-- RecyclerView for Owner Waitlist -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvOwnerWaitlist"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="24dp"
+            tools:listitem="@layout/item_waitlist" />
+
+        <LinearLayout
+            android:id="@+id/llOwnerEmptyState"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/ivOwnerEmptyState"
+                android:layout_width="@dimen/owner_stat_icon_size"
+                android:layout_height="@dimen/owner_stat_icon_size"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_waitlist"
+                app:tint="@color/booktable_orange" />
+
+            <TextView
+                android:id="@+id/tvOwnerEmptyState"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/owner_header_gap"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/state_empty"
+                android:textColor="@color/booktable_muted"
+                android:textSize="@dimen/owner_subtitle_size" />
+        </LinearLayout>
+
+        <!-- Loading and error states fill the remaining content area. -->
+        <include
+            android:id="@+id/layoutStates"
+            layout="@layout/layout_shared_states"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+    </FrameLayout>
 
 </LinearLayout>
