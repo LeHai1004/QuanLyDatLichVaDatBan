@@ -336,7 +336,7 @@
                 android:id="@+id/btnSaveProfile"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/owner_button_height"
-                android:layout_marginTop="@dimen/owner_section_margin_top"
+                android:layout_marginTop="@dimen/owner_form_gap"
                 android:fontFamily="@font/be_vietnam_pro"
                 android:text="@string/owner_btn_save"
                 android:textAllCaps="false"
@@ -346,46 +346,96 @@
                 app:backgroundTint="@color/booktable_orange"
                 app:cornerRadius="@dimen/owner_button_radius" />
 
-            <!-- Manage Vouchers Button -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnManageVouchers"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/owner_button_height"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/owner_form_gap"
-                android:fontFamily="@font/be_vietnam_pro"
-                android:text="@string/owner_profile_manage_vouchers"
-                android:textAllCaps="false"
-                android:textColor="@color/booktable_orange"
-                android:textSize="@dimen/owner_button_text_size"
-                android:textStyle="bold"
-                app:backgroundTint="@color/booktable_surface"
-                app:cornerRadius="@dimen/owner_button_radius"
-                app:strokeColor="@color/booktable_orange"
-                app:strokeWidth="1dp" />
+                android:background="@drawable/bg_profile_menu_card"
+                android:orientation="vertical"
+                android:padding="@dimen/owner_profile_menu_card_padding">
 
-            <!-- View Customer Reviews Button (T23) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnViewReviews"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/owner_button_height"
-                android:layout_marginTop="@dimen/owner_form_gap"
-                android:fontFamily="@font/be_vietnam_pro"
-                android:text="@string/owner_profile_view_reviews"
-                android:textAllCaps="false"
-                android:textColor="@color/booktable_orange"
-                android:textSize="@dimen/owner_button_text_size"
-                android:textStyle="bold"
-                app:backgroundTint="@color/booktable_surface"
-                app:cornerRadius="@dimen/owner_button_radius"
-                app:strokeColor="@color/booktable_orange"
-                app:strokeWidth="1dp" />
+                <LinearLayout
+                    android:id="@+id/btnManageVouchers"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/owner_profile_menu_row_height"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="@dimen/owner_profile_menu_row_padding">
+
+                    <ImageView
+                        android:layout_width="@dimen/profile_menu_icon_size"
+                        android:layout_height="@dimen/profile_menu_icon_size"
+                        android:contentDescription="@string/owner_profile_manage_vouchers"
+                        android:src="@drawable/ic_voucher_ticket"
+                        app:tint="@color/booktable_orange" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/owner_profile_menu_text_gap"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/owner_profile_manage_vouchers"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/auth_body_text_size" />
+
+                    <ImageView
+                        android:layout_width="@dimen/owner_profile_menu_chevron_size"
+                        android:layout_height="@dimen/owner_profile_menu_chevron_size"
+                        android:contentDescription="@string/owner_profile_manage_vouchers"
+                        android:src="@drawable/ic_chevron_right_orange" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/owner_profile_menu_divider_height"
+                    android:background="@color/booktable_border" />
+
+                <LinearLayout
+                    android:id="@+id/btnViewReviews"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/owner_profile_menu_row_height"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="@dimen/owner_profile_menu_row_padding">
+
+                    <ImageView
+                        android:layout_width="@dimen/profile_menu_icon_size"
+                        android:layout_height="@dimen/profile_menu_icon_size"
+                        android:contentDescription="@string/owner_profile_view_reviews"
+                        android:src="@drawable/ic_star_outline"
+                        app:tint="@color/booktable_orange" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/owner_profile_menu_text_gap"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/owner_profile_view_reviews"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/auth_body_text_size" />
+
+                    <ImageView
+                        android:layout_width="@dimen/owner_profile_menu_chevron_size"
+                        android:layout_height="@dimen/owner_profile_menu_chevron_size"
+                        android:contentDescription="@string/owner_profile_view_reviews"
+                        android:src="@drawable/ic_chevron_right_orange" />
+                </LinearLayout>
+            </LinearLayout>
 
             <!-- Logout Button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLogout"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/owner_button_height"
-                android:layout_marginTop="@dimen/owner_header_gap"
+                android:layout_marginTop="@dimen/owner_profile_logout_margin_top"
                 android:fontFamily="@font/be_vietnam_pro"
                 android:text="@string/owner_btn_logout"
                 android:textAllCaps="false"

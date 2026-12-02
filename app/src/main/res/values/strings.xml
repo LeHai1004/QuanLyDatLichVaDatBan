@@ -1100,4 +1100,10 @@
     <string name="owner_booking_empty_title">Chưa có lượt đặt nào</string>
     <string name="owner_dashboard_scan_qr">Quét QR khách</string>
     <string name="owner_booking_sort_earliest_label">Giờ đến sớm nhất</string>
+    <string name="owner_scan_ready">SẴN SÀNG QUÉT</string>
+    <string name="owner_scan_frame_hint">Đưa mã QR vào giữa khung hình để quét vé</string>
+    <string name="owner_scan_ticket_qr_title">Mã QR trên vé của khách</string>
+    <string name="owner_scan_ticket_qr_help">Không quét được? Nhập mã vé để tiếp tục.</string>
+    <string name="owner_scan_manual_footer">Bạn có thể nhập mã vé in trên phiếu đặt bàn.</string>
+    <string name="owner_scan_subtitle_redesigned">Hướng camera vào mã QR trên vé của khách</string>
 </resources>
