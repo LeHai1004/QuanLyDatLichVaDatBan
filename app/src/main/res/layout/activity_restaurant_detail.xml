@@ -59,9 +59,10 @@
                         android:id="@+id/ivBack"
                         android:layout_width="@dimen/detail_back_button_size"
                         android:layout_height="@dimen/detail_back_button_size"
-                        android:background="@drawable/bg_icon_circle"
+                        android:background="@drawable/bg_btn_back_circle"
                         android:contentDescription="@string/detail_btn_back"
-                        android:padding="@dimen/auth_toolbar_icon_size"
+                        android:elevation="@dimen/nav_bottom_elevation"
+                        android:padding="@dimen/auth_brand_pill_margin"
                         android:src="@drawable/ic_auth_back"
                         app:tint="@color/booktable_dark" />
 
