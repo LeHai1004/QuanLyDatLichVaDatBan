@@ -78,7 +78,8 @@
         android:id="@+id/layoutStates"
         layout="@layout/layout_shared_states"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
 
     <!-- Main Content Area -->
     <LinearLayout
