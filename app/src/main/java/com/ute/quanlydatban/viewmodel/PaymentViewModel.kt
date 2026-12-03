@@ -97,6 +97,7 @@ class PaymentViewModel(
                 _bookingTable.value = table
             }.onFailure {
                 Log.e(TAG, "Lỗi tải bàn đặt: ${it.message}", it)
+                _bookingTable.value = null
                 _errorMessage.value = ERROR_QR_TABLE_LOAD
             }
         }

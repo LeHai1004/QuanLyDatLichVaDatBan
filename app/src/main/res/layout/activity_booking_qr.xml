@@ -28,7 +28,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="@dimen/ticket_header_title_margin"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -39,7 +39,7 @@
                 android:fontFamily="@font/be_vietnam_pro"
                 android:text="@string/qr_breadcrumb"
                 android:textColor="@color/booktable_active"
-                android:textSize="10sp"
+                android:textSize="@dimen/ticket_breadcrumb_text_size"
                 android:textStyle="bold" />
 
             <TextView
@@ -49,7 +49,7 @@
                 android:fontFamily="@font/be_vietnam_pro"
                 android:text="@string/qr_header_title"
                 android:textColor="@color/booktable_dark"
-                android:textSize="21sp"
+                android:textSize="@dimen/ticket_header_title_size"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
@@ -59,6 +59,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:clipToPadding="false"
         android:fillViewport="true">
 
         <LinearLayout
@@ -66,7 +67,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="@dimen/screen_padding"
-            android:paddingBottom="16dp">
+            android:paddingBottom="@dimen/ticket_bottom_scroll_padding">
 
             <LinearLayout
                 android:id="@+id/llQrLoadingState"
@@ -96,7 +97,7 @@
             <LinearLayout
                 android:id="@+id/llQrEmptyState"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="@dimen/qr_state_padding"
@@ -129,33 +130,34 @@
                 android:id="@+id/tvQrIntroTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/ticket_intro_margin_top"
                 android:fontFamily="@font/be_vietnam_pro"
                 android:text="@string/qr_intro_title"
                 android:textColor="@color/booktable_dark"
-                android:textSize="14sp"
+                android:textSize="@dimen/ticket_intro_title_size"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvQrIntroSubtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="@dimen/ticket_intro_subtitle_margin_top"
                 android:fontFamily="@font/be_vietnam_pro"
                 android:text="@string/qr_intro_subtitle"
                 android:textColor="@color/booktable_muted"
-                android:textSize="11sp" />
+                android:textSize="@dimen/ticket_intro_subtitle_size" />
 
             <!-- Ticket Card -->
             <LinearLayout
                 android:id="@+id/llTicketCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="@dimen/ticket_card_margin_top"
                 android:background="@drawable/bg_qr_ticket"
+                android:elevation="@dimen/ticket_card_elevation"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:padding="@dimen/qr_ticket_padding">
+                android:padding="@dimen/ticket_card_padding">
 
                 <!-- Brand and Status -->
                 <LinearLayout
@@ -165,8 +167,8 @@
                     android:orientation="horizontal">
 
                     <ImageView
-                        android:layout_width="19dp"
-                        android:layout_height="19dp"
+                        android:layout_width="@dimen/ticket_brand_icon_size"
+                        android:layout_height="@dimen/ticket_brand_icon_size"
                         android:contentDescription="@string/qr_ticket_brand"
                         android:src="@drawable/ic_restaurant_placeholder"
                         app:tint="@color/booktable_active" />
@@ -174,11 +176,11 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="@dimen/ticket_brand_text_gap"
                         android:fontFamily="@font/be_vietnam_pro"
                         android:text="@string/qr_ticket_brand"
                         android:textColor="@color/booktable_active"
-                        android:textSize="15sp"
+                        android:textSize="@dimen/ticket_brand_text_size"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -186,67 +188,116 @@
                     android:id="@+id/tvTicketStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="@dimen/ticket_status_chip_margin_top"
+                    android:background="@drawable/bg_history_status_confirmed"
                     android:fontFamily="@font/be_vietnam_pro"
                     android:text="@string/qr_ticket_status"
                     android:textColor="@color/booking_success_green"
-                    android:textSize="10sp"
+                    android:textSize="@dimen/ticket_status_text_size"
                     android:textStyle="bold"
-                    android:paddingHorizontal="@dimen/qr_status_chip_padding_horizontal"
-                    android:paddingVertical="@dimen/qr_status_chip_padding_vertical" />
+                    android:paddingHorizontal="@dimen/ticket_status_padding_horizontal"
+                    android:paddingVertical="@dimen/ticket_status_padding_vertical" />
 
                 <!-- QR Code View -->
-                <ImageView
-                    android:id="@+id/ivQrTicket"
-                    android:layout_width="@dimen/qr_ticket_qr_size"
-                    android:layout_height="@dimen/qr_ticket_qr_size"
-                    android:layout_marginTop="10dp"
-                    android:background="@color/payment_qr_code_bg"
-                    android:contentDescription="@string/qr_header_title"
-                    android:padding="8dp"
-                    android:scaleType="fitCenter" />
+                <FrameLayout
+                    android:id="@+id/flQrPreview"
+                    android:layout_width="@dimen/ticket_qr_size"
+                    android:layout_height="@dimen/ticket_qr_size"
+                    android:layout_marginTop="@dimen/ticket_qr_margin_top"
+                    android:background="@drawable/bg_qr_ticket"
+                    android:padding="@dimen/ticket_qr_padding">
 
-                <!-- Fallback Button if QR fails to show -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnManualInput"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginTop="4dp"
-                    android:backgroundTint="@color/white"
+                    <ImageView
+                        android:id="@+id/ivQrTicket"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/qr_header_title"
+                        android:scaleType="fitCenter" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tvQrWaitingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/ticket_waiting_hint_margin_top"
+                    android:background="@drawable/bg_ticket_table_chip"
                     android:fontFamily="@font/be_vietnam_pro"
-                    android:text="@string/qr_manual_input"
-                    android:textAllCaps="false"
-                    android:textColor="@color/booktable_active"
-                    android:textSize="11sp"
-                    app:strokeColor="@color/booktable_orange"
-                    app:strokeWidth="1dp" />
+                    android:gravity="center"
+                    android:paddingHorizontal="@dimen/ticket_waiting_hint_padding_horizontal"
+                    android:paddingVertical="@dimen/ticket_waiting_hint_padding_vertical"
+                    android:text="@string/ticket_waiting_qr_hint"
+                    android:textColor="@color/ticket_status_waiting_text"
+                    android:textSize="@dimen/ticket_waiting_hint_text_size"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/llTicketStatusState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingVertical="@dimen/ticket_status_block_padding_vertical"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/ivTicketStatusIcon"
+                        android:layout_width="@dimen/ticket_status_icon_size"
+                        android:layout_height="@dimen/ticket_status_icon_size"
+                        android:layout_marginBottom="@dimen/ticket_status_icon_margin_bottom"
+                        android:background="@drawable/bg_history_status_cancelled"
+                        android:padding="@dimen/ticket_status_icon_padding"
+                        android:src="@drawable/ic_clock"
+                        app:tint="@color/ticket_status_expired_text" />
+
+                    <TextView
+                        android:id="@+id/tvTicketStatusTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:gravity="center"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/ticket_status_title_size"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvTicketStatusMessage"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/ticket_row_gap"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:gravity="center"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/ticket_status_message_size" />
+                </LinearLayout>
 
                 <!-- Booking Code Section -->
                 <TextView
                     android:id="@+id/tvBookingCodeLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="@dimen/ticket_code_label_margin_top"
                     android:fontFamily="@font/be_vietnam_pro"
                     android:text="@string/qr_code_label"
                     android:textColor="@color/booktable_muted"
-                    android:textSize="10sp" />
+                    android:textSize="@dimen/ticket_code_label_text_size" />
 
                 <TextView
                     android:id="@+id/tvBookingCode"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/be_vietnam_pro"
+                    android:maxLines="1"
+                    android:singleLine="true"
                     android:textColor="@color/booktable_dark"
-                    android:textSize="22sp"
+                    android:textSize="@dimen/ticket_code_text_size"
                     android:textStyle="bold"
                     tools:text="BT241026" />
 
                 <!-- Ticket Perforation Divider -->
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginVertical="12dp"
+                    android:layout_height="@dimen/ticket_divider_height"
+                    android:layout_marginVertical="@dimen/ticket_divider_margin_vertical"
                     android:background="@color/payment_divider" />
 
                 <TextView
@@ -255,7 +306,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/be_vietnam_pro"
                     android:textColor="@color/booktable_dark"
-                    android:textSize="14sp"
+                    android:textSize="@dimen/ticket_restaurant_text_size"
                     android:textStyle="bold"
                     tools:text="Bếp Nhà · Thảo Điền" />
 
@@ -263,19 +314,19 @@
                     android:id="@+id/tvBookingDateTimeGuests"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="@dimen/ticket_summary_margin_top"
                     android:fontFamily="@font/be_vietnam_pro"
                     android:textColor="@color/booktable_muted"
-                    android:textSize="11sp"
+                    android:textSize="@dimen/ticket_summary_text_size"
                     tools:text="24/10/2026 · 18:30 · 4 người" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_countdown_badge"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="6dp">
+                    android:layout_marginTop="@dimen/ticket_table_chip_margin_top"
+                    android:background="@drawable/bg_ticket_table_chip"
+                    android:paddingHorizontal="@dimen/ticket_table_chip_padding_horizontal"
+                    android:paddingVertical="@dimen/ticket_table_chip_padding_vertical">
 
                     <TextView
                         android:id="@+id/tvRoomTableLabel"
@@ -283,7 +334,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/be_vietnam_pro"
                         android:textColor="@color/booktable_active"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/ticket_table_chip_text_size"
                         android:textStyle="bold"
                         tools:text="Phòng VIP 2 · Tầng 2" />
                 </LinearLayout>
@@ -293,12 +344,12 @@
                 android:id="@+id/tvQrTicketFooterNote"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/ticket_footer_margin_top"
                 android:fontFamily="@font/be_vietnam_pro"
                 android:gravity="center"
                 android:text="@string/qr_ticket_footer_note"
                 android:textColor="@color/booktable_muted"
-                android:textSize="10sp" />
+                android:textSize="@dimen/ticket_footer_text_size" />
 
             <LinearLayout
                 android:id="@+id/llBookingDetails"
@@ -316,13 +367,13 @@
                     android:fontFamily="@font/be_vietnam_pro"
                     android:text="@string/qr_detail_intro_title"
                     android:textColor="@color/booktable_dark"
-                    android:textSize="@dimen/qr_details_title_size"
+                    android:textSize="@dimen/ticket_title_text"
                     android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:layout_marginTop="@dimen/ticket_row_gap"
                     android:orientation="horizontal">
 
                     <TextView
@@ -332,7 +383,8 @@
                         android:fontFamily="@font/be_vietnam_pro"
                         android:text="@string/qr_detail_label_table"
                         android:textColor="@color/booktable_muted"
-                        android:textSize="@dimen/qr_details_label_size" />
+                        android:paddingVertical="@dimen/ticket_row_padding"
+                        android:textSize="@dimen/ticket_info_label_size" />
 
                     <TextView
                         android:id="@+id/tvDetailTable"
@@ -343,13 +395,14 @@
                         android:gravity="end"
                         android:text="@string/qr_detail_table_loading"
                         android:textColor="@color/booktable_dark"
-                        android:textSize="@dimen/qr_details_value_size" />
+                        android:paddingVertical="@dimen/ticket_row_padding"
+                        android:textSize="@dimen/ticket_info_value_size" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:layout_marginTop="@dimen/ticket_row_gap"
                     android:orientation="horizontal">
 
                     <TextView
@@ -359,7 +412,8 @@
                         android:fontFamily="@font/be_vietnam_pro"
                         android:text="@string/qr_detail_label_datetime"
                         android:textColor="@color/booktable_muted"
-                        android:textSize="@dimen/qr_details_label_size" />
+                        android:paddingVertical="@dimen/ticket_row_padding"
+                        android:textSize="@dimen/ticket_info_label_size" />
 
                     <TextView
                         android:id="@+id/tvDetailDateTime"
@@ -369,13 +423,14 @@
                         android:fontFamily="@font/be_vietnam_pro"
                         android:gravity="end"
                         android:textColor="@color/booktable_dark"
-                        android:textSize="@dimen/qr_details_value_size" />
+                        android:paddingVertical="@dimen/ticket_row_padding"
+                        android:textSize="@dimen/ticket_info_value_size" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:layout_marginTop="@dimen/ticket_row_gap"
                     android:orientation="horizontal">
 
                     <TextView
@@ -385,7 +440,8 @@
                         android:fontFamily="@font/be_vietnam_pro"
                         android:text="@string/qr_detail_label_guests"
                         android:textColor="@color/booktable_muted"
-                        android:textSize="@dimen/qr_details_label_size" />
+                        android:paddingVertical="@dimen/ticket_row_padding"
+                        android:textSize="@dimen/ticket_info_label_size" />
 
                     <TextView
                         android:id="@+id/tvDetailGuests"
@@ -395,13 +451,14 @@
                         android:fontFamily="@font/be_vietnam_pro"
                         android:gravity="end"
                         android:textColor="@color/booktable_dark"
-                        android:textSize="@dimen/qr_details_value_size" />
+                        android:paddingVertical="@dimen/ticket_row_padding"
+                        android:textSize="@dimen/ticket_info_value_size" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:layout_marginTop="@dimen/ticket_row_gap"
                     android:orientation="horizontal">
 
                     <TextView
@@ -411,7 +468,8 @@
                         android:fontFamily="@font/be_vietnam_pro"
                         android:text="@string/qr_detail_label_deposit"
                         android:textColor="@color/booktable_muted"
-                        android:textSize="@dimen/qr_details_label_size" />
+                        android:paddingVertical="@dimen/ticket_row_padding"
+                        android:textSize="@dimen/ticket_info_label_size" />
 
                     <TextView
                         android:id="@+id/tvDetailDeposit"
@@ -421,13 +479,14 @@
                         android:fontFamily="@font/be_vietnam_pro"
                         android:gravity="end"
                         android:textColor="@color/booktable_dark"
-                        android:textSize="@dimen/qr_details_value_size" />
+                        android:paddingVertical="@dimen/ticket_row_padding"
+                        android:textSize="@dimen/ticket_info_value_size" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/qr_details_row_gap"
+                    android:layout_marginTop="@dimen/ticket_row_gap"
                     android:orientation="horizontal">
 
                     <TextView
@@ -437,17 +496,27 @@
                         android:fontFamily="@font/be_vietnam_pro"
                         android:text="@string/qr_detail_label_status"
                         android:textColor="@color/booktable_muted"
-                        android:textSize="@dimen/qr_details_label_size" />
+                        android:paddingVertical="@dimen/ticket_row_padding"
+                        android:textSize="@dimen/ticket_info_label_size" />
 
-                    <TextView
-                        android:id="@+id/tvDetailStatus"
+                    <FrameLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1.5"
-                        android:fontFamily="@font/be_vietnam_pro"
-                        android:gravity="end"
-                        android:textColor="@color/booktable_dark"
-                        android:textSize="@dimen/qr_details_value_size" />
+                        android:layout_weight="1.5">
+
+                        <TextView
+                            android:id="@+id/tvDetailStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="end"
+                            android:background="@drawable/bg_history_status_confirmed"
+                            android:fontFamily="@font/be_vietnam_pro"
+                            android:gravity="center"
+                            android:paddingHorizontal="@dimen/ticket_status_padding_horizontal"
+                            android:paddingVertical="@dimen/ticket_status_padding_vertical"
+                            android:textColor="@color/booktable_dark"
+                            android:textSize="@dimen/ticket_status_text_size" />
+                    </FrameLayout>
                 </LinearLayout>
             </LinearLayout>
 
@@ -461,24 +530,74 @@
                 android:padding="@dimen/qr_details_card_padding"
                 android:visibility="gone">
 
-                <TextView
-                    android:id="@+id/tvPreOrderTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/be_vietnam_pro"
-                    android:text="@string/qr_detail_preorder_title"
-                    android:textColor="@color/booktable_dark"
-                    android:textSize="@dimen/qr_details_title_size"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvPreOrderItems"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/qr_details_row_gap"
-                    android:fontFamily="@font/be_vietnam_pro"
-                    android:textColor="@color/booktable_dark"
-                    android:textSize="@dimen/qr_details_value_size" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvPreOrderTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/qr_detail_preorder_title"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/ticket_title_text"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPreOrderCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_voucher_tag"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:paddingHorizontal="@dimen/ticket_order_count_padding_horizontal"
+                        android:paddingVertical="@dimen/ticket_order_count_padding_vertical"
+                        android:textColor="@color/booktable_active"
+                        android:textSize="@dimen/ticket_order_count_text_size"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/llPreOrderRows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/ticket_row_gap"
+                    android:orientation="vertical" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/ticket_divider_height"
+                    android:layout_marginTop="@dimen/ticket_order_footer_margin_top"
+                    android:background="@color/booktable_border" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/ticket_order_footer_margin_top"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/ticket_order_subtotal_label"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/ticket_order_footer_text_size" />
+
+                    <TextView
+                        android:id="@+id/tvPreOrderItems"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:textColor="@color/booktable_orange"
+                        android:textSize="@dimen/ticket_order_footer_total_size"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
@@ -489,11 +608,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/white"
-        android:elevation="8dp"
+        android:elevation="@dimen/ticket_bottom_elevation"
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/screen_padding"
-        android:paddingTop="12dp"
-        android:paddingBottom="16dp">
+        android:paddingTop="@dimen/ticket_bottom_action_gap"
+        android:paddingBottom="@dimen/ticket_bottom_action_gap">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/ticket_bottom_divider_height"
+            android:background="@color/booktable_border" />
 
         <LinearLayout
             android:id="@+id/btnViewMap"
@@ -504,7 +628,7 @@
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="18dp">
+            android:paddingHorizontal="@dimen/ticket_action_padding_horizontal">
 
             <TextView
                 android:layout_width="0dp"
@@ -513,12 +637,12 @@
                 android:fontFamily="@font/be_vietnam_pro"
                 android:text="@string/qr_btn_view_map"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="@dimen/ticket_action_text_size"
                 android:textStyle="bold" />
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="@dimen/ticket_action_icon_size"
+                android:layout_height="@dimen/ticket_action_icon_size"
                 android:contentDescription="@string/qr_btn_view_map"
                 android:src="@drawable/ic_chevron_right_white" />
         </LinearLayout>
@@ -527,13 +651,13 @@
             android:id="@+id/btnArrived"
             android:layout_width="match_parent"
             android:layout_height="@dimen/confirm_btn_height"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/ticket_bottom_action_gap"
             android:background="@drawable/bg_btn_outline_orange"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="18dp">
+            android:paddingHorizontal="@dimen/ticket_action_padding_horizontal">
 
             <TextView
                 android:layout_width="0dp"
@@ -542,25 +666,46 @@
                 android:fontFamily="@font/be_vietnam_pro"
                 android:text="@string/qr_btn_arrived"
                 android:textColor="@color/booktable_active"
-                android:textSize="14sp"
+                android:textSize="@dimen/ticket_action_text_size"
                 android:textStyle="bold" />
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="@dimen/ticket_action_icon_size"
+                android:layout_height="@dimen/ticket_action_icon_size"
                 android:contentDescription="@string/qr_btn_arrived"
                 android:src="@drawable/ic_chevron_right_orange" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnTicketBack"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/confirm_btn_height"
+            android:background="@drawable/bg_btn_outline_orange"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/ticket_btn_back"
+                android:textColor="@color/booktable_active"
+                android:textSize="@dimen/ticket_action_text_size"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/tvWelcomeBottom"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/ticket_bottom_action_gap"
             android:fontFamily="@font/be_vietnam_pro"
             android:gravity="center"
             android:textColor="@color/booktable_muted"
-            android:textSize="10sp"
+            android:textSize="@dimen/ticket_footer_text_size"
             tools:text="Bếp Nhà · Thảo Điền hân hạnh đón bạn" />
     </LinearLayout>
 </LinearLayout>

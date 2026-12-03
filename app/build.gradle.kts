@@ -68,3 +68,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
     implementation("io.coil-kt:coil:2.7.0")
 }
+
+dependencies {
+    implementation("com.google.zxing:core:3.5.3")
+}
