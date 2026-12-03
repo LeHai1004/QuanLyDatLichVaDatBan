@@ -1106,4 +1106,27 @@
     <string name="owner_scan_ticket_qr_help">Không quét được? Nhập mã vé để tiếp tục.</string>
     <string name="owner_scan_manual_footer">Bạn có thể nhập mã vé in trên phiếu đặt bàn.</string>
     <string name="owner_scan_subtitle_redesigned">Hướng camera vào mã QR trên vé của khách</string>
+    <string name="qr_waiting_label">Chờ chủ quán xác nhận</string>
+    <string name="qr_detail_table_unknown">Không rõ bàn/phòng</string>
+    <string name="ticket_status_waiting">Chờ xác nhận</string>
+    <string name="ticket_status_confirmed">Đã xác nhận</string>
+    <string name="ticket_status_expired">Đã hết hạn</string>
+    <string name="ticket_status_cancelled">Đã hủy</string>
+    <string name="ticket_status_rejected">Bị từ chối</string>
+    <string name="ticket_status_pending">Chưa đặt cọc</string>
+    <string name="ticket_waiting_qr_hint">Mã QR sẽ dùng được sau khi quán xác nhận đơn</string>
+    <string name="ticket_table_unknown">Không rõ bàn/phòng</string>
+    <string name="ticket_table_floor_format">%1$s · Tầng %2$d</string>
+    <string name="ticket_expired_title">Đơn đã hết hạn giữ chỗ</string>
+    <string name="ticket_expired_message">Bạn chưa đặt cọc trong 10 phút nên bàn đã được trả lại.</string>
+    <string name="ticket_cancelled_title">Đơn đã hủy</string>
+    <string name="ticket_cancelled_message">Đơn này đã được hủy.</string>
+    <string name="ticket_rejected_title">Quán đã từ chối đơn</string>
+    <string name="ticket_rejected_message">Tiền cọc sẽ được hoàn lại cho bạn.</string>
+    <string name="ticket_pending_title">Chưa hoàn tất đặt cọc</string>
+    <string name="ticket_pending_message">Hoàn tất đặt cọc để giữ bàn.</string>
+    <string name="ticket_order_count_format">%1$d món</string>
+    <string name="ticket_order_qty_format">×%1$d</string>
+    <string name="ticket_order_subtotal_label">Tạm tính món đặt trước</string>
+    <string name="ticket_btn_back">Quay lại</string>
 </resources>
