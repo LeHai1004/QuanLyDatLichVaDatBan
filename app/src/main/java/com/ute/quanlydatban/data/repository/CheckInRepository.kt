@@ -206,22 +206,50 @@ class CheckInRepository(
             }
     }
 
-    fun hasConfirmedBookingToday(onResult: (Result<Boolean>) -> Unit) {
+    fun getTodayActiveBooking(onResult: (Result<Booking?>) -> Unit) {
         val userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
         if (userId.isBlank()) {
-            onResult(Result.success(false))
+            onResult(Result.success(null))
             return
         }
         val today = listOf("dd/MM/yyyy", "yyyy-MM-dd").map { pattern ->
             SimpleDateFormat(pattern, Locale.getDefault()).format(Date())
         }
+        val activeStatuses = setOf(
+            BookingStatus.CONFIRMED.name,
+            BookingStatus.CHECKED_IN.name,
+            BookingStatus.SERVING.name
+        )
         firestore.collection("bookings").whereEqualTo("userId", userId).get()
             .addOnSuccessListener { snapshot ->
-                val hasBooking = snapshot.documents.any { document ->
-                    val booking = document.toObject(Booking::class.java)
-                    booking?.status == BookingStatus.CONFIRMED.name && booking.date in today
-                }
-                onResult(Result.success(hasBooking))
+                val booking = snapshot.documents.mapNotNull { document ->
+                    document.toObject(Booking::class.java)?.copy(id = document.id)
+                }.filter { it.status in activeStatuses && it.date in today && it.tableId.isNotBlank() }
+                    .sortedWith(
+                        compareByDescending<Booking> {
+                            it.status == BookingStatus.CHECKED_IN.name || it.status == BookingStatus.SERVING.name
+                        }.thenByDescending { it.createdAt }
+                    )
+                    .firstOrNull()
+                onResult(Result.success(booking))
+            }
+            .addOnFailureListener { onResult(Result.failure(it)) }
+    }
+
+    fun getActiveDiningBooking(onResult: (Result<Booking?>) -> Unit) {
+        val userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        if (userId.isBlank()) {
+            onResult(Result.success(null))
+            return
+        }
+        val activeStatuses = setOf(BookingStatus.CHECKED_IN.name, BookingStatus.SERVING.name)
+        firestore.collection("bookings").whereEqualTo("userId", userId).get()
+            .addOnSuccessListener { snapshot ->
+                val booking = snapshot.documents.mapNotNull { document ->
+                    document.toObject(Booking::class.java)?.copy(id = document.id)
+                }.filter { it.status in activeStatuses && it.tableId.isNotBlank() }
+                    .maxByOrNull { it.createdAt }
+                onResult(Result.success(booking))
             }
             .addOnFailureListener { onResult(Result.failure(it)) }
     }

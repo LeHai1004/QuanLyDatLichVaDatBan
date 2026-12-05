@@ -12,8 +12,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import com.ute.quanlydatban.databinding.ActivityMainBinding
+import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.ui.owner.OwnerProfileFragment
 import com.ute.quanlydatban.ui.customer.booking.QRScanActivity
+import com.ute.quanlydatban.ui.customer.booking.TableQRScanActivity
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.CheckInViewModel
 
@@ -195,22 +197,39 @@ class MainActivity : AppCompatActivity() {
             if (index == CUSTOMER_BOOKING_TAB_INDEX) {
                 if (isCheckingCheckInEligibility) return@setOnClickListener
                 isCheckingCheckInEligibility = true
-                checkInViewModel.hasConfirmedBookingToday { result ->
+                checkInViewModel.getTodayActiveBooking { result ->
                     runOnUiThread {
                         isCheckingCheckInEligibility = false
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         when {
-                            result.isSuccess && result.getOrDefault(false) -> {
-                                startActivity(Intent(this, QRScanActivity::class.java))
-                                selectCustomerTab(index)
-                            }
-                            result.isSuccess -> SnackbarHelper.show(
+                            result.isFailure -> SnackbarHelper.show(
+                                binding.root,
+                                getString(R.string.qr_scan_error_generic)
+                            )
+                            result.getOrNull() == null -> SnackbarHelper.show(
                                 binding.root,
                                 getString(R.string.checkin_no_booking_today)
                             )
+                            result.getOrNull()?.status == BookingStatus.CONFIRMED.name -> {
+                                val booking = result.getOrThrow()
+                                startActivity(Intent(this, QRScanActivity::class.java).apply {
+                                    putExtra(QRScanActivity.EXTRA_BOOKING_ID, booking.id)
+                                    putExtra(QRScanActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
+                                })
+                                selectCustomerTab(index)
+                            }
+                            result.getOrNull()?.status == BookingStatus.CHECKED_IN.name ||
+                                result.getOrNull()?.status == BookingStatus.SERVING.name -> {
+                                val booking = result.getOrThrow()
+                                startActivity(Intent(this, TableQRScanActivity::class.java).apply {
+                                    putExtra(TableQRScanActivity.EXTRA_BOOKING_ID, booking.id)
+                                    putExtra(TableQRScanActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
+                                })
+                                selectCustomerTab(index)
+                            }
                             else -> SnackbarHelper.show(
                                 binding.root,
-                                getString(R.string.qr_scan_error_generic)
+                                getString(R.string.checkin_no_booking_today)
                             )
                         }
                     }

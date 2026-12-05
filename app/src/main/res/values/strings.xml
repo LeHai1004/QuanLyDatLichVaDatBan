@@ -444,7 +444,7 @@
     <string name="checkin_success_code_label">MÃ ĐẶT BÀN</string>
     <string name="checkin_success_notice">Nhà hàng đã nhận thông báo, nhân viên sẽ chuẩn bị bàn</string>
     <string name="checkin_success_btn_view_map">Xem đường đến bàn</string>
-    <string name="checkin_success_btn_table_qr">Quét QR bàn gọi món (T26)</string>
+    <string name="checkin_success_btn_table_qr">Gọi món tại bàn</string>
     <string name="checkin_success_table_waiting_format">%s đang chờ bạn</string>
     <string name="checkin_success_map_coming_soon">Chức năng bản đồ chỉ đường đến bàn đang phát triển (T19)</string>
     <string name="checkin_success_table_qr_coming_soon">Chức năng quét QR bàn gọi món đang phát triển (T26)</string>
@@ -907,7 +907,7 @@
 
     <!-- Table QR Scan (T26 - Dedicated Strings) -->
     <string name="table_qr_title">Quét mã trên bàn</string>
-    <string name="table_qr_subtitle">Đưa mã QR vào giữa khung hình để bắt đầu</string>
+    <string name="table_qr_subtitle">Quét mã QR dán trên bàn để gọi món</string>
     <string name="table_qr_btn_manual">Nhập mã bàn</string>
     <string name="table_qr_dialog_manual_title">Nhập mã bàn</string>
     <string name="table_qr_dialog_manual_message">Nhập mã in trên bàn của bạn để gọi món</string>
@@ -1130,4 +1130,11 @@
     <string name="ticket_btn_back">Quay lại</string>
     <string name="nav_checkin">Check-in</string>
     <string name="checkin_no_booking_today">Chưa có đơn đã xác nhận hôm nay. Hãy đặt bàn trước khi đến quán.</string>
+    <string name="table_qr_btn_order_my_table">Gọi món cho bàn của tôi</string>
+    <string name="table_qr_btn_call_staff">Gọi nhân viên</string>
+    <string name="table_qr_error_wrong_table">Mã bàn không khớp với bàn bạn đã đặt.</string>
+    <string name="home_active_booking_banner">Bạn đang ở %1$s</string>
+    <string name="home_active_booking_order">Gọi món</string>
+    <string name="table_qr_frame_hint">Đưa mã QR vào giữa khung</string>
+    <string name="table_qr_info_card">Không quét được? Nhập mã bàn để tiếp tục.</string>
 </resources>

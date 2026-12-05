@@ -61,8 +61,12 @@ class CheckInViewModel(
         }
     }
 
-    fun hasConfirmedBookingToday(onResult: (Result<Boolean>) -> Unit) {
-        repository.hasConfirmedBookingToday(onResult)
+    fun getTodayActiveBooking(onResult: (Result<Booking?>) -> Unit) {
+        repository.getTodayActiveBooking(onResult)
+    }
+
+    fun getActiveDiningBooking(onResult: (Result<Booking?>) -> Unit) {
+        repository.getActiveDiningBooking(onResult)
     }
 
     /**
