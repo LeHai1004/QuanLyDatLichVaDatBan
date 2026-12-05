@@ -1129,4 +1129,5 @@
     <string name="ticket_order_subtotal_label">Tạm tính món đặt trước</string>
     <string name="ticket_btn_back">Quay lại</string>
     <string name="nav_checkin">Check-in</string>
+    <string name="checkin_no_booking_today">Chưa có đơn đã xác nhận hôm nay. Hãy đặt bàn trước khi đến quán.</string>
 </resources>

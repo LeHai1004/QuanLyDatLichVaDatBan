@@ -16,16 +16,6 @@
         android:layout_marginHorizontal="20dp"
         android:layout_marginTop="12dp">
 
-        <ImageButton
-            android:id="@+id/btnBack"
-            android:layout_width="@dimen/booking_back_btn_size"
-            android:layout_height="@dimen/booking_back_btn_size"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"
-            android:background="@drawable/bg_booking_back_btn"
-            android:contentDescription="@string/cd_back_button"
-            android:src="@drawable/ic_auth_back" />
-
         <!-- Biểu trưng BookTable ở giữa -->
         <LinearLayout
             android:id="@+id/llBrand"

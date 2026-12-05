@@ -8,16 +8,23 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import com.ute.quanlydatban.databinding.ActivityMainBinding
 import com.ute.quanlydatban.ui.owner.OwnerProfileFragment
 import com.ute.quanlydatban.ui.customer.booking.QRScanActivity
 import com.ute.quanlydatban.util.SnackbarHelper
+import com.ute.quanlydatban.viewmodel.CheckInViewModel
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var navController: NavController
+    private var isCheckingCheckInEligibility = false
+
+    private val checkInViewModel by lazy {
+        ViewModelProvider(this, CheckInViewModel.Factory())[CheckInViewModel::class.java]
+    }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
@@ -186,8 +193,28 @@ class MainActivity : AppCompatActivity() {
     private fun configureCustomerTab(item: LinearLayout, destinationId: Int, index: Int) {
         item.setOnClickListener {
             if (index == CUSTOMER_BOOKING_TAB_INDEX) {
-                startActivity(Intent(this, QRScanActivity::class.java))
-                selectCustomerTab(index)
+                if (isCheckingCheckInEligibility) return@setOnClickListener
+                isCheckingCheckInEligibility = true
+                checkInViewModel.hasConfirmedBookingToday { result ->
+                    runOnUiThread {
+                        isCheckingCheckInEligibility = false
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        when {
+                            result.isSuccess && result.getOrDefault(false) -> {
+                                startActivity(Intent(this, QRScanActivity::class.java))
+                                selectCustomerTab(index)
+                            }
+                            result.isSuccess -> SnackbarHelper.show(
+                                binding.root,
+                                getString(R.string.checkin_no_booking_today)
+                            )
+                            else -> SnackbarHelper.show(
+                                binding.root,
+                                getString(R.string.qr_scan_error_generic)
+                            )
+                        }
+                    }
+                }
                 return@setOnClickListener
             }
             if (navController.currentDestination?.id != destinationId) {

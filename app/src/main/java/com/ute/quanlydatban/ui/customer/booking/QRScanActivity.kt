@@ -78,26 +78,7 @@ class QRScanActivity : AppCompatActivity() {
         initIntentData()
         setupListeners()
         observeViewModel()
-        if (bookingId.isNotBlank()) {
-            checkCameraPermissionAndStart()
-        } else {
-            viewModel.hasConfirmedBookingToday { result ->
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    if (result.isSuccess && result.getOrDefault(false)) {
-                        checkCameraPermissionAndStart()
-                    } else {
-                        val messageRes = if (result.isSuccess) {
-                            R.string.qr_scan_error_no_booking_today
-                        } else {
-                            R.string.qr_scan_error_generic
-                        }
-                        SnackbarHelper.show(binding.root, getString(messageRes))
-                        binding.root.postDelayed({ finish() }, com.google.android.material.snackbar.Snackbar.LENGTH_SHORT.toLong())
-                    }
-                }
-            }
-        }
+        checkCameraPermissionAndStart()
     }
 
     private fun initIntentData() {
@@ -107,10 +88,6 @@ class QRScanActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        binding.btnBack.setOnClickListener {
-            finish()
-        }
-
         binding.btnNotification.setOnClickListener {
             SnackbarHelper.show(binding.root, getString(R.string.feature_coming_soon))
         }
