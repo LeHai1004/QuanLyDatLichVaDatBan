@@ -1,6 +1,5 @@
 package com.ute.quanlydatban.ui.customer.booking
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
@@ -67,14 +66,6 @@ class IndoorMapPreviewActivity : AppCompatActivity() {
             viewModel.selectFloor(2)
         }
 
-        // Bấm "Tôi đã đến quán" -> Chuyển sang quét QR vị trí check-in
-        binding.btnArrived.setOnClickListener {
-            val intent = Intent(this, QRScanActivity::class.java).apply {
-                putExtra(QRScanActivity.EXTRA_BOOKING_ID, bookingId)
-                putExtra(QRScanActivity.EXTRA_RESTAURANT_ID, restaurantId)
-            }
-            startActivity(intent)
-        }
     }
 
     private fun observeViewModel() {

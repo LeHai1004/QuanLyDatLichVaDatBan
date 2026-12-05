@@ -155,7 +155,7 @@ class MainActivity : AppCompatActivity() {
     private fun setCustomerNavigation() {
         setCustomerNavLabels(
             R.string.nav_home,
-            R.string.nav_booking,
+            R.string.nav_checkin,
             R.string.nav_history,
             R.string.nav_profile
         )

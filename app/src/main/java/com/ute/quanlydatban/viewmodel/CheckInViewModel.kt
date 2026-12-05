@@ -61,6 +61,10 @@ class CheckInViewModel(
         }
     }
 
+    fun hasConfirmedBookingToday(onResult: (Result<Boolean>) -> Unit) {
+        repository.hasConfirmedBookingToday(onResult)
+    }
+
     /**
      * Tải thông tin đơn đặt bàn, nhà hàng và bàn để hiển thị trên màn hình kết quả
      */

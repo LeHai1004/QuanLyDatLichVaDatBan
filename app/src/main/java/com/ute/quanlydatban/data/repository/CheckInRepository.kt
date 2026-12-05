@@ -206,6 +206,26 @@ class CheckInRepository(
             }
     }
 
+    fun hasConfirmedBookingToday(onResult: (Result<Boolean>) -> Unit) {
+        val userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        if (userId.isBlank()) {
+            onResult(Result.success(false))
+            return
+        }
+        val today = listOf("dd/MM/yyyy", "yyyy-MM-dd").map { pattern ->
+            SimpleDateFormat(pattern, Locale.getDefault()).format(Date())
+        }
+        firestore.collection("bookings").whereEqualTo("userId", userId).get()
+            .addOnSuccessListener { snapshot ->
+                val hasBooking = snapshot.documents.any { document ->
+                    val booking = document.toObject(Booking::class.java)
+                    booking?.status == BookingStatus.CONFIRMED.name && booking.date in today
+                }
+                onResult(Result.success(hasBooking))
+            }
+            .addOnFailureListener { onResult(Result.failure(it)) }
+    }
+
     private fun parseAppointmentTime(date: String, time: String): Long? {
         val formats = listOf("dd/MM/yyyy HH:mm", "yyyy-MM-dd HH:mm", "d/M/yyyy H:m")
         for (pattern in formats) {

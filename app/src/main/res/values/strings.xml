@@ -496,7 +496,6 @@
     <string name="indoor_map_legend_my_location">Vị trí của bạn</string>
     <string name="indoor_map_legend_illustration">Sơ đồ minh họa</string>
     <string name="indoor_map_preview_note">Khi đến quán, quét mã QR ở cửa để được chỉ đường</string>
-    <string name="indoor_map_btn_arrived">Tôi đã đến quán</string>
     <string name="indoor_map_instruction_walk_stairs">Đi thẳng từ cầu thang</string>
     <string name="indoor_map_instruction_follow_dots">Theo đường nét đứt để đến phòng của bạn</string>
     <string name="indoor_map_instruction_go_stairs">Đi theo hướng cầu thang để lên Tầng 2</string>
@@ -1129,4 +1128,5 @@
     <string name="ticket_order_qty_format">×%1$d</string>
     <string name="ticket_order_subtotal_label">Tạm tính món đặt trước</string>
     <string name="ticket_btn_back">Quay lại</string>
+    <string name="nav_checkin">Check-in</string>
 </resources>
