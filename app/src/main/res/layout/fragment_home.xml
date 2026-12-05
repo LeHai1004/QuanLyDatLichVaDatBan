@@ -186,6 +186,41 @@
             android:textSize="@dimen/home_section_title_size"
             android:textStyle="bold" />
 
+        <LinearLayout
+            android:id="@+id/llActiveBookingBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/restaurant_card_gap"
+            android:background="@drawable/bg_booking_restaurant_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="@dimen/restaurant_card_padding"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvActiveBookingBanner"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/restaurant_card_meta_size"
+                android:textStyle="bold"
+                tools:text="Bạn đang ở Bàn 2 · Tầng 1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOrderActiveTable"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/auth_button_height"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/home_active_booking_order"
+                android:textAllCaps="false"
+                android:textColor="@color/booktable_surface"
+                android:textSize="@dimen/auth_button_text_size"
+                app:backgroundTint="@color/booktable_orange"
+                app:cornerRadius="@dimen/auth_button_radius" />
+        </LinearLayout>
+
         <!-- 3 States: Loading, Empty, Error -->
         <include
             android:id="@+id/layoutStates"

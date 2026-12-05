@@ -34,6 +34,7 @@ import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.databinding.ActivityTableQrScanBinding
 import com.ute.quanlydatban.util.SnackbarHelper
+import com.ute.quanlydatban.viewmodel.CheckInViewModel
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -43,6 +44,11 @@ class TableQRScanActivity : AppCompatActivity() {
 
     private var bookingId: String = ""
     private var restaurantId: String = ""
+    private var activeBooking: Booking? = null
+
+    private val checkInViewModel by lazy {
+        androidx.lifecycle.ViewModelProvider(this, CheckInViewModel.Factory())[CheckInViewModel::class.java]
+    }
 
     private var cameraExecutor: ExecutorService? = null
     private var isScanningActive: Boolean = true
@@ -74,6 +80,7 @@ class TableQRScanActivity : AppCompatActivity() {
 
         initIntentData()
         setupListeners()
+        loadBookingForQuickActions()
         checkCameraPermissionAndStart()
     }
 
@@ -94,6 +101,40 @@ class TableQRScanActivity : AppCompatActivity() {
         binding.btnManualInput.setOnClickListener {
             showManualInputDialog()
         }
+
+        binding.btnOrderForMyTable.setOnClickListener {
+            activeBooking?.let(::openTableOrder)
+        }
+
+        binding.btnCallStaff.setOnClickListener {
+            val booking = activeBooking ?: return@setOnClickListener
+            CustomerServiceRequestBottomSheet.newInstance(booking.id, booking.restaurantId)
+                .show(supportFragmentManager, SERVICE_REQUEST_SHEET_TAG)
+        }
+    }
+
+    private fun loadBookingForQuickActions() {
+        if (bookingId.isBlank() || restaurantId.isBlank()) return
+        val userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        checkInViewModel.booking.observe(this) { booking ->
+            val status = booking?.let { BookingStatus.from(it.status) }
+            if (booking != null && booking.userId == userId &&
+                booking.restaurantId == restaurantId && booking.tableId.isNotBlank() &&
+                (status == BookingStatus.CHECKED_IN || status == BookingStatus.SERVING)
+            ) {
+                activeBooking = booking
+                binding.llQuickActions.visibility = View.VISIBLE
+            }
+        }
+        checkInViewModel.loadDetails(bookingId, restaurantId)
+    }
+
+    private fun openTableOrder(booking: Booking) {
+        startActivity(Intent(this, TableOrderActivity::class.java).apply {
+            putExtra(TableOrderActivity.EXTRA_BOOKING_ID, booking.id)
+            putExtra(TableOrderActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
+            putExtra(TableOrderActivity.EXTRA_TABLE_ID, booking.tableId)
+        })
     }
 
     private fun checkCameraPermissionAndStart() {
@@ -239,12 +280,13 @@ class TableQRScanActivity : AppCompatActivity() {
                             return@addOnSuccessListener
                         }
 
-                        val intent = Intent(this, TableOrderActivity::class.java).apply {
-                            putExtra(TableOrderActivity.EXTRA_BOOKING_ID, b.id)
-                            putExtra(TableOrderActivity.EXTRA_RESTAURANT_ID, restaurantId)
-                            putExtra(TableOrderActivity.EXTRA_TABLE_ID, matchedTableId)
+                        if (matchedTableId != b.tableId) {
+                            SnackbarHelper.show(binding.root, getString(R.string.table_qr_error_wrong_table))
+                            resumeScanningDelay()
+                            return@addOnSuccessListener
                         }
-                        startActivity(intent)
+
+                        openTableOrder(b)
                         finish()
                     }
                     .addOnFailureListener {
@@ -273,6 +315,7 @@ class TableQRScanActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val SERVICE_REQUEST_SHEET_TAG = "table_service_request"
         const val EXTRA_BOOKING_ID = "extra_booking_id"
         const val EXTRA_RESTAURANT_ID = "extra_restaurant_id"
     }

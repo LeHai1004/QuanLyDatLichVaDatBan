@@ -11,10 +11,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ute.quanlydatban.R
+import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.databinding.FragmentHomeBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.HomeViewModel
+import com.ute.quanlydatban.viewmodel.CheckInViewModel
+import com.ute.quanlydatban.ui.customer.booking.TableOrderActivity
 
 class HomeFragment : Fragment() {
 
@@ -26,6 +29,11 @@ class HomeFragment : Fragment() {
     }
 
     private lateinit var restaurantAdapter: RestaurantAdapter
+    private var activeTableBooking: Booking? = null
+
+    private val checkInViewModel by lazy {
+        ViewModelProvider(requireActivity(), CheckInViewModel.Factory())[CheckInViewModel::class.java]
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -45,6 +53,34 @@ class HomeFragment : Fragment() {
         setupNotifications()
         setupRetryButton()
         observeViewModel()
+        binding.llActiveBookingBanner.visibility = View.GONE
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshActiveTableBooking()
+    }
+
+    private fun refreshActiveTableBooking() {
+        activeTableBooking = null
+        binding.llActiveBookingBanner.visibility = View.GONE
+        checkInViewModel.getActiveDiningBooking { result ->
+            if (!isAdded || _binding == null) return@getActiveDiningBooking
+            requireActivity().runOnUiThread {
+                if (!isAdded || _binding == null) return@runOnUiThread
+                val booking = result.getOrNull()
+                if (booking == null || (
+                        booking.status != com.ute.quanlydatban.data.model.BookingStatus.CHECKED_IN.name &&
+                            booking.status != com.ute.quanlydatban.data.model.BookingStatus.SERVING.name
+                        )) {
+                    activeTableBooking = null
+                    binding.llActiveBookingBanner.visibility = View.GONE
+                    return@runOnUiThread
+                }
+                activeTableBooking = booking
+                checkInViewModel.loadDetails(booking.id, booking.restaurantId)
+            }
+        }
     }
 
     private fun setupNotifications() {
@@ -116,6 +152,23 @@ class HomeFragment : Fragment() {
     }
 
     private fun observeViewModel() {
+        checkInViewModel.table.observe(viewLifecycleOwner) { table ->
+            val booking = activeTableBooking
+            if (booking == null || table == null || table.id != booking.tableId) {
+                binding.llActiveBookingBanner.visibility = View.GONE
+                return@observe
+            }
+            val tableLabel = getString(R.string.active_bookings_table_format, table.name, table.floor)
+            binding.tvActiveBookingBanner.text = getString(R.string.home_active_booking_banner, tableLabel)
+            binding.llActiveBookingBanner.visibility = View.VISIBLE
+        }
+        binding.btnOrderActiveTable.setOnClickListener {
+            openTableOrder(activeTableBooking)
+        }
+        binding.llActiveBookingBanner.setOnClickListener {
+            openTableOrder(activeTableBooking)
+        }
+
         viewModel.isLoading.observe(viewLifecycleOwner) { loading ->
             if (loading) {
                 UiStateHelper.showLoading(binding.layoutStates.root)
@@ -158,6 +211,15 @@ class HomeFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun openTableOrder(booking: Booking?) {
+        if (booking == null) return
+        startActivity(Intent(requireContext(), TableOrderActivity::class.java).apply {
+            putExtra(TableOrderActivity.EXTRA_BOOKING_ID, booking.id)
+            putExtra(TableOrderActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
+            putExtra(TableOrderActivity.EXTRA_TABLE_ID, booking.tableId)
+        })
     }
 
     override fun onDestroyView() {
