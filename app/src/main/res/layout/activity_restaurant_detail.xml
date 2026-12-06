@@ -71,7 +71,7 @@
                         android:layout_height="1dp"
                         android:layout_weight="1" />
 
-                    <!-- Placeholder for Waitlist (T32) -->
+                    <!-- Placeholder for Waitlist -->
                     <ImageView
                         android:id="@+id/ivWaitlist"
                         android:layout_width="@dimen/detail_back_button_size"
@@ -82,7 +82,7 @@
                         android:src="@drawable/ic_waitlist"
                         app:tint="@color/booktable_dark" />
 
-                    <!-- Placeholder for Heart / Favorite (T29) -->
+                    <!-- Placeholder for Heart / Favorite -->
                     <ImageView
                         android:id="@+id/ivFavorite"
                         android:layout_width="@dimen/detail_back_button_size"
@@ -440,7 +440,7 @@
                         android:textSize="@dimen/detail_status_text_size"
                         android:visibility="gone" />
 
-                    <!-- Waitlist Prompt Block (T32) -->
+                    <!-- Waitlist Prompt Block -->
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardWaitlistPrompt"
                         android:layout_width="match_parent"

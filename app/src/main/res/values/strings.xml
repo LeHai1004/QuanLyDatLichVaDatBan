@@ -74,7 +74,7 @@
     <string name="auth_notifications">Thông báo</string>
     <string name="auth_login_header_description">Mâm cơm BookTable</string>
 
-    <!-- Notification (T15) -->
+    <!-- Notification -->
     <string name="owner_notification_title">Thông báo</string>
     <string name="owner_notification_mark_all_read">Đọc tất cả</string>
     <string name="owner_notification_filter_all">Tất cả</string>
@@ -115,7 +115,7 @@
     <string name="customer_notification_detail_unavailable">Thông báo này chưa có màn hình chi tiết.</string>
     <string name="customer_notification_missing_booking_id">Không tìm thấy mã đơn đặt bàn trong thông báo.</string>
     <string name="customer_notification_booking_missing">Đơn đặt bàn này không tồn tại hoặc đã bị xóa.</string>
-    <!-- Owner Dashboard, Stats, Profile (T12) -->
+    <!-- Owner Dashboard, Stats, Profile -->
     <string name="owner_dashboard_title">Tổng quan quán</string>
     <string name="owner_dashboard_greeting">Xin chào, Chủ quán!</string>
     <string name="owner_stat_waiting_title">Chờ xác nhận</string>
@@ -125,9 +125,9 @@
     <string name="owner_action_bookings_title">Đơn đặt bàn</string>
     <string name="owner_action_bookings_desc">Xem danh sách và duyệt đơn đặt bàn</string>
     <string name="owner_action_kitchen_title">Bếp &amp; Điều phối</string>
-    <string name="owner_action_kitchen_desc">Theo dõi tiến độ món ăn (sắp ra mắt)</string>
+    <string name="owner_action_kitchen_desc">Theo dõi tiến độ món ăn</string>
     <string name="owner_action_service_title">Yêu cầu phục vụ</string>
-    <string name="owner_action_service_desc">Khách gọi nhân viên, hỗ trợ (sắp ra mắt)</string>
+    <string name="owner_action_service_desc">Khách gọi nhân viên, cần hỗ trợ</string>
     <string name="owner_action_stats_title">Báo cáo doanh thu</string>
     <string name="owner_action_stats_desc">Thống kê đơn và doanh thu chi tiết</string>
     <string name="owner_action_profile_title">Thông tin quán</string>
@@ -173,7 +173,7 @@
     <string name="owner_status_closed_now">Ngoài giờ mở cửa • Mở lúc %1$s</string>
     <string name="owner_no_restaurant_found">Không tìm thấy thông tin quán cho tài khoản này</string>
     <string name="owner_booking_date_time">%1$s · %2$s</string>
-    <!-- Home, Search, Detail (T7) -->
+    <!-- Home, Search, Detail -->
     <string name="home_greeting">Xin chào bạn!</string>
     <string name="home_title">Khám phá ẩm thực</string>
     <string name="home_search_hint">Tìm kiếm nhà hàng, món ăn…</string>
@@ -219,7 +219,7 @@
     <string name="cd_filter_button">Mở bộ lọc</string>
     <string name="owner_action_notifications_title">Thông báo</string>
 
-    <!-- Booking, TableSelect (T9) -->
+    <!-- Booking, TableSelect -->
     <string name="booking_breadcrumb">BookTable · Đặt bàn · 1/4</string>
     <string name="booking_title">Hẹn một bữa ngon</string>
     <string name="booking_section_date">Chọn ngày</string>
@@ -272,7 +272,7 @@
     <string name="booking_success_dialog_message">Bàn được giữ trong 10 phút. Hãy đặt cọc để hoàn tất đặt bàn. Bạn có muốn chọn món trước để quán chuẩn bị chu đáo hơn không?</string>
     <string name="booking_success_dialog_btn_confirm">Chọn món ngay</string>
 
-    <!-- Menu & Cart (T10) -->
+    <!-- Menu & Cart -->
     <string name="menu_breadcrumb">BookTable · Đặt bàn · 3/4</string>
     <string name="menu_title">Chọn vị ngon quen</string>
     <string name="menu_heading">Món ngon nhà Bếp</string>
@@ -309,7 +309,7 @@
     <string name="payment_title">Thanh toán cọc</string>
     <string name="cart_item_unit_price_format">%s / phần</string>
 
-    <!-- Payment, Confirm, QR (T11) -->
+    <!-- Payment, Confirm, QR -->
     <string name="payment_breadcrumb">BookTable · Đặt cọc</string>
     <string name="payment_header_title">Đặt cọc giữ bàn</string>
     <string name="payment_vietqr_title">VietQR · Tiền cọc</string>
@@ -363,7 +363,7 @@
     <string name="qr_manual_dialog_btn_close">Đóng</string>
     <string name="cd_back_button">Quay lại</string>
 
-    <!-- Owner Booking (T14) -->
+    <!-- Owner Booking -->
     <string name="owner_booking_list_title">Lượt đặt bàn</string>
     <string name="owner_booking_detail_title">Chi tiết lượt đặt</string>
     <string name="owner_preorder_title">Món đặt trước</string>
@@ -408,7 +408,7 @@
     <string name="nav_owner_table">Bàn</string>
     <string name="nav_owner_menu">Thực đơn</string>
 
-    <!-- QR Scan & Check-in (T19) -->
+    <!-- QR Scan & Check-in -->
     <string name="qr_scan_title">Quét mã trên bàn</string>
     <string name="qr_scan_subtitle_bold">Quét mã QR tại quán để check-in</string>
     <string name="qr_scan_subtitle_regular">Đưa mã QR vào giữa khung hình để bắt đầu.</string>
@@ -446,10 +446,10 @@
     <string name="checkin_success_btn_view_map">Xem đường đến bàn</string>
     <string name="checkin_success_btn_table_qr">Gọi món tại bàn</string>
     <string name="checkin_success_table_waiting_format">%s đang chờ bạn</string>
-    <string name="checkin_success_map_coming_soon">Chức năng bản đồ chỉ đường đến bàn đang phát triển (T19)</string>
-    <string name="checkin_success_table_qr_coming_soon">Chức năng quét QR bàn gọi món đang phát triển (T26)</string>
+    <string name="checkin_success_map_coming_soon">Chức năng bản đồ chỉ đường đến bàn đang phát triển</string>
+    <string name="checkin_success_table_qr_coming_soon">Chức năng quét QR bàn gọi món đang phát triển</string>
 
-    <!-- Voucher (T24) -->
+    <!-- Voucher -->
     <string name="voucher_title">Voucher của tôi</string>
     <string name="voucher_input_hint">Nhập mã ưu đãi</string>
     <string name="voucher_btn_apply">Áp dụng</string>
@@ -485,7 +485,7 @@
     <string name="voucher_max_discount_format">Tối đa %s</string>
     <string name="voucher_expiry_format">HSD: %s</string>
 
-    <!-- Indoor Map (T19) -->
+    <!-- Indoor Map -->
     <string name="indoor_map_preview_title">Sơ đồ quán</string>
     <string name="indoor_map_navigation_title">Đường đến bàn bạn</string>
     <string name="indoor_map_select_floor">Chọn tầng</string>
@@ -517,7 +517,7 @@
     <string name="indoor_map_stairs_label">CẦU THANG</string>
     <string name="indoor_map_you_are_here">Bạn đang ở đây</string>
 
-    <!-- Profile (T8) -->
+    <!-- Profile -->
     <string name="profile_title">Hồ sơ cá nhân</string>
     <string name="profile_edit_title">Chỉnh sửa hồ sơ</string>
     <string name="profile_member_since_format">Thành viên từ %s</string>
@@ -542,7 +542,7 @@
     <string name="profile_rank_format">Hạng %s</string>
     <string name="profile_points_format">%d điểm</string>
 
-    <!-- History & Review (T20) -->
+    <!-- History & Review -->
     <string name="history_title">Lịch sử đặt bàn</string>
     <string name="history_subtitle">Theo dõi và quản lý các lịch hẹn của bạn</string>
     <string name="history_tab_upcoming">Sắp tới</string>
@@ -569,11 +569,11 @@
     <string name="history_empty_upcoming_desc">Bạn hiện không có lịch đặt bàn nào sắp tới.</string>
     <string name="history_empty_completed_desc">Bạn chưa hoàn tất bữa hẹn nào để hiển thị.</string>
     <string name="history_empty_cancelled_desc">Chưa có lịch đặt bàn nào bị hủy.</string>
-    <string name="history_reorder_coming_soon">Tính năng đặt lại bàn đang được phát triển (T29).</string>
+    <string name="history_reorder_coming_soon">Tính năng đặt lại bàn đang được phát triển.</string>
     <string name="history_cannot_modify_checked_in">Đơn đặt bàn đã check-in hoặc đang phục vụ, không thể đổi lịch hoặc hủy.</string>
     <string name="history_cannot_modify_past_time">Lịch hẹn đã qua thời gian đặt, không thể thay đổi hoặc hủy.</string>
 
-    <!-- Booking Change (T20) -->
+    <!-- Booking Change -->
     <string name="booking_change_title">Thay đổi lịch đặt</string>
     <string name="booking_change_card_current_title">Thông tin lịch hẹn hiện tại</string>
     <string name="booking_change_card_new_title">Chọn thời gian và bàn mới</string>
@@ -598,7 +598,7 @@
     <string name="booking_change_error_no_table">Vui lòng chọn bàn phù hợp.</string>
     <string name="booking_change_error_same_schedule">Vui lòng chọn ngày, giờ hoặc bàn mới khác với lịch hiện tại.</string>
 
-    <!-- Review (T20) -->
+    <!-- Review -->
     <string name="review_title">Đánh giá trải nghiệm</string>
     <string name="review_header_title">Bạn thấy bữa ăn thế nào?</string>
     <string name="review_header_subtitle">Chạm vào sao để đánh giá trải nghiệm của bạn</string>
@@ -616,7 +616,7 @@
     <string name="review_error_already_reviewed">Đơn đặt bàn này đã được đánh giá trước đó.</string>
     <string name="review_error_not_paid">Chỉ có thể đánh giá đơn đã hoàn tất thanh toán.</string>
 
-    <!-- Owner Table Map & Manage (T21) -->
+    <!-- Owner Table Map & Manage -->
     <string name="owner_table_title">Sơ đồ bàn</string>
     <string name="owner_table_subtitle">Quản lý trạng thái bàn &amp; phòng theo tầng</string>
     <string name="owner_table_btn_add">+ Thêm bàn</string>
@@ -649,9 +649,9 @@
     <string name="owner_table_manage_map_title">Tọa độ trên sơ đồ quán (mapX, mapY)</string>
     <string name="owner_table_manage_map_x_label">Tọa độ mapX</string>
     <string name="owner_table_manage_map_y_label">Tọa độ mapY</string>
-    <string name="owner_table_manage_map_note">Lưu ý: Tọa độ mapX, mapY dùng để hiển thị trên sơ đồ quán và dẫn đường (T19). Khi thay đổi tọa độ, vui lòng báo kỹ thuật/Hải kiểm tra node bản đồ gần nhất.</string>
+    <string name="owner_table_manage_map_note">Lưu ý: Tọa độ mapX, mapY dùng để hiển thị trên sơ đồ quán và dẫn đường. Khi thay đổi tọa độ, vui lòng báo kỹ thuật/Hải kiểm tra node bản đồ gần nhất.</string>
     <string name="owner_table_manage_qr_title">Mã QR định danh bàn</string>
-    <string name="owner_table_manage_qr_note">Mã QR dùng để khách quét gọi món tại bàn (T26).</string>
+    <string name="owner_table_manage_qr_note">Mã QR dùng để khách quét gọi món tại bàn.</string>
     <string name="owner_table_manage_btn_save">Lưu thông tin</string>
     <string name="owner_table_manage_btn_delete">Xóa bàn này</string>
     <string name="owner_table_manage_dialog_delete_title">Xác nhận xóa bàn?</string>
@@ -665,7 +665,7 @@
     <string name="owner_table_save_success">Đã lưu thông tin bàn thành công!</string>
     <string name="owner_table_delete_success">Đã xóa bàn thành công.</string>
 
-    <!-- Owner Scan & Checkout (T22) -->
+    <!-- Owner Scan & Checkout -->
     <string name="owner_scan_title">Quét vé khách hàng</string>
     <string name="owner_scan_subtitle">Hướng camera về phía mã QR trên vé của khách</string>
     <string name="owner_scan_manual_button">Nhập mã vé thủ công</string>
@@ -674,15 +674,20 @@
     <string name="owner_scan_manual_dialog_btn_confirm">Xác nhận vé</string>
     <string name="owner_scan_manual_dialog_btn_cancel">Hủy</string>
     <string name="owner_scan_success_dialog_title">Xác nhận thành công!</string>
-    <string name="owner_scan_success_dialog_msg">Vé #%s hợp lệ. Đơn đã chuyển sang trạng thái Đang phục vụ.</string>
-    <string name="owner_scan_success_btn_checkout">Đi tới Hóa đơn</string>
+    <string name="owner_scan_success_dialog_msg">Đã tiếp đón khách, %1$s · Tầng %2$d</string>
+    <string name="owner_scan_success_dialog_msg_fallback">Đã tiếp đón khách, %1$s</string>
     <string name="owner_scan_success_btn_continue">Quét tiếp</string>
+    <string name="owner_scan_success_btn_done">Xong</string>
+    <string name="owner_scan_already_serving_msg">Khách đang được phục vụ tại %1$s</string>
+    <string name="owner_scan_already_serving_btn_close">Đóng</string>
+    <string name="owner_scan_already_serving_btn_checkout">Mở hóa đơn</string>
     <string name="owner_scan_permission_denied">Cần cấp quyền camera để quét vé. Bạn có thể sử dụng nút Nhập mã thủ công bên dưới.</string>
     <string name="owner_scan_error_not_found">Không tìm thấy thông tin vé đặt bàn trên hệ thống.</string>
     <string name="owner_scan_error_wrong_restaurant">Vé này không thuộc về quán của bạn.</string>
     <string name="owner_scan_error_not_checked_in">Khách chưa thực hiện check-in tại quán.</string>
     <string name="owner_scan_error_already_serving">Vé này đã được xác nhận và đang phục vụ.</string>
     <string name="owner_scan_error_already_paid">Vé này đã hoàn tất thanh toán / kết thúc.</string>
+    <string name="owner_scan_error_booking_ended">Đơn đã kết thúc.</string>
     <string name="owner_scan_error_cancelled">Vé này đã bị hủy hoặc hết hạn sử dụng.</string>
 
     <string name="owner_checkout_title">Hóa đơn thanh toán</string>
@@ -692,16 +697,16 @@
     <string name="owner_checkout_payment_details_title">Chi tiết thanh toán</string>
     <string name="owner_checkout_label_dishes_total">Tổng tiền món</string>
     <string name="owner_checkout_label_deposit_paid">Đã cọc trước</string>
-    <string name="owner_checkout_label_voucher">Ưu đãi Voucher (T24)</string>
-    <string name="owner_checkout_label_points">Điểm tích lũy (T25)</string>
+    <string name="owner_checkout_label_voucher">Ưu đãi Voucher</string>
+    <string name="owner_checkout_label_points">Điểm tích lũy</string>
     <string name="owner_checkout_voucher_placeholder">Chưa áp dụng</string>
     <string name="owner_checkout_points_placeholder">0 điểm</string>
     <string name="owner_checkout_label_final_amount">Khách cần trả</string>
     <string name="owner_checkout_payment_method_title">Phương thức thanh toán</string>
     <string name="owner_checkout_method_cash">Tiền mặt</string>
     <string name="owner_checkout_method_vietqr">Chuyển khoản (VietQR)</string>
-    <string name="owner_checkout_btn_split_bill">Chia hóa đơn (T30)</string>
-    <string name="owner_checkout_split_bill_notice">Tính năng chia hóa đơn đang được phát triển (T30).</string>
+    <string name="owner_checkout_btn_split_bill">Chia hóa đơn</string>
+    <string name="owner_checkout_split_bill_notice">Tính năng chia hóa đơn đang được phát triển.</string>
     <string name="owner_checkout_btn_confirm">Xác nhận thanh toán</string>
     <string name="owner_checkout_confirm_dialog_title">Xác nhận thanh toán?</string>
     <string name="owner_checkout_confirm_dialog_msg">Xác nhận thu %1$s bằng hình thức %2$s và hoàn tất đơn đặt bàn?</string>
@@ -711,7 +716,7 @@
     <string name="owner_checkout_error_not_serving">Đơn đặt bàn chưa ở trạng thái đang phục vụ.</string>
     <string name="owner_checkout_error_already_paid">Đơn này đã được thanh toán trước đó.</string>
 
-    <!-- Owner Review (T23) -->
+    <!-- Owner Review -->
     <string name="owner_review_title">Đánh giá của khách</string>
     <string name="owner_review_subtitle">Xem nhận xét và mức độ hài lòng của khách hàng</string>
     <string name="owner_review_average_rating_title">Điểm trung bình</string>
@@ -728,7 +733,7 @@
     <string name="owner_review_error_load">Không thể tải danh sách đánh giá. Vui lòng thử lại.</string>
     <string name="owner_profile_view_reviews">Xem đánh giá của khách</string>
 
-    <!-- Split Bill (T30) -->
+    <!-- Split Bill -->
     <string name="split_bill_title">Chia hóa đơn</string>
     <string name="split_bill_subtitle">Chia đều hoặc chia theo món ăn từng người</string>
     <string name="split_bill_mode_equal">Chia đều</string>
@@ -759,7 +764,7 @@
     <string name="split_bill_btn_finish">Hoàn tất chia hóa đơn</string>
     <string name="split_bill_paid_summary_format">Đã thanh toán: %1$d/%2$d người</string>
 
-    <!-- Invite Friends (T31) -->
+    <!-- Invite Friends -->
     <string name="invite_friends_title">Mời bạn bè vào đơn</string>
     <string name="invite_friends_subtitle">Cùng đặt bàn, chọn món và chia sẻ bữa ăn</string>
     <string name="invite_friends_code_label">Mã mời của đơn đặt bàn</string>
@@ -793,7 +798,7 @@
     <string name="invite_join_success">Đã tham gia đơn đặt bàn thành công!</string>
     <string name="invite_decline_success">Đã từ chối lời mời.</string>
 
-    <!-- Waitlist (T32) -->
+    <!-- Waitlist -->
     <string name="waitlist_customer_title">Danh sách chờ</string>
     <string name="waitlist_customer_subtitle">Nhận thông báo ngay khi có bàn trống phù hợp</string>
     <string name="waitlist_section_desired_slot">Khung giờ mong muốn</string>
@@ -853,7 +858,7 @@
     <string name="active_bookings_table_format">%1$s · Tầng %2$d</string>
     <string name="active_bookings_error">Không thể tải danh sách đặt bàn.</string>
 
-    <!-- Owner Menu & MenuEdit (T13) -->
+    <!-- Owner Menu & MenuEdit -->
     <string name="owner_menu_title">Thực đơn quán</string>
     <string name="owner_menu_subtitle">Quản lý món ăn và trạng thái phục vụ</string>
     <string name="owner_menu_add_dish">Thêm món</string>
@@ -896,7 +901,7 @@
     <string name="owner_menu_delete_failure">Không thể xóa món ăn. Vui lòng thử lại.</string>
     <string name="active_bookings_btn_table_order">Gọi món tại bàn</string>
 
-    <!-- Table Order & QR Scan (T26) -->
+    <!-- Table Order & QR Scan -->
     <string name="table_qr_scan_title">Quét QR bàn</string>
     <string name="table_order_title">Gọi món tại bàn</string>
     <string name="table_order_btn_submit">Gửi bếp</string>
@@ -917,7 +922,7 @@
     <string name="table_qr_error_invalid">Mã bàn không hợp lệ, vui lòng thử lại</string>
     <string name="table_qr_error_empty">Vui lòng nhập mã bàn.</string>
 
-    <!-- Favorite & Rebook (T29) -->
+    <!-- Favorite & Rebook -->
     <string name="favorite_title">Quán yêu thích</string>
     <string name="favorite_empty_title">Chưa có quán yêu thích nào</string>
     <string name="favorite_empty_desc">Hãy thả tim các nhà hàng bạn yêu thích để dễ dàng tìm kiếm và đặt bàn sau này!</string>
@@ -932,7 +937,7 @@
     <string name="history_rebook_items_all_unavailable">Các món trong đơn cũ hiện không còn phục vụ. Bạn có thể chọn món mới khi đặt bàn.</string>
     <string name="history_rebook_loading">Đang kiểm tra thực đơn quán…</string>
     <string name="history_rebook_error">Không thể kiểm tra thực đơn cũ. Vui lòng thử lại.</string>
-    <!-- Loyalty & Membership (T25) -->
+    <!-- Loyalty & Membership -->
     <string name="loyalty_title">Tích điểm thành viên</string>
     <string name="loyalty_current_points_label">Điểm tích lũy hiện tại</string>
     <string name="loyalty_points_format">%d điểm</string>
@@ -963,7 +968,7 @@
     <string name="loyalty_tx_earned_default">Tích điểm đơn đặt bàn</string>
     <string name="loyalty_tx_redeem_default">Đổi điểm lấy ưu đãi</string>
     <string name="loyalty_tx_refund_default">Hoàn điểm hủy đơn</string>
-    <!-- Order Tracking & Kitchen (T27) -->
+    <!-- Order Tracking & Kitchen -->
     <string name="order_tracking_title">Tiến trình phục vụ</string>
     <string name="order_tracking_subtitle">Theo dõi món ăn theo thời gian thực</string>
     <string name="order_tracking_section_dishes">Danh sách món ăn</string>
@@ -986,7 +991,7 @@
     <string name="owner_kitchen_empty_desc">Hiện không có món nào đang chờ nấu hoặc phục vụ.</string>
     <string name="active_bookings_btn_track_order">Theo dõi món</string>
 
-    <!-- Service Request (T28) -->
+    <!-- Service Request -->
     <string name="service_request_title">Yêu cầu phục vụ</string>
     <string name="service_request_btn_call_staff">Gọi nhân viên</string>
     <string name="service_request_btn_water">Xin nước</string>
@@ -1155,6 +1160,7 @@
     <string name="table_actions_serving_badge">Đang phục vụ</string>
     <string name="table_actions_order_subtitle">Chọn món, bếp nhận ngay</string>
     <string name="table_actions_call_subtitle">Nhân viên sẽ đến bàn bạn</string>
+    <string name="checkin_success_order_wait_staff">Nhân viên sẽ xác nhận để bạn gọi món.</string>
     <string name="owner_service_tab_active">Đang xử lý</string>
     <string name="owner_service_tab_done">Đã xong</string>
     <string name="owner_service_empty">Không có yêu cầu</string>
@@ -1195,4 +1201,6 @@
     <string name="restaurant_directions">Chỉ đường</string>
     <string name="restaurant_detail_rating_format">★ %1$.1f (Đánh giá chất lượng)</string>
     <string name="restaurant_seed_update_failed">Không thể cập nhật dữ liệu quán mẫu.</string>
+    <string name="split_bill_finalize_error">Không thể hoàn tất thanh toán. Vui lòng thử lại.</string>
+    <string name="split_bill_finalize_not_serving">Đơn không còn ở trạng thái đang phục vụ.</string>
 </resources>

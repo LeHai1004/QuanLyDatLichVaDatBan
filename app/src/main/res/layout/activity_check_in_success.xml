@@ -272,7 +272,7 @@
             android:textSize="10sp"
             tools:text="Phòng VIP 2 · Tầng 2 đang chờ bạn" />
 
-        <!-- Nút phụ: Quét QR bàn gọi món (T26) -->
+        <!-- Nút phụ: Quét QR bàn gọi món -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTableQr"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
@@ -287,7 +287,19 @@
             android:textStyle="bold"
             app:cornerRadius="14dp"
             app:strokeColor="@color/booktable_orange"
-            app:strokeWidth="1.5dp" />
+            app:strokeWidth="1.5dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvOrderWaitStaff"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/restaurant_card_gap"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:gravity="center"
+            android:text="@string/checkin_success_order_wait_staff"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/restaurant_card_meta_size" />
     </LinearLayout>
 
 </LinearLayout>

@@ -582,7 +582,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Action 6: Waitlist (T32) -->
+            <!-- Action 6: Waitlist -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardActionWaitlist"
                 android:layout_width="match_parent"

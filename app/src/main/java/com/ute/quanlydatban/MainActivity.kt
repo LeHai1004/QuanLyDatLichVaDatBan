@@ -245,11 +245,7 @@ class MainActivity : AppCompatActivity() {
                         selectCustomerTab(index)
                     }
                     result.getOrNull()?.status == BookingStatus.CHECKED_IN.name -> {
-                        val booking = result.getOrNull() ?: return@runOnUiThread
-                        startActivity(Intent(this, TableQRScanActivity::class.java).apply {
-                            putExtra(TableQRScanActivity.EXTRA_BOOKING_ID, booking.id)
-                            putExtra(TableQRScanActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
-                        })
+                        SnackbarHelper.show(binding.root, getString(R.string.checkin_success_order_wait_staff))
                         selectCustomerTab(index)
                     }
                     else -> SnackbarHelper.show(binding.root, getString(R.string.checkin_no_booking_today))

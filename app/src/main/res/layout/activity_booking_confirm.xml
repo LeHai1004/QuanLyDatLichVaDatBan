@@ -512,7 +512,7 @@
                     android:textSize="10sp" />
             </LinearLayout>
 
-            <!-- Invite friends placeholder (T31) -->
+            <!-- Invite friends placeholder -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnInviteFriends"
                 android:layout_width="match_parent"

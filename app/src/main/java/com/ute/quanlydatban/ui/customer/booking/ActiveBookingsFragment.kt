@@ -87,6 +87,7 @@ class ActiveBookingsFragment : Fragment() {
                 val intent = Intent(requireContext(), TableQRScanActivity::class.java).apply {
                     putExtra(TableQRScanActivity.EXTRA_BOOKING_ID, item.booking.id)
                     putExtra(TableQRScanActivity.EXTRA_RESTAURANT_ID, item.booking.restaurantId)
+                    putExtra(TableQRScanActivity.EXTRA_QUICK_ACTIONS_ONLY, true)
                 }
                 startActivity(intent)
             },
