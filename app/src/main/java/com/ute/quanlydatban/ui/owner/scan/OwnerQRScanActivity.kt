@@ -103,24 +103,7 @@ class OwnerQRScanActivity : AppCompatActivity() {
         }
 
         viewModel.scanSuccessBooking.observe(this) { booking ->
-            if (booking != null) {
-                if (BookingStatus.from(booking.status) != BookingStatus.CHECKED_IN) {
-                    SnackbarHelper.show(binding.root, getString(R.string.owner_scan_error_not_checked_in))
-                    isScanningActive = true
-                } else {
-                    BookingRepository().updateBookingStatus(booking.id, BookingStatus.SERVING) { result ->
-                        result.onSuccess {
-                            showScanSuccessDialog(booking.id)
-                        }.onFailure { error ->
-                            SnackbarHelper.show(
-                                binding.root,
-                                scanErrorMessage(error.message.orEmpty())
-                            )
-                            isScanningActive = true
-                        }
-                    }
-                }
-            }
+            booking?.let(::showScanResult)
         }
     }
 
@@ -133,6 +116,8 @@ class OwnerQRScanActivity : AppCompatActivity() {
             error.contains(BookingRepository.ERROR_CHECKIN_NO_SHOW) ||
             error.contains(BookingRepository.ERROR_CHECKIN_CANCELLED) ->
             getString(R.string.owner_scan_error_cancelled)
+        error.contains("BOOKING_ENDED") || error.contains("ALREADY_PAID") ->
+            getString(R.string.owner_scan_error_booking_ended)
         error.contains(BookingRepository.ERROR_BOOKING_NOT_FOUND) ||
             error.contains(BookingRepository.ERROR_BOOKING_INVALID) ||
             error.contains(BookingRepository.ERROR_CHECKIN_WRONG_USER) ->
@@ -234,20 +219,48 @@ class OwnerQRScanActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showScanSuccessDialog(bookingId: String) {
+    private fun showScanResult(result: com.ute.quanlydatban.viewmodel.OwnerTicketScanResult) {
+        viewModel.loadTicketTable(result.booking) { tableResult ->
+            if (isFinishing || isDestroyed) return@loadTicketTable
+            val table = tableResult.getOrNull()
+            val tableName = table?.name?.takeIf { it.isNotBlank() } ?: result.booking.tableId
+            if (result.wasAlreadyServing) {
+                showAlreadyServingDialog(result.booking.id, tableName)
+            } else if (table != null && table.floor > 0) {
+                showServingStartedDialog(
+                    getString(R.string.owner_scan_success_dialog_msg, tableName, table.floor)
+                )
+            } else {
+                showServingStartedDialog(
+                    getString(R.string.owner_scan_success_dialog_msg_fallback, tableName)
+                )
+            }
+        }
+    }
+
+    private fun showServingStartedDialog(message: String) {
         AlertDialog.Builder(this)
-            .setTitle(R.string.owner_scan_success_dialog_title)
-            .setMessage(getString(R.string.owner_scan_success_dialog_msg, bookingId))
+            .setMessage(message)
             .setCancelable(false)
-            .setPositiveButton(R.string.owner_scan_success_btn_checkout) { _, _ ->
-                val intent = Intent(this, OwnerCheckoutActivity::class.java).apply {
+            .setPositiveButton(R.string.owner_scan_success_btn_continue) { _, _ ->
+                viewModel.clearScanMessages()
+                isScanningActive = true
+            }
+            .setNegativeButton(R.string.owner_scan_success_btn_done) { _, _ -> finish() }
+            .show()
+    }
+
+    private fun showAlreadyServingDialog(bookingId: String, tableName: String) {
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.owner_scan_already_serving_msg, tableName))
+            .setCancelable(false)
+            .setPositiveButton(R.string.owner_scan_already_serving_btn_checkout) { _, _ ->
+                startActivity(Intent(this, OwnerCheckoutActivity::class.java).apply {
                     putExtra(OwnerCheckoutActivity.EXTRA_BOOKING_ID, bookingId)
-                }
-                startActivity(intent)
+                })
                 finish()
             }
-            .setNegativeButton(R.string.owner_scan_success_btn_continue) { dialog, _ ->
-                dialog.dismiss()
+            .setNegativeButton(R.string.owner_scan_already_serving_btn_close) { _, _ ->
                 viewModel.clearScanMessages()
                 isScanningActive = true
             }

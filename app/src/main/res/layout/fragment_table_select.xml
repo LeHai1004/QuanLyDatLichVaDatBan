@@ -310,7 +310,7 @@
                     android:textSize="@dimen/table_selected_note_size" />
             </LinearLayout>
 
-            <!-- Waitlist Prompt Block (T32) -->
+            <!-- Waitlist Prompt Block -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardWaitlistPrompt"
                 android:layout_width="match_parent"

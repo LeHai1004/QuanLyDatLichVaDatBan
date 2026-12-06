@@ -7,14 +7,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.firestore.ListenerRegistration
 import com.ute.quanlydatban.data.model.Booking
+import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.data.model.BookingGuest
 import com.ute.quanlydatban.data.model.OrderItem
+import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.data.repository.SplitBillCalculator
 import com.ute.quanlydatban.data.repository.SplitBillRepository
 import com.ute.quanlydatban.ui.customer.split.SplitPersonUiModel
 
 class SplitBillViewModel(
-    private val repository: SplitBillRepository = SplitBillRepository()
+    private val repository: SplitBillRepository = SplitBillRepository(),
+    private val bookingRepository: BookingRepository = BookingRepository()
 ) : ViewModel() {
 
     companion object {
@@ -31,6 +34,7 @@ class SplitBillViewModel(
 
     private var currentBookingId: String = ""
     private var resolvedBooking: Booking? = null
+    private var isFinalizing = false
 
     private val _mode = MutableLiveData<String>(MODE_EQUAL)
     val mode: LiveData<String> = _mode
@@ -84,6 +88,50 @@ class SplitBillViewModel(
     fun stopObserving() {
         guestsListener?.remove()
         guestsListener = null
+    }
+
+    fun finalizeSplitBill(onResult: (Result<Unit>) -> Unit) {
+        if (isFinalizing) return
+
+        val currentPersons = _persons.value.orEmpty()
+        if (currentPersons.isEmpty() || currentPersons.any { !it.isPaid }) {
+            onResult(Result.failure(IllegalStateException("SPLIT_BILL_NOT_FULLY_PAID")))
+            return
+        }
+
+        isFinalizing = true
+        repository.loadBookingAndOrderItems(currentBookingId) { loadResult ->
+            loadResult.onSuccess { (booking, _) ->
+                resolvedBooking = booking
+                when (BookingStatus.from(booking.status)) {
+                    BookingStatus.PAID ->
+                        finishFinalization(Result.success(Unit), onResult)
+                    BookingStatus.SERVING -> {
+                        bookingRepository.updateBookingStatus(
+                            currentBookingId,
+                            BookingStatus.PAID
+                        ) { statusResult ->
+                            statusResult.onSuccess {
+                                finishFinalization(Result.success(Unit), onResult)
+                            }.onFailure { error ->
+                                finishFinalization(Result.failure(error), onResult)
+                            }
+                        }
+                    }
+                    else -> finishFinalization(
+                        Result.failure(IllegalStateException("BOOKING_NOT_SERVING")),
+                        onResult
+                    )
+                }
+            }.onFailure { error ->
+                finishFinalization(Result.failure(error), onResult)
+            }
+        }
+    }
+
+    private fun finishFinalization(result: Result<Unit>, onResult: (Result<Unit>) -> Unit) {
+        isFinalizing = false
+        onResult(result)
     }
 
     private fun updateGuestsRealtime(guests: List<BookingGuest>) {

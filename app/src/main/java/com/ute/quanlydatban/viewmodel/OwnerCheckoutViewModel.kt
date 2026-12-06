@@ -5,15 +5,23 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingStatus
+import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.model.Payment
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.data.repository.CheckoutData
 import com.ute.quanlydatban.data.repository.CheckoutRepository
 import com.ute.quanlydatban.data.repository.OwnerRepository
+import com.ute.quanlydatban.data.repository.TableRepository
+
+data class OwnerTicketScanResult(
+    val booking: Booking,
+    val wasAlreadyServing: Boolean
+)
 
 class OwnerCheckoutViewModel(
     private val checkoutRepo: CheckoutRepository = CheckoutRepository(),
-    private val ownerRepo: OwnerRepository = OwnerRepository()
+    private val ownerRepo: OwnerRepository = OwnerRepository(),
+    private val tableRepo: TableRepository = TableRepository()
 ) : ViewModel() {
 
     // Thông tin quán chủ sở hữu
@@ -27,8 +35,8 @@ class OwnerCheckoutViewModel(
     private val _scanError = MutableLiveData<String?>()
     val scanError: LiveData<String?> = _scanError
 
-    private val _scanSuccessBooking = MutableLiveData<Booking?>()
-    val scanSuccessBooking: LiveData<Booking?> = _scanSuccessBooking
+    private val _scanSuccessBooking = MutableLiveData<OwnerTicketScanResult?>()
+    val scanSuccessBooking: LiveData<OwnerTicketScanResult?> = _scanSuccessBooking
 
     // Màn hình Checkout
     private val _checkoutData = MutableLiveData<CheckoutData?>()
@@ -88,21 +96,21 @@ class OwnerCheckoutViewModel(
                     }
                     BookingStatus.PAID, BookingStatus.COMPLETED -> {
                         _isScanProcessing.value = false
-                        mapScanError("ALREADY_PAID")
+                        mapScanError("BOOKING_ENDED")
                     }
                     BookingStatus.CANCELLED, BookingStatus.REJECTED, BookingStatus.EXPIRED, BookingStatus.NO_SHOW -> {
                         _isScanProcessing.value = false
-                        mapScanError("BOOKING_CANCELLED")
+                        mapScanError("BOOKING_ENDED")
                     }
                     BookingStatus.SERVING -> {
                         _isScanProcessing.value = false
-                        _scanSuccessBooking.value = booking
+                        _scanSuccessBooking.value = OwnerTicketScanResult(booking, wasAlreadyServing = true)
                     }
                     BookingStatus.CHECKED_IN -> {
                         checkoutRepo.transitionToServing(booking.id, currentRestaurantId) { serveResult ->
                             _isScanProcessing.value = false
                             serveResult.onSuccess { updatedBooking ->
-                                _scanSuccessBooking.value = updatedBooking
+                                _scanSuccessBooking.value = OwnerTicketScanResult(updatedBooking, wasAlreadyServing = false)
                             }.onFailure { err ->
                                 mapScanError(err.message)
                             }
@@ -132,6 +140,10 @@ class OwnerCheckoutViewModel(
     fun clearScanMessages() {
         _scanError.value = null
         _scanSuccessBooking.value = null
+    }
+
+    fun loadTicketTable(booking: Booking, onResult: (Result<DiningTable?>) -> Unit) {
+        tableRepo.getTable(booking.restaurantId, booking.tableId, onResult)
     }
 
     /**

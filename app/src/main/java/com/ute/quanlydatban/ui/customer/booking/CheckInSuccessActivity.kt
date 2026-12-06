@@ -7,6 +7,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import com.ute.quanlydatban.R
+import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.databinding.ActivityCheckInSuccessBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.CheckInViewModel
@@ -21,6 +22,7 @@ class CheckInSuccessActivity : AppCompatActivity() {
 
     private var bookingId: String = ""
     private var restaurantId: String = ""
+    private var canOrderAtTable: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,10 +39,11 @@ class CheckInSuccessActivity : AppCompatActivity() {
         initIntentData()
         setupListeners()
         observeViewModel()
+    }
 
-        if (bookingId.isNotBlank()) {
-            viewModel.loadDetails(bookingId, restaurantId)
-        }
+    override fun onResume() {
+        super.onResume()
+        if (bookingId.isNotBlank()) viewModel.loadDetails(bookingId, restaurantId)
     }
 
     private fun initIntentData() {
@@ -73,9 +76,11 @@ class CheckInSuccessActivity : AppCompatActivity() {
 
         // Nút "Quét QR bàn gọi món" (T26)
         binding.btnTableQr.setOnClickListener {
+            if (!canOrderAtTable) return@setOnClickListener
             val intent = android.content.Intent(this, TableQRScanActivity::class.java).apply {
                 putExtra(TableQRScanActivity.EXTRA_BOOKING_ID, bookingId)
                 putExtra(TableQRScanActivity.EXTRA_RESTAURANT_ID, restaurantId)
+                putExtra(TableQRScanActivity.EXTRA_QUICK_ACTIONS_ONLY, true)
             }
             startActivity(intent)
         }
@@ -84,6 +89,9 @@ class CheckInSuccessActivity : AppCompatActivity() {
     private fun observeViewModel() {
         viewModel.booking.observe(this) { b ->
             if (b != null) {
+                canOrderAtTable = BookingStatus.from(b.status) == BookingStatus.SERVING
+                binding.btnTableQr.visibility = if (canOrderAtTable) android.view.View.VISIBLE else android.view.View.GONE
+                binding.tvOrderWaitStaff.visibility = if (canOrderAtTable) android.view.View.GONE else android.view.View.VISIBLE
                 val code = "BT${b.id}".take(12)
                 binding.tvBookingCode.text = code
 

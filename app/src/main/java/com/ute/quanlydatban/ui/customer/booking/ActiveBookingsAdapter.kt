@@ -73,6 +73,7 @@ class ActiveBookingsAdapter(
                 binding.llActionsCheckedIn.visibility = View.VISIBLE
 
                 binding.btnNavigateMap.setOnClickListener { onNavigateMapClick(item) }
+                binding.btnTableOrder.visibility = if (booking.status == BookingStatus.SERVING.name) View.VISIBLE else View.GONE
                 binding.btnTableOrder.setOnClickListener { onTableOrderClick(item) }
                 binding.btnTrackOrder.setOnClickListener { onTrackOrderClick(item) }
             } else {

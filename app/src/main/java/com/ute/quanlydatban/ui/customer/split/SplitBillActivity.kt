@@ -212,13 +212,27 @@ class SplitBillActivity : AppCompatActivity() {
                     getString(R.string.split_bill_error_unpaid_remaining, unpaidCount)
                 )
             } else {
-                Toast.makeText(
-                    this,
-                    getString(R.string.split_bill_all_completed_success),
-                    Toast.LENGTH_LONG
-                ).show()
-                setResult(RESULT_OK)
-                finish()
+                binding.btnFinishSplit.isEnabled = false
+                viewModel.finalizeSplitBill { result ->
+                    if (isFinishing || isDestroyed) return@finalizeSplitBill
+                    result.onSuccess {
+                        SnackbarHelper.show(
+                            binding.root,
+                            getString(R.string.split_bill_all_completed_success)
+                        )
+                        binding.root.postDelayed({
+                            setResult(RESULT_OK)
+                            finish()
+                        }, 1500L)
+                    }.onFailure { error ->
+                        binding.btnFinishSplit.isEnabled = true
+                        val message = when (error.message) {
+                            "BOOKING_NOT_SERVING" -> getString(R.string.split_bill_finalize_not_serving)
+                            else -> getString(R.string.split_bill_finalize_error)
+                        }
+                        SnackbarHelper.show(binding.root, message)
+                    }
+                }
             }
         }
     }
