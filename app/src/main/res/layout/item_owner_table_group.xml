@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/owner_kitchen_card_margin_bottom"
+    app:cardBackgroundColor="@color/booktable_surface"
+    app:cardCornerRadius="@dimen/kitchen_card_radius"
+    app:cardElevation="@dimen/owner_kitchen_card_elevation"
+    app:strokeColor="@color/booktable_border"
+    app:strokeWidth="@dimen/owner_kitchen_stroke_width">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/owner_kitchen_group_padding">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tvGroupTable"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/auth_button_text_size"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvGroupSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/owner_kitchen_summary_margin_top"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:textColor="@color/booktable_muted"
+                android:textSize="@dimen/auth_label_text_size" />
+            <TextView
+                android:id="@+id/tvGroupWait"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/owner_kitchen_wait_margin"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:textColor="@color/booktable_error"
+                android:textSize="@dimen/auth_label_text_size" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvGroupCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/owner_kitchen_title_margin"
+            android:background="@drawable/bg_status_badge_open"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:paddingHorizontal="@dimen/owner_kitchen_badge_padding_horizontal"
+            android:paddingVertical="@dimen/owner_kitchen_badge_padding_vertical"
+            android:textColor="@color/booktable_error"
+            android:textSize="@dimen/auth_label_text_size"
+            android:textStyle="bold" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

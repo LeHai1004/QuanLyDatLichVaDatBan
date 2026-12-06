@@ -5,161 +5,126 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
-import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.OrderItem
 import com.ute.quanlydatban.data.model.OrderItemStatus
-import com.ute.quanlydatban.data.repository.BookingRepository
+import com.ute.quanlydatban.data.repository.KitchenOrderRecord
+import com.ute.quanlydatban.data.repository.OwnerKitchenRepository
+import com.ute.quanlydatban.data.repository.OwnerRepository
 import com.ute.quanlydatban.data.repository.OrderRepository
 
 data class KitchenItemDisplay(
     val orderItem: OrderItem,
     val tableName: String = "",
-    val sourceText: String = ""
+    val sourceText: String = "",
+    val tableId: String = "",
+    val floor: Long? = null,
+    val createdAt: Long = 0L
 )
 
 class OwnerKitchenViewModel(
+    private val kitchenRepository: OwnerKitchenRepository = OwnerKitchenRepository(),
     private val orderRepository: OrderRepository = OrderRepository(),
-    private val bookingRepository: BookingRepository = BookingRepository()
+    private val ownerRepository: OwnerRepository = OwnerRepository()
 ) : ViewModel() {
 
     private val _kitchenItems = MutableLiveData<List<KitchenItemDisplay>>(emptyList())
     val kitchenItems: LiveData<List<KitchenItemDisplay>> = _kitchenItems
 
-    private val _isOffline = MutableLiveData<Boolean>(false)
-    val isOffline: LiveData<Boolean> = _isOffline
-
-    private val _isLoading = MutableLiveData<Boolean>(false)
+    private val _isLoading = MutableLiveData(true)
     val isLoading: LiveData<Boolean> = _isLoading
 
     private val _errorMessage = MutableLiveData<String?>()
     val errorMessage: LiveData<String?> = _errorMessage
 
     private var listenerRegistration: ListenerRegistration? = null
+    private var listeningRestaurantId = ""
+    private var returnToDoneTab = false
 
     fun startListening(restaurantId: String) {
-        if (restaurantId.isBlank()) return
+        if (restaurantId.isBlank() || listeningRestaurantId == restaurantId && listenerRegistration != null && _errorMessage.value == null) return
+        stopListening()
+        listeningRestaurantId = restaurantId
         _isLoading.value = true
         _errorMessage.value = null
-
-        stopListening()
-        listenerRegistration = orderRepository.listenKitchenOrdersForRestaurant(restaurantId) { result ->
-            _isLoading.value = false
-            result.onSuccess { rawItems ->
-                enrichKitchenItems(restaurantId, rawItems)
-            }.onFailure { err ->
-                Log.e("OwnerKitchenVM", "Lỗi lắng nghe kitchen items: ${err.message}", err)
-                _errorMessage.value = "Không thể tải danh sách món ăn bếp."
+        listenerRegistration = kitchenRepository.listenRestaurantItems(restaurantId) { result ->
+            result.onSuccess { records ->
+                _kitchenItems.postValue(records.map { it.toDisplayItem() })
+                _isLoading.postValue(false)
+                _errorMessage.postValue(null)
+            }.onFailure { error ->
+                Log.e(TAG, "Kitchen snapshot failed", error)
+                _isLoading.postValue(false)
+                _errorMessage.postValue(ERROR_LOAD)
             }
         }
     }
 
-    private fun enrichKitchenItems(restaurantId: String, items: List<OrderItem>) {
-        if (items.isEmpty()) {
-            _kitchenItems.value = emptyList()
-            return
-        }
-
-        val firestore = FirebaseFirestore.getInstance()
-        val bookingIds = items.map { it.bookingId }.distinct()
-
-        firestore.collection("bookings").get().addOnSuccessListener { bSnap ->
-            val bookingMap = bSnap.documents.mapNotNull { doc ->
-                try {
-                    val b = doc.toObject(Booking::class.java)?.copy(id = doc.id)
-                    if (b != null && b.restaurantId == restaurantId) b else null
-                } catch (e: Exception) {
-                    null
-                }
-            }.associateBy { it.id }
-
-            val displayList = items.mapNotNull { item ->
-                val booking = bookingMap[item.bookingId]
-                if (booking == null) null
-                else {
-                    val srcText = if (item.source == OrderRepository.SOURCE_TABLE) "Tại bàn" else "Đặt trước"
-                    val tName = booking.tableId.ifEmpty { "Bàn chung" }
-                    KitchenItemDisplay(
-                        orderItem = item,
-                        tableName = tName,
-                        sourceText = srcText
-                    )
-                }
-            }
-
-            _kitchenItems.value = displayList
-            fetchTableNames(restaurantId, displayList)
-        }.addOnFailureListener {
-            val fallbackList = items.map { item ->
-                val srcText = if (item.source == OrderRepository.SOURCE_TABLE) "Tại bàn" else "Đặt trước"
-                KitchenItemDisplay(item, "Bàn #${item.bookingId.takeLast(4)}", srcText)
-            }
-            _kitchenItems.value = fallbackList
-        }
+    fun getOwnerRestaurant(onResult: (Result<com.ute.quanlydatban.data.model.Restaurant>) -> Unit) {
+        ownerRepository.getOwnerRestaurant(onResult)
     }
 
-    private fun fetchTableNames(restaurantId: String, currentList: List<KitchenItemDisplay>) {
-        val firestore = FirebaseFirestore.getInstance()
-        firestore.collection("restaurants").document(restaurantId)
-            .collection("tables").get()
-            .addOnSuccessListener { tSnap ->
-                val tableMap = tSnap.documents.associate { doc ->
-                    doc.id to (doc.getString("name") ?: doc.id)
-                }
-                val updated = currentList.map { item ->
-                    val resolvedName = tableMap[item.tableName] ?: item.tableName
-                    item.copy(tableName = resolvedName)
-                }
-                _kitchenItems.value = updated
-            }
-    }
+    private fun KitchenOrderRecord.toDisplayItem() = KitchenItemDisplay(
+        orderItem = orderItem,
+        tableName = tableName,
+        sourceText = orderItem.source,
+        tableId = tableId,
+        floor = floor,
+        createdAt = createdAt
+    )
 
-    fun transitionStatus(
-        item: KitchenItemDisplay,
-        nextStatus: OrderItemStatus,
-        onResult: (Boolean, String?) -> Unit
-    ) {
+    fun transitionStatus(item: KitchenItemDisplay, nextStatus: OrderItemStatus, onResult: (Boolean, String?) -> Unit) {
         val currentStatus = OrderItemStatus.from(item.orderItem.status)
         orderRepository.updateOrderItemStatusTransaction(
             orderItemId = item.orderItem.id,
             expectedCurrentStatus = currentStatus,
             nextStatus = nextStatus
         ) { result ->
-            result.onSuccess {
-                onResult(true, null)
-            }.onFailure { err ->
-                val msg = if (err.message?.contains("STATUS_CONFLICT") == true) {
-                    "Món đã được cập nhật bởi người khác"
-                } else {
-                    err.message ?: "Không thể đổi trạng thái món"
+            result.onSuccess { onResult(true, null) }
+                .onFailure { error ->
+                    val message = if (error.message?.contains("STATUS_CONFLICT") == true) ERROR_CONFLICT
+                    else ERROR_UPDATE
+                    onResult(false, message)
                 }
-                onResult(false, msg)
-            }
         }
     }
 
     fun stopListening() {
         listenerRegistration?.remove()
         listenerRegistration = null
+        listeningRestaurantId = ""
     }
 
-    fun clearError() {
-        _errorMessage.value = null
+    fun clearError() { _errorMessage.value = null }
+
+    fun requestDoneTabOnReturn() { returnToDoneTab = true }
+
+    fun consumeDoneTabRequest(): Boolean {
+        val requested = returnToDoneTab
+        returnToDoneTab = false
+        return requested
     }
 
     override fun onCleared() {
-        super.onCleared()
         stopListening()
+        super.onCleared()
     }
 
     class Factory(
+        private val kitchenRepo: OwnerKitchenRepository = OwnerKitchenRepository(),
         private val orderRepo: OrderRepository = OrderRepository(),
-        private val bookingRepo: BookingRepository = BookingRepository()
+        private val ownerRepo: OwnerRepository = OwnerRepository(),
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return OwnerKitchenViewModel(orderRepo, bookingRepo) as T
-        }
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = OwnerKitchenViewModel(kitchenRepo, orderRepo, ownerRepo) as T
+    }
+
+    companion object {
+        private const val TAG = "OwnerKitchenVM"
+        const val TAB_ACTIVE = 0
+        const val TAB_DONE = 1
+        const val ERROR_LOAD = "KITCHEN_LOAD_FAILED"
+        const val ERROR_CONFLICT = "KITCHEN_STATUS_CONFLICT"
+        const val ERROR_UPDATE = "KITCHEN_UPDATE_FAILED"
     }
 }

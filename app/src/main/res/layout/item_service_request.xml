@@ -76,6 +76,15 @@
                 tools:text="Chờ xử lý" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/tvSentAt"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/auth_label_text_size" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnHandled"
             android:layout_width="match_parent"

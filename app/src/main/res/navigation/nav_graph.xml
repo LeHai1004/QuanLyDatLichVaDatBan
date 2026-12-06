@@ -340,4 +340,32 @@
             app:argType="reference"
             android:defaultValue="@string/owner_service_request_title" />
     </fragment>
+
+    <fragment
+        android:id="@+id/ownerServiceRequestDetailFragment"
+        android:name="com.ute.quanlydatban.ui.owner.OwnerServiceRequestDetailFragment"
+        android:label="@string/owner_service_detail_title">
+        <argument
+            android:name="tableId"
+            app:argType="string" />
+        <argument
+            android:name="tableTitle"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/ownerKitchenDetailFragment"
+        android:name="com.ute.quanlydatban.ui.owner.OwnerKitchenDetailFragment"
+        android:label="@string/owner_kitchen_title">
+        <argument
+            android:name="tableId"
+            app:argType="string" />
+        <argument
+            android:name="tableTitle"
+            app:argType="string" />
+        <argument
+            android:name="openedFromActive"
+            app:argType="boolean"
+            android:defaultValue="true" />
+    </fragment>
 </navigation>

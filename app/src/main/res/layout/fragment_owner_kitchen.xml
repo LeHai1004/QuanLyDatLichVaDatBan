@@ -6,7 +6,6 @@
     android:layout_height="match_parent"
     android:background="@color/booktable_cream">
 
-    <!-- Header Toolbar -->
     <LinearLayout
         android:id="@+id/llHeader"
         android:layout_width="match_parent"
@@ -28,7 +27,7 @@
             android:id="@+id/tvTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="@dimen/owner_kitchen_title_margin"
             android:fontFamily="@font/be_vietnam_pro"
             android:text="@string/owner_kitchen_title"
             android:textColor="@color/booktable_dark"
@@ -36,22 +35,37 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Offline Banner -->
-    <TextView
-        android:id="@+id/tvOfflineBanner"
+    <LinearLayout
+        android:id="@+id/llTabs"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/owner_stat_waiting_bg"
-        android:fontFamily="@font/be_vietnam_pro"
-        android:padding="8dp"
-        android:text="@string/order_tracking_offline_banner"
-        android:textAlignment="center"
-        android:textColor="@color/owner_stat_waiting"
-        android:textSize="@dimen/auth_label_text_size"
-        android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/llHeader" />
+        android:layout_height="@dimen/owner_kitchen_tabs_height"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/screen_padding"
+        app:layout_constraintTop_toBottomOf="@id/llHeader">
 
-    <!-- Kitchen RecyclerView -->
+        <TextView
+            android:id="@+id/tvTabActive"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:gravity="center"
+            android:text="@string/owner_kitchen_tab_active"
+            android:textSize="@dimen/auth_button_text_size"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvTabDone"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:gravity="center"
+            android:text="@string/owner_kitchen_tab_done"
+            android:textSize="@dimen/auth_button_text_size"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvKitchen"
         android:layout_width="match_parent"
@@ -59,16 +73,29 @@
         android:clipToPadding="false"
         android:padding="@dimen/screen_padding"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvOfflineBanner"
-        tools:listitem="@layout/item_kitchen" />
+        app:layout_constraintTop_toBottomOf="@id/llTabs"
+        tools:listitem="@layout/item_owner_table_group" />
 
-    <!-- Shared States -->
+    <TextView
+        android:id="@+id/tvEmptyKitchen"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/be_vietnam_pro"
+        android:text="@string/owner_kitchen_empty_simple"
+        android:textColor="@color/booktable_dark"
+        android:textSize="@dimen/state_empty_text_size"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/llTabs" />
+
     <include
         android:id="@+id/layoutStates"
         layout="@layout/layout_shared_states"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/llHeader" />
-
+        app:layout_constraintTop_toBottomOf="@id/llTabs" />
 </androidx.constraintlayout.widget.ConstraintLayout>
