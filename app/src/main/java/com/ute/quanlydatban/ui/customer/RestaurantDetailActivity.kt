@@ -19,6 +19,7 @@ import com.ute.quanlydatban.databinding.ActivityRestaurantDetailBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.util.formatMoney
+import com.ute.quanlydatban.util.LocationUtil
 import com.ute.quanlydatban.viewmodel.HomeViewModel
 import java.util.Locale
 
@@ -294,8 +295,15 @@ class RestaurantDetailActivity : AppCompatActivity() {
         }
         binding.tvRestaurantName.text = restaurant.name
         binding.tvCategory.text = restaurant.category
-        binding.tvRating.text = String.format(Locale.US, "★ %.1f (Đánh giá chất lượng)", restaurant.rating)
+        binding.tvRating.text = getString(R.string.restaurant_detail_rating_format, restaurant.rating)
         binding.tvAddress.text = restaurant.address
+        updateRestaurantDistance(restaurant)
+        binding.btnDirections.visibility = if (LocationUtil.isValidCoordinates(restaurant.lat, restaurant.lng)) View.VISIBLE else View.GONE
+        binding.btnDirections.setOnClickListener {
+            if (!LocationUtil.openDirections(this, restaurant.lat, restaurant.lng)) {
+                SnackbarHelper.show(binding.root, getString(R.string.location_directions_failed))
+            }
+        }
         binding.tvHours.text = getString(
             R.string.restaurant_open_hours_format,
             restaurant.openTime,
@@ -304,6 +312,26 @@ class RestaurantDetailActivity : AppCompatActivity() {
         binding.tvDepositAmount.text = formatMoney(restaurant.depositAmount)
         binding.tvBottomDepositAmount.text = formatMoney(restaurant.depositAmount)
         updateOpenStatusBadge(viewModel.isOpenNow.value ?: true)
+        if (LocationUtil.hasPermission(this)) {
+            LocationUtil.requestCurrentLocation(this) { result ->
+                result.onSuccess { updateRestaurantDistance(restaurant) }
+                    .onFailure { error ->
+                        updateRestaurantDistance(restaurant)
+                        val message = when (error.message) {
+                            LocationUtil.ERROR_LOCATION_DISABLED -> R.string.location_disabled
+                            LocationUtil.ERROR_PERMISSION_REQUIRED -> R.string.location_permission_denied
+                            else -> R.string.location_unavailable
+                        }
+                        SnackbarHelper.show(binding.root, getString(message))
+                    }
+            }
+        }
+    }
+
+    private fun updateRestaurantDistance(restaurant: Restaurant) {
+        val distance = LocationUtil.distanceText(this, restaurant.lat, restaurant.lng)
+        binding.tvRestaurantDistance.text = distance.orEmpty()
+        binding.tvRestaurantDistance.visibility = if (distance == null) View.GONE else View.VISIBLE
     }
 
     companion object {

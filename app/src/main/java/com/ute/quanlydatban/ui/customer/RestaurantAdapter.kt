@@ -12,6 +12,7 @@ import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.databinding.ItemRestaurantBinding
 import com.ute.quanlydatban.util.formatMoney
+import com.ute.quanlydatban.util.LocationUtil
 import java.util.Calendar
 import java.util.Locale
 
@@ -58,6 +59,9 @@ class RestaurantAdapter(
                 restaurant.closeTime
             )
             binding.tvRestaurantAddress.text = restaurant.address
+            val distance = LocationUtil.distanceText(context, restaurant.lat, restaurant.lng)
+            binding.tvRestaurantDistance.text = distance.orEmpty()
+            binding.tvRestaurantDistance.visibility = if (distance == null) android.view.View.GONE else android.view.View.VISIBLE
             binding.tvRestaurantDeposit.text = context.getString(
                 R.string.restaurant_deposit_format,
                 formatMoney(restaurant.depositAmount)
