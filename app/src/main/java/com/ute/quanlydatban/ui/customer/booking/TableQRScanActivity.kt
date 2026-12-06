@@ -45,6 +45,7 @@ class TableQRScanActivity : AppCompatActivity() {
     private var bookingId: String = ""
     private var restaurantId: String = ""
     private var activeBooking: Booking? = null
+    private var quickActionsOnly: Boolean = false
 
     private val checkInViewModel by lazy {
         androidx.lifecycle.ViewModelProvider(this, CheckInViewModel.Factory())[CheckInViewModel::class.java]
@@ -80,8 +81,24 @@ class TableQRScanActivity : AppCompatActivity() {
 
         initIntentData()
         setupListeners()
+        quickActionsOnly = intent.getBooleanExtra(EXTRA_QUICK_ACTIONS_ONLY, false)
+        binding.cardTableInfo.visibility = if (quickActionsOnly) View.VISIBLE else View.GONE
+        if (quickActionsOnly) {
+            binding.cvCameraContainer.visibility = View.GONE
+            binding.llInfoCard.visibility = View.GONE
+            binding.llBottomAction.visibility = View.GONE
+            binding.llQuickActions.visibility = View.GONE
+            binding.llQuickActions.layoutParams = binding.llQuickActions.layoutParams.apply {
+                (this as android.widget.LinearLayout.LayoutParams).height = 0
+                (this as android.widget.LinearLayout.LayoutParams).weight = 1f
+            }
+            binding.btnManualInput.visibility = View.GONE
+            binding.tvTitle.setText(R.string.table_quick_actions_title)
+            binding.tvSubtitle.setText(R.string.table_quick_actions_subtitle)
+        } else {
+            checkCameraPermissionAndStart()
+        }
         loadBookingForQuickActions()
-        checkCameraPermissionAndStart()
     }
 
     private fun initIntentData() {
@@ -123,7 +140,34 @@ class TableQRScanActivity : AppCompatActivity() {
                 (status == BookingStatus.CHECKED_IN || status == BookingStatus.SERVING)
             ) {
                 activeBooking = booking
+                binding.tvServingBadge.visibility = if (status == BookingStatus.SERVING && quickActionsOnly) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
                 binding.llQuickActions.visibility = View.VISIBLE
+            }
+        }
+        checkInViewModel.restaurant.observe(this) { restaurant ->
+            val name = restaurant?.name?.trim().orEmpty()
+            if (quickActionsOnly && name.isNotBlank()) {
+                binding.tvRestaurantName.text = name
+                binding.tvRestaurantName.visibility = View.VISIBLE
+            } else {
+                binding.tvRestaurantName.visibility = View.GONE
+            }
+        }
+        checkInViewModel.table.observe(this) { table ->
+            val currentTable = table?.takeIf { it.id == activeBooking?.tableId }
+            if (quickActionsOnly && currentTable != null && currentTable.name.isNotBlank() && currentTable.floor > 0) {
+                binding.tvActiveTableLabel.text = getString(
+                    R.string.active_bookings_table_format,
+                    currentTable.name,
+                    currentTable.floor
+                )
+                binding.tvActiveTableLabel.visibility = View.VISIBLE
+            } else {
+                binding.tvActiveTableLabel.visibility = View.GONE
             }
         }
         checkInViewModel.loadDetails(bookingId, restaurantId)
@@ -318,5 +362,6 @@ class TableQRScanActivity : AppCompatActivity() {
         private const val SERVICE_REQUEST_SHEET_TAG = "table_service_request"
         const val EXTRA_BOOKING_ID = "extra_booking_id"
         const val EXTRA_RESTAURANT_ID = "extra_restaurant_id"
+        const val EXTRA_QUICK_ACTIONS_ONLY = "extra_quick_actions_only"
     }
 }

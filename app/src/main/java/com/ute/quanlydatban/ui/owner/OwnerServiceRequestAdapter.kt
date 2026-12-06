@@ -10,6 +10,9 @@ import com.ute.quanlydatban.data.model.ServiceRequestStatus
 import com.ute.quanlydatban.data.model.ServiceRequestType
 import com.ute.quanlydatban.databinding.ItemServiceRequestBinding
 import com.ute.quanlydatban.viewmodel.OwnerServiceRequestDisplay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class OwnerServiceRequestAdapter(
     private val onHandledClick: (OwnerServiceRequestDisplay) -> Unit
@@ -47,7 +50,15 @@ class OwnerServiceRequestAdapter(
             val req = item.request
 
             binding.tvTableName.text = item.tableName.ifEmpty { "Bàn chung" }
-            binding.tvWaitingTime.text = context.getString(R.string.owner_service_request_waiting_format, item.waitingMinutes)
+            val ageMinutes = ((System.currentTimeMillis() - req.createdAt).coerceAtLeast(0L)) / 60_000L
+            binding.tvWaitingTime.text = when {
+                ageMinutes >= 24 * 60 -> context.getString(
+                    R.string.service_request_time_sent_format,
+                    SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(req.createdAt))
+                )
+                ageMinutes >= 60 -> context.getString(R.string.service_request_time_hours_format, ageMinutes / 60)
+                else -> context.getString(R.string.service_request_time_minutes_format, ageMinutes)
+            }
 
             binding.tvType.text = when (req.type) {
                 ServiceRequestType.WATER -> context.getString(R.string.service_request_btn_water)

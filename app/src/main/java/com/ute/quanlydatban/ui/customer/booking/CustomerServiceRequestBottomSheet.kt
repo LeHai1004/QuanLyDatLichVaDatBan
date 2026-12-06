@@ -7,14 +7,15 @@ import android.view.ViewGroup
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.snackbar.Snackbar
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.ServiceRequestStatus
 import com.ute.quanlydatban.data.model.ServiceRequestType
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.DialogServiceRequestBinding
-import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.CustomerServiceRequestViewModel
+import com.ute.quanlydatban.viewmodel.CustomerServiceRequestResult
 
 class CustomerServiceRequestBottomSheet : BottomSheetDialogFragment() {
 
@@ -30,6 +31,10 @@ class CustomerServiceRequestBottomSheet : BottomSheetDialogFragment() {
     private var bookingId: String = ""
     private var restaurantId: String = ""
     private var currentBooking: Booking? = null
+    private val sendingTypes = mutableSetOf<String>()
+    private val pendingTypes = mutableSetOf<String>()
+    private var activeSnackbar: Snackbar? = null
+    private var bookingReady = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -57,8 +62,19 @@ class CustomerServiceRequestBottomSheet : BottomSheetDialogFragment() {
     private fun loadBookingDetails() {
         if (bookingId.isBlank()) return
         BookingRepository().get(bookingId) { result ->
-            result.onSuccess { b ->
-                currentBooking = b
+            result.onSuccess { booking ->
+                if (booking != null && booking.id == bookingId &&
+                    booking.restaurantId == restaurantId && booking.tableId.isNotBlank()
+                ) {
+                    currentBooking = booking
+                    bookingReady = true
+                    renderAllButtons()
+                } else {
+                    showSnackbar(getString(R.string.service_request_error_booking_not_ready))
+                }
+            }.onFailure { error ->
+                android.util.Log.e("ServiceRequestSheet", "Không tải được booking $bookingId", error)
+                showSnackbar(getString(R.string.service_request_error_booking_not_ready))
             }
         }
     }
@@ -69,80 +85,81 @@ class CustomerServiceRequestBottomSheet : BottomSheetDialogFragment() {
         binding.rvCustomerRequests.adapter = adapter
 
         binding.btnRequestCall.setOnClickListener {
-            sendRequest(ServiceRequestType.SERVICE)
+            sendRequest(ServiceRequestType.SERVICE, binding.btnRequestCall)
         }
 
         binding.btnRequestWater.setOnClickListener {
-            sendRequest(ServiceRequestType.WATER)
+            sendRequest(ServiceRequestType.WATER, binding.btnRequestWater)
         }
 
         binding.btnRequestBill.setOnClickListener {
-            sendRequest(ServiceRequestType.BILL)
+            sendRequest(ServiceRequestType.BILL, binding.btnRequestBill)
         }
+        renderAllButtons()
     }
 
-    private fun sendRequest(type: String) {
-        val b = currentBooking ?: Booking(id = bookingId, restaurantId = restaurantId)
-        viewModel.sendRequest(b, type)
+    private fun sendRequest(type: String, button: com.google.android.material.button.MaterialButton) {
+        if (type in sendingTypes) return
+        if (type in pendingTypes) {
+            showSnackbar(getString(R.string.service_request_error_duplicate_short))
+            return
+        }
+        val booking = currentBooking
+        if (!bookingReady || booking == null || booking.tableId.isBlank() || booking.restaurantId.isBlank()) {
+            showSnackbar(getString(R.string.service_request_error_booking_not_ready))
+            return
+        }
+        sendingTypes += type
+        renderButton(button, type)
+        viewModel.sendRequest(booking, type)
     }
 
     private fun observeViewModel() {
         viewModel.requests.observe(viewLifecycleOwner) { list ->
             adapter.submitList(list)
 
-            val billReq = list.find { it.type == ServiceRequestType.BILL }
-            val isBillRequested = billReq != null
-
-            if (isBillRequested) {
-                // Đã yêu cầu tính tiền (dù pending hay handled): Khóa cả 3 nút!
-                binding.btnRequestCall.isEnabled = false
-                binding.btnRequestCall.text = getString(R.string.service_request_btn_call_staff)
-
-                binding.btnRequestWater.isEnabled = false
-                binding.btnRequestWater.text = getString(R.string.service_request_btn_water)
-
-                binding.btnRequestBill.isEnabled = false
-                if (billReq.status == ServiceRequestStatus.PENDING) {
-                    binding.btnRequestBill.text = getString(R.string.service_request_pending_waiting)
-                } else {
-                    binding.btnRequestBill.text = getString(R.string.service_request_bill_handled)
-                }
-            } else {
-                val pendingTypes = list.filter { it.status == ServiceRequestStatus.PENDING }.map { it.type }
-
-                updateButtonState(binding.btnRequestCall, ServiceRequestType.SERVICE, pendingTypes.contains(ServiceRequestType.SERVICE))
-                updateButtonState(binding.btnRequestWater, ServiceRequestType.WATER, pendingTypes.contains(ServiceRequestType.WATER))
-                updateButtonState(binding.btnRequestBill, ServiceRequestType.BILL, pendingTypes.contains(ServiceRequestType.BILL))
-            }
+            pendingTypes.clear()
+            pendingTypes.addAll(list.filter { it.status == ServiceRequestStatus.PENDING }.map { it.type })
+            renderAllButtons()
         }
 
-        viewModel.errorMessage.observe(viewLifecycleOwner) { err ->
-            if (!err.isNullOrBlank()) {
-                SnackbarHelper.show(binding.root, err)
-                viewModel.clearMessages()
-            }
-        }
-
-        viewModel.successMessage.observe(viewLifecycleOwner) { msg ->
-            if (!msg.isNullOrBlank()) {
-                SnackbarHelper.show(binding.root, msg)
-                viewModel.clearMessages()
+        viewModel.requestResult.observe(viewLifecycleOwner) { result ->
+            if (result != null) {
+                sendingTypes.remove(result.type)
+                if (result.succeeded) pendingTypes.add(result.type)
+                renderButton(buttonFor(result.type), result.type)
+                showSnackbar(getString(result.messageRes))
+                viewModel.clearRequestResult()
             }
         }
     }
 
-    private fun updateButtonState(button: com.google.android.material.button.MaterialButton, defaultTextRes: String, isPending: Boolean) {
-        if (isPending) {
-            button.isEnabled = false
-            button.text = getString(R.string.service_request_pending_waiting)
-        } else {
-            button.isEnabled = true
-            button.text = when (defaultTextRes) {
-                ServiceRequestType.WATER -> getString(R.string.service_request_btn_water)
-                ServiceRequestType.BILL -> getString(R.string.service_request_btn_bill)
-                else -> getString(R.string.service_request_btn_call_staff)
-            }
+    private fun renderButton(button: com.google.android.material.button.MaterialButton, type: String) {
+        button.isEnabled = bookingReady && type !in sendingTypes
+        button.text = when {
+            type in sendingTypes -> getString(R.string.service_request_button_sending)
+            type in pendingTypes -> getString(R.string.service_request_button_pending_short)
+            type == ServiceRequestType.WATER -> getString(R.string.service_request_button_water_short)
+            type == ServiceRequestType.BILL -> getString(R.string.service_request_btn_bill)
+            else -> getString(R.string.service_request_button_call_short)
         }
+    }
+
+    private fun renderAllButtons() {
+        renderButton(binding.btnRequestCall, ServiceRequestType.SERVICE)
+        renderButton(binding.btnRequestWater, ServiceRequestType.WATER)
+        renderButton(binding.btnRequestBill, ServiceRequestType.BILL)
+    }
+
+    private fun buttonFor(type: String): com.google.android.material.button.MaterialButton = when (type) {
+        ServiceRequestType.WATER -> binding.btnRequestWater
+        ServiceRequestType.BILL -> binding.btnRequestBill
+        else -> binding.btnRequestCall
+    }
+
+    private fun showSnackbar(message: String) {
+        activeSnackbar?.dismiss()
+        activeSnackbar = Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).also { it.show() }
     }
 
     override fun onStart() {
@@ -158,6 +175,8 @@ class CustomerServiceRequestBottomSheet : BottomSheetDialogFragment() {
     }
 
     override fun onDestroyView() {
+        activeSnackbar?.dismiss()
+        activeSnackbar = null
         super.onDestroyView()
         _binding = null
     }

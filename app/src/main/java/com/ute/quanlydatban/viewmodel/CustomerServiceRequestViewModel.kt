@@ -5,10 +5,19 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.ute.quanlydatban.R
+import com.ute.quanlydatban.data.model.ServiceRequestType
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.ServiceRequest
 import com.ute.quanlydatban.data.repository.ServiceRequestRepository
+
+data class CustomerServiceRequestResult(
+    val type: String,
+    val succeeded: Boolean,
+    val messageRes: Int
+)
 
 class CustomerServiceRequestViewModel(
     private val repo: ServiceRequestRepository = ServiceRequestRepository()
@@ -20,11 +29,8 @@ class CustomerServiceRequestViewModel(
     private val _isLoading = MutableLiveData<Boolean>(false)
     val isLoading: LiveData<Boolean> = _isLoading
 
-    private val _errorMessage = MutableLiveData<String?>()
-    val errorMessage: LiveData<String?> = _errorMessage
-
-    private val _successMessage = MutableLiveData<String?>()
-    val successMessage: LiveData<String?> = _successMessage
+    private val _requestResult = MutableLiveData<CustomerServiceRequestResult?>()
+    val requestResult: LiveData<CustomerServiceRequestResult?> = _requestResult
 
     private var listenerRegistration: ListenerRegistration? = null
 
@@ -42,29 +48,44 @@ class CustomerServiceRequestViewModel(
 
     fun sendRequest(booking: Booking, type: String) {
         _isLoading.value = true
-        _errorMessage.value = null
-        _successMessage.value = null
+        _requestResult.value = null
 
         repo.sendServiceRequest(booking, type) { result ->
             _isLoading.value = false
             result.onSuccess {
-                _successMessage.value = "Đã gửi yêu cầu đến nhân viên."
+                _requestResult.value = CustomerServiceRequestResult(
+                    type = type,
+                    succeeded = true,
+                    messageRes = when (type) {
+                        ServiceRequestType.BILL -> R.string.service_request_success_bill
+                        ServiceRequestType.WATER -> R.string.service_request_success_water
+                        else -> R.string.service_request_success_service
+                    }
+                )
             }.onFailure { err ->
-                Log.e("CustomerServiceReqVM", "Lỗi sendServiceRequest: ${err.message}", err)
-                when {
+                val firebaseCode = (err as? FirebaseFirestoreException)?.code
+                Log.e(
+                    "CustomerServiceReqVM",
+                    "sendRequest failed: type=$type bookingId=${booking.id} restaurantId=${booking.restaurantId} " +
+                        "tableId=${booking.tableId} status=${booking.status} firebaseCode=$firebaseCode " +
+                        "exception=${err::class.java.name}: ${err.message}",
+                    err
+                )
+                val messageRes = when {
                     err.message?.contains("BILL_REQUESTED") == true -> {
-                        _errorMessage.value = "Bạn đã yêu cầu tính tiền, không thể gửi thêm yêu cầu."
+                        R.string.service_request_error_duplicate_short
                     }
                     err.message?.contains("PENDING_EXISTS") == true -> {
-                        _errorMessage.value = "Bạn đã gửi yêu cầu này, vui lòng chờ nhân viên."
+                        R.string.service_request_error_duplicate_short
                     }
                     err.message?.contains("BOOKING_PAID") == true -> {
-                        _errorMessage.value = "Đơn đã thanh toán, không thể gửi yêu cầu."
+                        R.string.service_request_error_paid
                     }
                     else -> {
-                        _errorMessage.value = "Không thể gửi yêu cầu. Vui lòng thử lại."
+                        R.string.service_request_error_generic
                     }
                 }
+                _requestResult.value = CustomerServiceRequestResult(type, false, messageRes)
             }
         }
     }
@@ -74,9 +95,8 @@ class CustomerServiceRequestViewModel(
         listenerRegistration = null
     }
 
-    fun clearMessages() {
-        _errorMessage.value = null
-        _successMessage.value = null
+    fun clearRequestResult() {
+        _requestResult.value = null
     }
 
     override fun onCleared() {
