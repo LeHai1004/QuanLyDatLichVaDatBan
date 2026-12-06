@@ -266,8 +266,34 @@
                                 android:textColor="@color/booktable_dark"
                                 android:textSize="@dimen/detail_info_text_size"
                                 tools:text="12 Nguyễn Văn Hưởng, TP. Hồ Chí Minh" />
+
+                            <TextView
+                                android:id="@+id/tvRestaurantDistance"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/restaurant_distance_margin_top"
+                                android:fontFamily="@font/be_vietnam_pro"
+                                android:textColor="@color/booktable_orange"
+                                android:textSize="@dimen/restaurant_distance_text_size"
+                                android:visibility="gone"
+                                tools:text="Cách bạn 1,2 km"
+                                tools:visibility="visible" />
                         </LinearLayout>
                     </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDirections"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/restaurant_directions_button_height"
+                        android:layout_marginStart="@dimen/detail_info_icon_size"
+                        android:layout_marginTop="@dimen/detail_info_gap"
+                        android:backgroundTint="@color/booktable_orange"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/restaurant_directions"
+                        android:textAllCaps="false"
+                        android:textColor="@color/white"
+                        android:textSize="@dimen/detail_status_text_size"
+                        app:cornerRadius="@dimen/detail_bottom_btn_radius" />
 
                     <!-- Operating Hours Row -->
                     <LinearLayout

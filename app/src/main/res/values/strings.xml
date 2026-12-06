@@ -1186,4 +1186,13 @@
     <string name="owner_kitchen_update_failed">Không thể đổi trạng thái món. Vui lòng thử lại.</string>
     <string name="home_search_clear">Xóa nội dung tìm kiếm</string>
     <string name="home_search_no_results">Không tìm thấy quán phù hợp</string>
+    <string name="location_distance_meters">Cách bạn %1$s m</string>
+    <string name="location_distance_kilometers">Cách bạn %1$s km</string>
+    <string name="location_permission_denied">Bạn đã từ chối quyền vị trí. Có thể bật lại trong Cài đặt.</string>
+    <string name="location_disabled">Vui lòng bật GPS để xem khoảng cách.</string>
+    <string name="location_unavailable">Không lấy được vị trí hiện tại.</string>
+    <string name="location_directions_failed">Không thể mở chỉ đường lúc này.</string>
+    <string name="restaurant_directions">Chỉ đường</string>
+    <string name="restaurant_detail_rating_format">★ %1$.1f (Đánh giá chất lượng)</string>
+    <string name="restaurant_seed_update_failed">Không thể cập nhật dữ liệu quán mẫu.</string>
 </resources>

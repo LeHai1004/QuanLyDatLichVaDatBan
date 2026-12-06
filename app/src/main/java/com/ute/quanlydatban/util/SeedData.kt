@@ -1,6 +1,7 @@
 package com.ute.quanlydatban.util
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.SetOptions
 import android.util.Log
 
@@ -17,7 +18,7 @@ object SeedData {
     private data class R(
         val id: String, val name: String, val address: String,
         val category: String, val lat: Double, val lng: Double, val rating: Double,
-        val imageUrl: String
+        val imageUrl: String, val openTime: String, val closeTime: String
     )
 
     private data class T(
@@ -33,9 +34,9 @@ object SeedData {
     )
 
     private val restaurants = listOf(
-        R(R1_ID, "Bếp Nhà · Thảo Điền", "12 Nguyễn Văn Hưởng, TP. Hồ Chí Minh", "Món Việt", 10.8031, 106.7377, 4.7, R1_IMAGE_URL),
-        R("r2", "Cà Phê Góc Phố", "25 Lê Lợi, Quận 1, TP. Hồ Chí Minh", "Cà phê", 10.7745, 106.7011, 4.5, R2_IMAGE_URL),
-        R("r3", "Lẩu Nướng Sài Gòn", "88 Nguyễn Trãi, Quận 5, TP. Hồ Chí Minh", "Lẩu & nướng", 10.7540, 106.6680, 4.6, R3_IMAGE_URL)
+        R(R1_ID, "Nhà hàng Mr.Anh", "340 Ông Ích Khiêm, Thanh Khê, Đà Nẵng", "Món Việt", 16.0678705, 108.2136479, 4.7, R1_IMAGE_URL, "09:00", "20:00"),
+        R("r2", "Song Bien Seafood Restaurant", "260 Võ Nguyên Giáp, An Hải, Đà Nẵng", "Lẩu & nướng", 16.057656, 108.2418944, 4.5, R2_IMAGE_URL, "09:00", "23:00"),
+        R("r3", "Hoang's Kitchen Đà Nẵng", "40 Hà Bồng, Sơn Trà, Đà Nẵng", "Món Việt", 16.066904, 108.2394594, 4.6, R3_IMAGE_URL, "09:00", "23:30")
     )
 
     // Mỗi quán dùng chung bộ bàn này: 2 tầng, có bàn và phòng
@@ -87,7 +88,7 @@ object SeedData {
             batch.set(rRef, mapOf(
                 "id" to r.id, "ownerId" to "", "name" to r.name, "address" to r.address,
                 "category" to r.category, "lat" to r.lat, "lng" to r.lng,
-                "openTime" to "09:00", "closeTime" to "22:00",
+                "openTime" to r.openTime, "closeTime" to r.closeTime,
                 "rating" to r.rating, "depositAmount" to DEPOSIT,
                 "imageUrl" to r.imageUrl
             ), SetOptions.merge())
@@ -146,6 +147,35 @@ object SeedData {
 
         batch.commit()
             .addOnSuccessListener { onResult(true) }
+            .addOnFailureListener { onResult(false) }
+    }
+
+    fun updateExistingSeedRestaurants(db: FirebaseFirestore, onResult: (Boolean) -> Unit) {
+        db.collection("restaurants").whereIn(FieldPath.documentId(), restaurants.map { it.id }).get()
+            .addOnSuccessListener { snapshot ->
+                val batch = db.batch()
+                snapshot.documents.forEach { document ->
+                    val restaurant = restaurants.firstOrNull { it.id == document.id } ?: return@forEach
+                    val values = mapOf(
+                        "name" to restaurant.name,
+                        "address" to restaurant.address,
+                        "category" to restaurant.category,
+                        "lat" to restaurant.lat,
+                        "lng" to restaurant.lng,
+                        "openTime" to restaurant.openTime,
+                        "closeTime" to restaurant.closeTime
+                    )
+                    if (values.any { (key, value) -> document.get(key) != value }) {
+                        batch.update(document.reference, values)
+                    }
+                }
+                if (snapshot.documents.isEmpty()) {
+                    onResult(true)
+                } else {
+                    batch.commit().addOnSuccessListener { onResult(true) }
+                        .addOnFailureListener { onResult(false) }
+                }
+            }
             .addOnFailureListener { onResult(false) }
     }
 

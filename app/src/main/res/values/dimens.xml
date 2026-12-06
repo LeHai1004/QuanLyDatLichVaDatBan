@@ -713,4 +713,7 @@
     <dimen name="owner_kitchen_summary_margin_top">4dp</dimen>
     <dimen name="owner_kitchen_card_elevation">0dp</dimen>
     <dimen name="owner_kitchen_stroke_width">1dp</dimen>
+    <dimen name="restaurant_distance_margin_top">4dp</dimen>
+    <dimen name="restaurant_distance_text_size">12sp</dimen>
+    <dimen name="restaurant_directions_button_height">40dp</dimen>
 </resources>

@@ -12,6 +12,8 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.text.Editable
 import android.text.TextWatcher
+import android.Manifest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
@@ -25,6 +27,7 @@ import com.ute.quanlydatban.viewmodel.HomeViewModel
 import com.ute.quanlydatban.viewmodel.CheckInViewModel
 import com.ute.quanlydatban.ui.customer.booking.TableQRScanActivity
 import com.ute.quanlydatban.util.removeAccents
+import com.ute.quanlydatban.util.LocationUtil
 
 class HomeFragment : Fragment() {
 
@@ -39,6 +42,15 @@ class HomeFragment : Fragment() {
     private var activeTableBooking: Booking? = null
     private val searchHandler = Handler(Looper.getMainLooper())
     private var pendingSearch: Runnable? = null
+    private val locationPermissionRequest = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        ) requestHomeLocation() else if (_binding != null) {
+            SnackbarHelper.show(binding.root, getString(R.string.location_permission_denied))
+        }
+    }
 
     private val checkInViewModel by lazy {
         ViewModelProvider(requireActivity(), CheckInViewModel.Factory())[CheckInViewModel::class.java]
@@ -63,6 +75,17 @@ class HomeFragment : Fragment() {
         setupRetryButton()
         observeViewModel()
         binding.tvOrderActiveTable.visibility = View.GONE
+        if (LocationUtil.hasPermission(requireContext())) requestHomeLocation()
+        else {
+            val preferences = requireContext().getSharedPreferences(LOCATION_PREFERENCES, android.content.Context.MODE_PRIVATE)
+            if (!preferences.getBoolean(LOCATION_PERMISSION_ASKED, false)) {
+                preferences.edit().putBoolean(LOCATION_PERMISSION_ASKED, true).apply()
+                locationPermissionRequest.launch(arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ))
+            }
+        }
     }
 
     override fun onResume() {
@@ -243,6 +266,23 @@ class HomeFragment : Fragment() {
         }
     }
 
+    private fun requestHomeLocation() {
+        LocationUtil.requestCurrentLocation(requireContext()) { result ->
+            if (!isAdded || _binding == null) return@requestCurrentLocation
+            result.onSuccess {
+                restaurantAdapter.notifyDataSetChanged()
+            }.onFailure { error ->
+                restaurantAdapter.notifyDataSetChanged()
+                val message = when (error.message) {
+                    LocationUtil.ERROR_LOCATION_DISABLED -> R.string.location_disabled
+                    LocationUtil.ERROR_PERMISSION_REQUIRED -> R.string.location_permission_denied
+                    else -> R.string.location_unavailable
+                }
+                SnackbarHelper.show(binding.root, getString(message))
+            }
+        }
+    }
+
     private fun observeViewModel() {
         binding.tvOrderActiveTable.setOnClickListener {
             openServingActions(activeTableBooking)
@@ -298,5 +338,7 @@ class HomeFragment : Fragment() {
 
     companion object {
         private const val HOME_SEARCH_DEBOUNCE_MS = 300L
+        private const val LOCATION_PREFERENCES = "home_location_permission"
+        private const val LOCATION_PERMISSION_ASKED = "asked_once"
     }
 }

@@ -171,7 +171,21 @@
                     android:textColor="@color/booktable_muted"
                     android:textSize="@dimen/restaurant_card_meta_size"
                     tools:text="12 Nguyễn Văn Hưởng, TP. Hồ Chí Minh" />
+
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvRestaurantDistance"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/restaurant_card_gap"
+                android:layout_marginTop="@dimen/restaurant_distance_margin_top"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:textColor="@color/booktable_orange"
+                android:textSize="@dimen/restaurant_distance_text_size"
+                android:visibility="gone"
+                tools:text="Cách bạn 1,2 km"
+                tools:visibility="visible" />
 
             <TextView
                 android:id="@+id/tvRestaurantDeposit"

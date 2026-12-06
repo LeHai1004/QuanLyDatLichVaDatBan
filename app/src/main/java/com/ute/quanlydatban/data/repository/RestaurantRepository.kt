@@ -25,7 +25,12 @@ class RestaurantRepository(
                             }
                         }
                     } else {
-                        onResult(Result.success(list))
+                        SeedData.updateExistingSeedRestaurants(firestore) { success ->
+                            if (success) getAll(onResult)
+                            else onResult(Result.failure(IllegalStateException(
+                                firestore.app.applicationContext.getString(com.ute.quanlydatban.R.string.restaurant_seed_update_failed)
+                            )))
+                        }
                     }
                 },
                 onFailure = { error ->
