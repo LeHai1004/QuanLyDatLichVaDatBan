@@ -2,10 +2,16 @@ package com.ute.quanlydatban.ui.customer
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.text.Editable
+import android.text.TextWatcher
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
@@ -18,6 +24,7 @@ import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.HomeViewModel
 import com.ute.quanlydatban.viewmodel.CheckInViewModel
 import com.ute.quanlydatban.ui.customer.booking.TableQRScanActivity
+import com.ute.quanlydatban.util.removeAccents
 
 class HomeFragment : Fragment() {
 
@@ -30,6 +37,8 @@ class HomeFragment : Fragment() {
 
     private lateinit var restaurantAdapter: RestaurantAdapter
     private var activeTableBooking: Booking? = null
+    private val searchHandler = Handler(Looper.getMainLooper())
+    private var pendingSearch: Runnable? = null
 
     private val checkInViewModel by lazy {
         ViewModelProvider(requireActivity(), CheckInViewModel.Factory())[CheckInViewModel::class.java]
@@ -58,6 +67,9 @@ class HomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        syncSearchField()
+        updateCategoryChipStyles(viewModel.selectedCategory.value ?: getString(R.string.home_category_all))
+        applyHomeFilters()
         refreshActiveTableBooking()
     }
 
@@ -104,25 +116,18 @@ class HomeFragment : Fragment() {
 
     private fun setupCategoryChips() {
         val chips = listOf(
-            binding.tvCategoryAll to "Tất cả",
-            binding.tvCategoryVietnamese to "Món Việt",
-            binding.tvCategoryCoffee to "Cà phê",
-            binding.tvCategoryHotpot to "Lẩu & nướng"
+            binding.tvCategoryAll to getString(R.string.home_category_all),
+            binding.tvCategoryVietnamese to getString(R.string.home_category_vietnamese),
+            binding.tvCategoryCoffee to getString(R.string.home_category_coffee),
+            binding.tvCategoryHotpot to getString(R.string.home_category_hotpot)
         )
 
         fun selectChip(targetCategory: String) {
-            chips.forEach { (chipView, cat) ->
-                val isSelected = cat.equals(targetCategory, ignoreCase = true)
-                chipView.isSelected = isSelected
-                chipView.setTypeface(
-                    null,
-                    if (isSelected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
-                )
-            }
+            updateCategoryChipStyles(targetCategory)
             viewModel.setSelectedCategory(targetCategory)
         }
 
-        selectChip(viewModel.selectedCategory.value ?: "Tất cả")
+        selectChip(viewModel.selectedCategory.value ?: getString(R.string.home_category_all))
 
         chips.forEach { (chipView, cat) ->
             chipView.setOnClickListener {
@@ -131,15 +136,105 @@ class HomeFragment : Fragment() {
         }
     }
 
+    private fun updateCategoryChipStyles(selectedCategory: String) {
+        val chips = listOf(
+            binding.tvCategoryAll to getString(R.string.home_category_all),
+            binding.tvCategoryVietnamese to getString(R.string.home_category_vietnamese),
+            binding.tvCategoryCoffee to getString(R.string.home_category_coffee),
+            binding.tvCategoryHotpot to getString(R.string.home_category_hotpot)
+        )
+        chips.forEach { (chipView, category) ->
+            val selected = category.equals(selectedCategory, ignoreCase = true)
+            chipView.isSelected = selected
+            chipView.setTypeface(
+                null,
+                if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
+            )
+        }
+    }
+
     private fun setupSearchBar() {
-        binding.llSearchBar.setOnClickListener {
-            // Chuyển sang màn hình Tìm kiếm & Lọc
+        binding.etHomeSearch.setText(viewModel.searchQuery.value.orEmpty())
+        binding.etHomeSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString().orEmpty()
+                binding.btnClearHomeSearch.visibility = if (query.isBlank()) View.GONE else View.VISIBLE
+                viewModel.setSearchQuery(query)
+                scheduleHomeFilter()
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        binding.btnClearHomeSearch.setOnClickListener {
+            binding.etHomeSearch.text?.clear()
+            binding.etHomeSearch.requestFocus()
+            binding.etHomeSearch.post {
+                (requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                    .showSoftInput(binding.etHomeSearch, 0)
+            }
+        }
+        binding.etHomeSearch.setOnEditorActionListener { _, actionId, event ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || event?.keyCode == KeyEvent.KEYCODE_ENTER) {
+                cancelPendingHomeFilter()
+                applyHomeFilters()
+                hideKeyboard(clearFocus = true)
+                true
+            } else false
+        }
+        binding.ivFilterButton.setOnClickListener {
+            hideKeyboard(clearFocus = true)
             try {
                 findNavController().navigate(R.id.action_customerHomeFragment_to_searchFilterFragment)
             } catch (e: Exception) {
                 findNavController().navigate(R.id.searchFilterFragment)
             }
         }
+        binding.nsvHome.setOnScrollChangeListener { _, _, _, _, _ ->
+            if (binding.etHomeSearch.hasFocus()) hideKeyboard(clearFocus = true)
+        }
+    }
+
+    private fun syncSearchField() {
+        val query = viewModel.searchQuery.value.orEmpty()
+        if (binding.etHomeSearch.text?.toString() != query) binding.etHomeSearch.setText(query)
+        binding.btnClearHomeSearch.visibility = if (query.isBlank()) View.GONE else View.VISIBLE
+    }
+
+    private fun scheduleHomeFilter() {
+        cancelPendingHomeFilter()
+        val task = Runnable { applyHomeFilters() }
+        pendingSearch = task
+        searchHandler.postDelayed(task, HOME_SEARCH_DEBOUNCE_MS)
+    }
+
+    private fun cancelPendingHomeFilter() {
+        pendingSearch?.let(searchHandler::removeCallbacks)
+        pendingSearch = null
+    }
+
+    private fun applyHomeFilters() {
+        if (_binding == null || viewModel.isLoading.value == true || viewModel.errorMessage.value != null) return
+        val query = removeAccents(binding.etHomeSearch.text?.toString().orEmpty().trim())
+        val selectedCategory = viewModel.selectedCategory.value ?: getString(R.string.home_category_all)
+        val allCategory = getString(R.string.home_category_all)
+        val minimumRating = viewModel.minRating.value ?: 0.0
+        val results = viewModel.restaurants.value.orEmpty().filter { restaurant ->
+            val matchesQuery = query.isEmpty() || listOf(restaurant.name, restaurant.address, restaurant.category)
+                .any { removeAccents(it).contains(query) }
+            val matchesCategory = selectedCategory.equals(allCategory, ignoreCase = true) ||
+                removeAccents(restaurant.category).equals(removeAccents(selectedCategory), ignoreCase = true)
+            matchesQuery && matchesCategory && restaurant.rating >= minimumRating
+        }
+        restaurantAdapter.submitList(results)
+        binding.layoutStates.root.visibility = View.GONE
+        binding.rvRestaurants.visibility = if (results.isEmpty()) View.GONE else View.VISIBLE
+        binding.tvSearchEmpty.visibility = if (results.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun hideKeyboard(clearFocus: Boolean) {
+        val inputMethodManager = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        inputMethodManager.hideSoftInputFromWindow(binding.etHomeSearch.windowToken, 0)
+        if (clearFocus) binding.etHomeSearch.clearFocus()
     }
 
     private fun setupRetryButton() {
@@ -158,6 +253,9 @@ class HomeFragment : Fragment() {
                 UiStateHelper.showLoading(binding.layoutStates.root)
                 binding.layoutStates.root.visibility = View.VISIBLE
                 binding.rvRestaurants.visibility = View.GONE
+                binding.tvSearchEmpty.visibility = View.GONE
+            } else if (viewModel.errorMessage.value == null) {
+                applyHomeFilters()
             }
         }
 
@@ -166,35 +264,21 @@ class HomeFragment : Fragment() {
                 UiStateHelper.showError(binding.layoutStates.root, error)
                 binding.layoutStates.root.visibility = View.VISIBLE
                 binding.rvRestaurants.visibility = View.GONE
+                binding.tvSearchEmpty.visibility = View.GONE
                 SnackbarHelper.show(binding.root, error) {
                     viewModel.loadRestaurants()
                 }
+            } else if (viewModel.isLoading.value == false) {
+                applyHomeFilters()
             }
         }
 
-        viewModel.isEmpty.observe(viewLifecycleOwner) { empty ->
-            if (empty && viewModel.isLoading.value == false && viewModel.errorMessage.value == null) {
-                UiStateHelper.showEmpty(binding.layoutStates.root)
-                binding.layoutStates.root.visibility = View.VISIBLE
-                binding.rvRestaurants.visibility = View.GONE
-            }
+        viewModel.restaurants.observe(viewLifecycleOwner) { applyHomeFilters() }
+        viewModel.selectedCategory.observe(viewLifecycleOwner) {
+            updateCategoryChipStyles(it ?: getString(R.string.home_category_all))
+            applyHomeFilters()
         }
-
-        viewModel.filteredRestaurants.observe(viewLifecycleOwner) { list ->
-            if (viewModel.isLoading.value == false && viewModel.errorMessage.value == null) {
-                binding.layoutStates.root.visibility = View.GONE
-                if (list.isEmpty()) {
-                    UiStateHelper.showEmpty(binding.layoutStates.root)
-                    binding.layoutStates.root.visibility = View.VISIBLE
-                    binding.rvRestaurants.visibility = View.GONE
-                } else {
-                    UiStateHelper.hideAll(binding.layoutStates.root)
-                    binding.layoutStates.root.visibility = View.GONE
-                    binding.rvRestaurants.visibility = View.VISIBLE
-                    restaurantAdapter.submitList(list)
-                }
-            }
-        }
+        viewModel.minRating.observe(viewLifecycleOwner) { applyHomeFilters() }
     }
 
     private fun openServingActions(booking: Booking?) {
@@ -207,7 +291,12 @@ class HomeFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        cancelPendingHomeFilter()
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val HOME_SEARCH_DEBOUNCE_MS = 300L
     }
 }

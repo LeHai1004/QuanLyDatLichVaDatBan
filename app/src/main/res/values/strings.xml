@@ -1184,4 +1184,6 @@
     <string name="owner_kitchen_quantity">Số lượng: %1$d</string>
     <string name="owner_kitchen_load_failed">Không thể tải danh sách món bếp.</string>
     <string name="owner_kitchen_update_failed">Không thể đổi trạng thái món. Vui lòng thử lại.</string>
+    <string name="home_search_clear">Xóa nội dung tìm kiếm</string>
+    <string name="home_search_no_results">Không tìm thấy quán phù hợp</string>
 </resources>

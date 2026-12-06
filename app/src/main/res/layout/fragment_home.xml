@@ -56,15 +56,13 @@
             android:textSize="@dimen/home_title_size"
             android:textStyle="bold" />
 
-        <!-- Search Bar Button -->
+        <!-- Inline restaurant search -->
         <LinearLayout
             android:id="@+id/llSearchBar"
             android:layout_width="match_parent"
             android:layout_height="@dimen/home_search_bar_height"
             android:layout_marginTop="@dimen/home_header_gap"
             android:background="@drawable/bg_search_box"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="@dimen/home_search_bar_padding">
@@ -76,22 +74,43 @@
                 android:contentDescription="@string/home_search_hint"
                 android:src="@drawable/ic_search" />
 
-            <TextView
-                android:id="@+id/tvSearchPlaceholder"
+            <EditText
+                android:id="@+id/etHomeSearch"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/restaurant_card_gap"
                 android:layout_weight="1"
+                android:background="@android:color/transparent"
                 android:fontFamily="@font/be_vietnam_pro"
-                android:text="@string/home_search_hint"
-                android:textColor="@color/booktable_muted"
+                android:hint="@string/home_search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:paddingVertical="@dimen/home_chip_gap"
+                android:singleLine="true"
+                android:textColor="@color/booktable_dark"
+                android:textColorHint="@color/booktable_muted"
                 android:textSize="@dimen/home_search_text_size" />
+
+            <ImageButton
+                android:id="@+id/btnClearHomeSearch"
+                android:layout_width="@dimen/home_chip_height"
+                android:layout_height="@dimen/home_chip_height"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/home_search_clear"
+                android:padding="@dimen/home_chip_gap"
+                android:src="@drawable/ic_clear"
+                android:visibility="gone" />
 
             <ImageView
                 android:id="@+id/ivFilterButton"
-                android:layout_width="@dimen/home_search_icon_size"
-                android:layout_height="@dimen/home_search_icon_size"
+                android:layout_width="@dimen/home_chip_height"
+                android:layout_height="@dimen/home_chip_height"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
                 android:contentDescription="@string/cd_filter_button"
+                android:focusable="true"
+                android:padding="@dimen/home_chip_gap"
                 android:src="@drawable/ic_filter" />
         </LinearLayout>
 
@@ -215,6 +234,18 @@
             layout="@layout/layout_shared_states"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/tvSearchEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:gravity="center"
+            android:paddingVertical="@dimen/home_section_margin_top"
+            android:text="@string/home_search_no_results"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/auth_body_text_size"
+            android:visibility="gone" />
 
         <!-- Restaurants List -->
         <androidx.recyclerview.widget.RecyclerView
