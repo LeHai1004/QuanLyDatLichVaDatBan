@@ -674,4 +674,26 @@
     <dimen name="ticket_summary_margin_top">4dp</dimen>
     <dimen name="ticket_summary_text_size">11sp</dimen>
     <dimen name="ticket_bottom_elevation">8dp</dimen>
+    <dimen name="service_request_button_text_size">10sp</dimen>
+    <dimen name="table_actions_top_spacing">8dp</dimen>
+    <dimen name="table_actions_card_radius">16dp</dimen>
+    <dimen name="table_actions_card_elevation">0dp</dimen>
+    <dimen name="table_actions_info_stroke_width">1dp</dimen>
+    <dimen name="table_actions_info_padding">16dp</dimen>
+    <dimen name="table_actions_info_text_gap">4dp</dimen>
+    <dimen name="table_actions_badge_margin_top">10dp</dimen>
+    <dimen name="table_actions_badge_padding_horizontal">8dp</dimen>
+    <dimen name="table_actions_badge_padding_vertical">3dp</dimen>
+    <dimen name="table_actions_badge_text_size">11sp</dimen>
+    <dimen name="table_actions_restaurant_text_size">15sp</dimen>
+    <dimen name="table_actions_table_text_size">14sp</dimen>
+    <dimen name="table_actions_card_gap">20dp</dimen>
+    <dimen name="table_actions_action_card_height">72dp</dimen>
+    <dimen name="table_actions_action_stroke_width">1dp</dimen>
+    <dimen name="table_actions_action_padding_horizontal">16dp</dimen>
+    <dimen name="table_actions_icon_size">24dp</dimen>
+    <dimen name="table_actions_arrow_size">18dp</dimen>
+    <dimen name="table_actions_text_gap">12dp</dimen>
+    <dimen name="table_actions_title_text_size">15sp</dimen>
+    <dimen name="table_actions_subtitle_text_size">11sp</dimen>
 </resources>

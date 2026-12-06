@@ -7,6 +7,7 @@ import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.data.model.ServiceRequest
 import com.ute.quanlydatban.data.model.ServiceRequestStatus
+import com.ute.quanlydatban.data.model.ServiceRequestType
 
 class ServiceRequestRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
@@ -25,6 +26,10 @@ class ServiceRequestRepository(
         type: String,
         onResult: (Result<Unit>) -> Unit
     ) {
+        if (type !in setOf(ServiceRequestType.SERVICE, ServiceRequestType.WATER, ServiceRequestType.BILL)) {
+            onResult(Result.failure(IllegalArgumentException("Loại yêu cầu không hợp lệ: $type")))
+            return
+        }
         if (booking.id.isBlank() || booking.restaurantId.isBlank()) {
             onResult(Result.failure(IllegalArgumentException("Thiếu thông tin đặt bàn")))
             return
@@ -39,25 +44,25 @@ class ServiceRequestRepository(
         val requestId = "${booking.id}_${type}"
         val reqRef = collection.document(requestId)
 
-        val billReqId = "${booking.id}_BILL"
-        val billReqRef = collection.document(billReqId)
+        val billReqRef = collection.document("${booking.id}_${ServiceRequestType.BILL}")
 
         firestore.runTransaction { tx ->
-            // 1. Kiểm tra xem đã có yêu cầu BILL cho booking này chưa (bất kể pending hay handled)
-            val billSnap = tx.get(billReqRef)
-            if (billSnap.exists()) {
-                val billStatus = billSnap.getString("status").orEmpty()
-                if (billStatus == ServiceRequestStatus.PENDING || billStatus == ServiceRequestStatus.HANDLED) {
+            // BILL uses its own request document as the bill lock, so read that document only once.
+            val requestSnap = tx.get(reqRef)
+            if (type == ServiceRequestType.BILL) {
+                if (isRequestBlocking(requestSnap)) {
                     throw IllegalStateException("BILL_REQUESTED")
                 }
-            }
-
-            // 2. Kiểm tra yêu cầu trùng cùng loại đang chờ xử lý
-            val snap = tx.get(reqRef)
-            if (snap.exists()) {
-                val currentStatus = snap.getString("status") ?: ServiceRequestStatus.PENDING
-                if (currentStatus == ServiceRequestStatus.PENDING) {
-                    throw IllegalStateException("PENDING_EXISTS")
+            } else {
+                val billSnap = tx.get(billReqRef)
+                if (isRequestBlocking(billSnap)) {
+                    throw IllegalStateException("BILL_REQUESTED")
+                }
+                if (requestSnap.exists()) {
+                    val currentStatus = requestSnap.get("status") as? String
+                    if (currentStatus == null || currentStatus == ServiceRequestStatus.PENDING) {
+                        throw IllegalStateException("PENDING_EXISTS")
+                    }
                 }
             }
 
@@ -76,9 +81,21 @@ class ServiceRequestRepository(
         }.addOnSuccessListener {
             onResult(Result.success(Unit))
         }.addOnFailureListener { err ->
-            Log.e(TAG, "Lỗi sendServiceRequest: ${err.message}", err)
+            Log.e(
+                "ServiceRequest",
+                "sendServiceRequest failed: type=$type bookingId=${booking.id} " +
+                    "restaurantId=${booking.restaurantId} tableId=${booking.tableId} " +
+                    "exceptionType=${err.javaClass.name} message=${err.message}",
+                err
+            )
             onResult(Result.failure(err))
         }
+    }
+
+    private fun isRequestBlocking(snapshot: com.google.firebase.firestore.DocumentSnapshot): Boolean {
+        if (!snapshot.exists()) return false
+        val status = snapshot.get("status") as? String ?: return true
+        return status == ServiceRequestStatus.PENDING || status == ServiceRequestStatus.HANDLED
     }
 
     /**

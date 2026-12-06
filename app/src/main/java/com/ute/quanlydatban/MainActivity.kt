@@ -23,6 +23,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var navController: NavController
     private var isCheckingCheckInEligibility = false
+    private var activeServingBooking: com.ute.quanlydatban.data.model.Booking? = null
 
     private val checkInViewModel by lazy {
         ViewModelProvider(this, CheckInViewModel.Factory())[CheckInViewModel::class.java]
@@ -180,6 +181,7 @@ class MainActivity : AppCompatActivity() {
         configureCustomerTab(binding.llNavItem3, R.id.customerHistoryFragment, 2)
         configureCustomerTab(binding.llNavItem4, R.id.customerProfileFragment, 3)
         selectCustomerTab(0)
+        refreshCustomerServiceTab()
     }
 
     private fun setOwnerNavigation() {
@@ -197,40 +199,18 @@ class MainActivity : AppCompatActivity() {
             if (index == CUSTOMER_BOOKING_TAB_INDEX) {
                 if (isCheckingCheckInEligibility) return@setOnClickListener
                 isCheckingCheckInEligibility = true
-                checkInViewModel.getTodayActiveBooking { result ->
+                checkInViewModel.getActiveDiningBooking { diningResult ->
                     runOnUiThread {
-                        isCheckingCheckInEligibility = false
                         if (isFinishing || isDestroyed) return@runOnUiThread
-                        when {
-                            result.isFailure -> SnackbarHelper.show(
-                                binding.root,
-                                getString(R.string.qr_scan_error_generic)
-                            )
-                            result.getOrNull() == null -> SnackbarHelper.show(
-                                binding.root,
-                                getString(R.string.checkin_no_booking_today)
-                            )
-                            result.getOrNull()?.status == BookingStatus.CONFIRMED.name -> {
-                                val booking = result.getOrThrow()
-                                startActivity(Intent(this, QRScanActivity::class.java).apply {
-                                    putExtra(QRScanActivity.EXTRA_BOOKING_ID, booking.id)
-                                    putExtra(QRScanActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
-                                })
-                                selectCustomerTab(index)
-                            }
-                            result.getOrNull()?.status == BookingStatus.CHECKED_IN.name ||
-                                result.getOrNull()?.status == BookingStatus.SERVING.name -> {
-                                val booking = result.getOrThrow()
-                                startActivity(Intent(this, TableQRScanActivity::class.java).apply {
-                                    putExtra(TableQRScanActivity.EXTRA_BOOKING_ID, booking.id)
-                                    putExtra(TableQRScanActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
-                                })
-                                selectCustomerTab(index)
-                            }
-                            else -> SnackbarHelper.show(
-                                binding.root,
-                                getString(R.string.checkin_no_booking_today)
-                            )
+                        val servingBooking = diningResult.getOrNull()?.takeIf {
+                            it.status == BookingStatus.SERVING.name
+                        }
+                        if (servingBooking != null) {
+                            activeServingBooking = servingBooking
+                            updateCustomerServiceTab(true)
+                            openServingActions(servingBooking, index)
+                        } else {
+                            openCheckInFlow(index)
                         }
                     }
                 }
@@ -245,6 +225,71 @@ class MainActivity : AppCompatActivity() {
                 navController.navigate(destinationId, null, options)
             }
             selectCustomerTab(index)
+        }
+    }
+
+    private fun openCheckInFlow(index: Int) {
+        checkInViewModel.getTodayActiveBooking { result ->
+            runOnUiThread {
+                isCheckingCheckInEligibility = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                when {
+                    result.isFailure -> SnackbarHelper.show(binding.root, getString(R.string.qr_scan_error_generic))
+                    result.getOrNull() == null -> SnackbarHelper.show(binding.root, getString(R.string.checkin_no_booking_today))
+                    result.getOrNull()?.status == BookingStatus.CONFIRMED.name -> {
+                        val booking = result.getOrNull() ?: return@runOnUiThread
+                        startActivity(Intent(this, QRScanActivity::class.java).apply {
+                            putExtra(QRScanActivity.EXTRA_BOOKING_ID, booking.id)
+                            putExtra(QRScanActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
+                        })
+                        selectCustomerTab(index)
+                    }
+                    result.getOrNull()?.status == BookingStatus.CHECKED_IN.name -> {
+                        val booking = result.getOrNull() ?: return@runOnUiThread
+                        startActivity(Intent(this, TableQRScanActivity::class.java).apply {
+                            putExtra(TableQRScanActivity.EXTRA_BOOKING_ID, booking.id)
+                            putExtra(TableQRScanActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
+                        })
+                        selectCustomerTab(index)
+                    }
+                    else -> SnackbarHelper.show(binding.root, getString(R.string.checkin_no_booking_today))
+                }
+            }
+        }
+    }
+
+    private fun openServingActions(booking: com.ute.quanlydatban.data.model.Booking, index: Int) {
+        isCheckingCheckInEligibility = false
+        startActivity(Intent(this, TableQRScanActivity::class.java).apply {
+            putExtra(TableQRScanActivity.EXTRA_BOOKING_ID, booking.id)
+            putExtra(TableQRScanActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
+            putExtra(TableQRScanActivity.EXTRA_QUICK_ACTIONS_ONLY, true)
+        })
+        selectCustomerTab(index)
+    }
+
+    private fun refreshCustomerServiceTab() {
+        checkInViewModel.getActiveDiningBooking { result ->
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                activeServingBooking = result.getOrNull()?.takeIf {
+                    it.status == BookingStatus.SERVING.name
+                }
+                updateCustomerServiceTab(activeServingBooking != null)
+            }
+        }
+    }
+
+    private fun updateCustomerServiceTab(isServing: Boolean) {
+        binding.tvNav2.setText(if (isServing) R.string.nav_order_table else R.string.nav_checkin)
+        binding.ivNav2.setImageResource(if (isServing) R.drawable.ic_nav_order else R.drawable.ic_nav_calendar)
+        binding.ivNav2.contentDescription = getString(if (isServing) R.string.nav_order_table else R.string.nav_checkin)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::navController.isInitialized && intent.getStringExtra(EXTRA_ROLE)?.lowercase() != ROLE_OWNER) {
+            refreshCustomerServiceTab()
         }
     }
 

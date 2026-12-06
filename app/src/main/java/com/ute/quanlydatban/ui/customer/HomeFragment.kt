@@ -17,7 +17,7 @@ import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.HomeViewModel
 import com.ute.quanlydatban.viewmodel.CheckInViewModel
-import com.ute.quanlydatban.ui.customer.booking.TableOrderActivity
+import com.ute.quanlydatban.ui.customer.booking.TableQRScanActivity
 
 class HomeFragment : Fragment() {
 
@@ -53,7 +53,7 @@ class HomeFragment : Fragment() {
         setupNotifications()
         setupRetryButton()
         observeViewModel()
-        binding.llActiveBookingBanner.visibility = View.GONE
+        binding.tvOrderActiveTable.visibility = View.GONE
     }
 
     override fun onResume() {
@@ -63,22 +63,19 @@ class HomeFragment : Fragment() {
 
     private fun refreshActiveTableBooking() {
         activeTableBooking = null
-        binding.llActiveBookingBanner.visibility = View.GONE
+        binding.tvOrderActiveTable.visibility = View.GONE
         checkInViewModel.getActiveDiningBooking { result ->
             if (!isAdded || _binding == null) return@getActiveDiningBooking
             requireActivity().runOnUiThread {
                 if (!isAdded || _binding == null) return@runOnUiThread
                 val booking = result.getOrNull()
-                if (booking == null || (
-                        booking.status != com.ute.quanlydatban.data.model.BookingStatus.CHECKED_IN.name &&
-                            booking.status != com.ute.quanlydatban.data.model.BookingStatus.SERVING.name
-                        )) {
+                if (booking?.status != com.ute.quanlydatban.data.model.BookingStatus.SERVING.name) {
                     activeTableBooking = null
-                    binding.llActiveBookingBanner.visibility = View.GONE
+                    binding.tvOrderActiveTable.visibility = View.GONE
                     return@runOnUiThread
                 }
                 activeTableBooking = booking
-                checkInViewModel.loadDetails(booking.id, booking.restaurantId)
+                binding.tvOrderActiveTable.visibility = View.VISIBLE
             }
         }
     }
@@ -152,21 +149,8 @@ class HomeFragment : Fragment() {
     }
 
     private fun observeViewModel() {
-        checkInViewModel.table.observe(viewLifecycleOwner) { table ->
-            val booking = activeTableBooking
-            if (booking == null || table == null || table.id != booking.tableId) {
-                binding.llActiveBookingBanner.visibility = View.GONE
-                return@observe
-            }
-            val tableLabel = getString(R.string.active_bookings_table_format, table.name, table.floor)
-            binding.tvActiveBookingBanner.text = getString(R.string.home_active_booking_banner, tableLabel)
-            binding.llActiveBookingBanner.visibility = View.VISIBLE
-        }
-        binding.btnOrderActiveTable.setOnClickListener {
-            openTableOrder(activeTableBooking)
-        }
-        binding.llActiveBookingBanner.setOnClickListener {
-            openTableOrder(activeTableBooking)
+        binding.tvOrderActiveTable.setOnClickListener {
+            openServingActions(activeTableBooking)
         }
 
         viewModel.isLoading.observe(viewLifecycleOwner) { loading ->
@@ -213,12 +197,12 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun openTableOrder(booking: Booking?) {
+    private fun openServingActions(booking: Booking?) {
         if (booking == null) return
-        startActivity(Intent(requireContext(), TableOrderActivity::class.java).apply {
-            putExtra(TableOrderActivity.EXTRA_BOOKING_ID, booking.id)
-            putExtra(TableOrderActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
-            putExtra(TableOrderActivity.EXTRA_TABLE_ID, booking.tableId)
+        startActivity(Intent(requireContext(), TableQRScanActivity::class.java).apply {
+            putExtra(TableQRScanActivity.EXTRA_BOOKING_ID, booking.id)
+            putExtra(TableQRScanActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
+            putExtra(TableQRScanActivity.EXTRA_QUICK_ACTIONS_ONLY, true)
         })
     }
 

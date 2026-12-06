@@ -42,9 +42,9 @@
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:fontFamily="@font/be_vietnam_pro"
-            android:text="@string/service_request_btn_call_staff"
+            android:text="@string/service_request_button_call_short"
             android:textColor="@color/booktable_orange"
-            android:textSize="12sp"
+            android:textSize="@dimen/service_request_button_text_size"
             app:cornerRadius="10dp"
             app:strokeColor="@color/booktable_orange" />
 
@@ -56,9 +56,9 @@
             android:layout_marginHorizontal="4dp"
             android:layout_weight="1"
             android:fontFamily="@font/be_vietnam_pro"
-            android:text="@string/service_request_btn_water"
+            android:text="@string/service_request_button_water_short"
             android:textColor="@color/booktable_orange"
-            android:textSize="12sp"
+            android:textSize="@dimen/service_request_button_text_size"
             app:cornerRadius="10dp"
             app:strokeColor="@color/booktable_orange" />
 
@@ -72,7 +72,7 @@
             android:fontFamily="@font/be_vietnam_pro"
             android:text="@string/service_request_btn_bill"
             android:textColor="@color/booktable_orange"
-            android:textSize="12sp"
+            android:textSize="@dimen/service_request_button_text_size"
             app:cornerRadius="10dp"
             app:strokeColor="@color/booktable_orange" />
     </LinearLayout>

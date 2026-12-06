@@ -173,52 +173,40 @@
             </LinearLayout>
         </HorizontalScrollView>
 
-        <!-- Featured Section Title -->
-        <TextView
-            android:id="@+id/tvFeaturedTitle"
-            android:layout_width="wrap_content"
+        <!-- Featured Section Title and Serving Order Shortcut -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/home_section_margin_top"
             android:layout_marginBottom="@dimen/home_header_gap"
-            android:fontFamily="@font/be_vietnam_pro"
-            android:text="@string/home_featured_title"
-            android:textColor="@color/booktable_dark"
-            android:textSize="@dimen/home_section_title_size"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/llActiveBookingBanner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/restaurant_card_gap"
-            android:background="@drawable/bg_booking_restaurant_card"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="@dimen/restaurant_card_padding"
-            android:visibility="gone">
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/tvActiveBookingBanner"
+                android:id="@+id/tvFeaturedTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/home_featured_title"
                 android:textColor="@color/booktable_dark"
-                android:textSize="@dimen/restaurant_card_meta_size"
-                android:textStyle="bold"
-                tools:text="Bạn đang ở Bàn 2 · Tầng 1" />
+                android:textSize="@dimen/home_section_title_size"
+                android:textStyle="bold" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnOrderActiveTable"
+            <TextView
+                android:id="@+id/tvOrderActiveTable"
                 android:layout_width="wrap_content"
-                android:layout_height="@dimen/auth_button_height"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
                 android:fontFamily="@font/be_vietnam_pro"
+                android:paddingStart="@dimen/restaurant_card_gap"
                 android:text="@string/home_active_booking_order"
-                android:textAllCaps="false"
-                android:textColor="@color/booktable_surface"
-                android:textSize="@dimen/auth_button_text_size"
-                app:backgroundTint="@color/booktable_orange"
-                app:cornerRadius="@dimen/auth_button_radius" />
+                android:textColor="@color/booktable_orange"
+                android:textSize="@dimen/auth_body_text_size"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
 
         <!-- 3 States: Loading, Empty, Error -->

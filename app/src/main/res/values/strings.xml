@@ -1133,8 +1133,26 @@
     <string name="table_qr_btn_order_my_table">Gọi món cho bàn của tôi</string>
     <string name="table_qr_btn_call_staff">Gọi nhân viên</string>
     <string name="table_qr_error_wrong_table">Mã bàn không khớp với bàn bạn đã đặt.</string>
-    <string name="home_active_booking_banner">Bạn đang ở %1$s</string>
     <string name="home_active_booking_order">Gọi món</string>
     <string name="table_qr_frame_hint">Đưa mã QR vào giữa khung</string>
     <string name="table_qr_info_card">Không quét được? Nhập mã bàn để tiếp tục.</string>
+    <string name="service_request_success_bill">Đã gửi yêu cầu tính tiền</string>
+    <string name="service_request_error_duplicate_short">Bạn đã gửi rồi, vui lòng chờ</string>
+    <string name="service_request_button_call_short">Gọi NV</string>
+    <string name="service_request_button_water_short">Xin nước</string>
+    <string name="service_request_button_pending_short">Đang chờ</string>
+    <string name="service_request_time_minutes_format">Chờ %1$d phút</string>
+    <string name="service_request_time_hours_format">Chờ %1$d giờ</string>
+    <string name="service_request_time_sent_format">Gửi lúc %1$s</string>
+    <string name="service_request_error_generic">Không thể gửi yêu cầu. Vui lòng thử lại.</string>
+    <string name="service_request_button_sending">Đang gửi...</string>
+    <string name="service_request_success_service">Đã gửi yêu cầu gọi nhân viên</string>
+    <string name="service_request_success_water">Đã gửi yêu cầu xin nước</string>
+    <string name="service_request_error_booking_not_ready">Chưa tải đủ thông tin bàn. Vui lòng thử lại.</string>
+    <string name="nav_order_table">Gọi món</string>
+    <string name="table_quick_actions_title">Thao tác tại bàn</string>
+    <string name="table_quick_actions_subtitle">Chọn dịch vụ bạn cần</string>
+    <string name="table_actions_serving_badge">Đang phục vụ</string>
+    <string name="table_actions_order_subtitle">Chọn món, bếp nhận ngay</string>
+    <string name="table_actions_call_subtitle">Nhân viên sẽ đến bàn bạn</string>
 </resources>

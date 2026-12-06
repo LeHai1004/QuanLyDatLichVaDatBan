@@ -55,37 +55,179 @@
     <LinearLayout
         android:id="@+id/llQuickActions"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/screen_padding"
+        android:paddingTop="@dimen/table_actions_top_spacing"
         android:visibility="gone">
 
-        <com.google.android.material.button.MaterialButton
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardTableInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/table_actions_card_gap"
+            app:cardBackgroundColor="@color/booktable_surface"
+            app:cardCornerRadius="@dimen/table_actions_card_radius"
+            app:cardElevation="@dimen/table_actions_card_elevation"
+            app:strokeColor="@color/booktable_border"
+            app:strokeWidth="@dimen/table_actions_info_stroke_width">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/table_actions_info_padding">
+
+                <TextView
+                    android:id="@+id/tvRestaurantName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:textColor="@color/booktable_dark"
+                    android:textSize="@dimen/table_actions_restaurant_text_size"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvActiveTableLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/table_actions_info_text_gap"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:textColor="@color/booktable_orange"
+                    android:textSize="@dimen/table_actions_table_text_size"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvServingBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/table_actions_badge_margin_top"
+                    android:background="@drawable/bg_owner_table_item_serving"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:paddingHorizontal="@dimen/table_actions_badge_padding_horizontal"
+                    android:paddingVertical="@dimen/table_actions_badge_padding_vertical"
+                    android:text="@string/table_actions_serving_badge"
+                    android:textColor="@color/owner_stat_serving"
+                    android:textSize="@dimen/table_actions_badge_text_size"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnOrderForMyTable"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/auth_button_height"
-            android:fontFamily="@font/be_vietnam_pro"
-            android:text="@string/table_qr_btn_order_my_table"
-            android:textAllCaps="false"
-            android:textColor="@color/booktable_surface"
-            android:textSize="@dimen/auth_button_text_size"
-            app:backgroundTint="@color/booktable_orange"
-            app:cornerRadius="@dimen/auth_button_radius" />
+            android:layout_height="@dimen/table_actions_action_card_height"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            app:cardBackgroundColor="@color/booktable_orange"
+            app:cardCornerRadius="@dimen/table_actions_card_radius"
+            app:cardElevation="@dimen/table_actions_card_elevation">
 
-        <com.google.android.material.button.MaterialButton
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/table_actions_action_padding_horizontal">
+
+                <ImageView
+                    android:layout_width="@dimen/table_actions_icon_size"
+                    android:layout_height="@dimen/table_actions_icon_size"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_nav_owner_menu"
+                    app:tint="@color/booktable_surface" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/table_actions_text_gap"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/table_qr_btn_order_my_table"
+                        android:textColor="@color/booktable_surface"
+                        android:textSize="@dimen/table_actions_title_text_size"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/table_actions_order_subtitle"
+                        android:textColor="@color/booktable_nav_active"
+                        android:textSize="@dimen/table_actions_subtitle_text_size" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="@dimen/table_actions_arrow_size"
+                    android:layout_height="@dimen/table_actions_arrow_size"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chevron_right_white" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnCallStaff"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/auth_button_height"
-            android:layout_marginTop="@dimen/restaurant_card_gap"
-            android:fontFamily="@font/be_vietnam_pro"
-            android:text="@string/table_qr_btn_call_staff"
-            android:textAllCaps="false"
-            android:textColor="@color/booktable_orange"
-            android:textSize="@dimen/auth_button_text_size"
-            app:backgroundTint="@color/booktable_surface"
-            app:cornerRadius="@dimen/auth_button_radius"
+            android:layout_height="@dimen/table_actions_action_card_height"
+            android:layout_marginTop="@dimen/table_actions_card_gap"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            app:cardBackgroundColor="@color/booktable_surface"
+            app:cardCornerRadius="@dimen/table_actions_card_radius"
+            app:cardElevation="@dimen/table_actions_card_elevation"
             app:strokeColor="@color/booktable_orange"
-            app:strokeWidth="@dimen/profile_field_stroke_width" />
+            app:strokeWidth="@dimen/table_actions_action_stroke_width">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/table_actions_action_padding_horizontal">
+
+                <ImageView
+                    android:layout_width="@dimen/table_actions_icon_size"
+                    android:layout_height="@dimen/table_actions_icon_size"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_auth_bell"
+                    app:tint="@color/booktable_orange" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/table_actions_text_gap"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/table_qr_btn_call_staff"
+                        android:textColor="@color/booktable_orange"
+                        android:textSize="@dimen/table_actions_title_text_size"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/table_actions_call_subtitle"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/table_actions_subtitle_text_size" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
     <androidx.cardview.widget.CardView
