@@ -36,6 +36,38 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/llServiceTabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/screen_padding"
+        app:layout_constraintTop_toBottomOf="@id/llHeader">
+
+        <TextView
+            android:id="@+id/tvTabActive"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center"
+            android:text="@string/owner_service_tab_active"
+            android:textColor="@color/booktable_orange"
+            android:textSize="@dimen/auth_body_text_size"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvTabDone"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center"
+            android:text="@string/owner_service_tab_done"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/auth_body_text_size" />
+    </LinearLayout>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvRequests"
         android:layout_width="match_parent"
@@ -43,8 +75,22 @@
         android:clipToPadding="false"
         android:padding="@dimen/screen_padding"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/llHeader"
-        tools:listitem="@layout/item_service_request" />
+        app:layout_constraintTop_toBottomOf="@id/llServiceTabs"
+        tools:listitem="@layout/item_owner_table_group" />
+
+    <TextView
+        android:id="@+id/tvEmptyRequests"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/owner_service_empty"
+        android:textColor="@color/booktable_dark"
+        android:textSize="@dimen/state_empty_text_size"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/llServiceTabs" />
 
     <!-- Shared States -->
     <include
@@ -53,6 +99,6 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/llHeader" />
+        app:layout_constraintTop_toBottomOf="@id/llServiceTabs" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

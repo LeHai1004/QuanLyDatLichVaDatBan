@@ -10,7 +10,6 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.repository.BookingRepository
@@ -19,9 +18,6 @@ import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.BookingWithDetails
 import com.ute.quanlydatban.viewmodel.OwnerBookingViewModel
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class OwnerBookingListFragment : Fragment() {
 
@@ -47,7 +43,6 @@ class OwnerBookingListFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupTopBar()
-        setupDateFilter()
         setupStatusTabs()
         setupRecyclerView()
         setupRetryButton()
@@ -71,23 +66,6 @@ class OwnerBookingListFragment : Fragment() {
             }
         }
 
-        binding.btnFilterOptions.setOnClickListener {
-            // Mở màn PreOrder xem danh sách món đặt trước theo ngày
-            findNavController().navigate(R.id.action_ownerBookingListFragment_to_ownerPreOrderFragment)
-        }
-    }
-
-    private fun setupDateFilter() {
-        binding.llDateFilter.setOnClickListener {
-            val picker = MaterialDatePicker.Builder.datePicker()
-                .setTitleText("Chọn ngày xem đơn đặt bàn")
-                .build()
-            picker.addOnPositiveButtonClickListener { selection ->
-                val dateStr = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(selection))
-                viewModel.selectDate(dateStr)
-            }
-            picker.show(childFragmentManager, "DATE_PICKER")
-        }
     }
 
     private fun setupStatusTabs() {
@@ -169,10 +147,6 @@ class OwnerBookingListFragment : Fragment() {
     private fun observeViewModel() {
         viewModel.selectedTab.observe(viewLifecycleOwner) { tab ->
             updateTabUi(tab)
-        }
-
-        viewModel.selectedDate.observe(viewLifecycleOwner) { dateStr ->
-            binding.tvSelectedDate.text = getString(R.string.owner_booking_today_format, dateStr)
         }
 
         viewModel.isLoading.observe(viewLifecycleOwner) { loading ->

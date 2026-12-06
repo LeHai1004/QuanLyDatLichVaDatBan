@@ -61,7 +61,7 @@ class OwnerBookingAdapter(
             binding.tvBookingCodeStatus.text = "$shortId · $statusLabel"
 
             // Thời gian, khách, bàn
-            binding.tvBookingTime.text = booking.time.ifBlank { "18:30" }
+            binding.tvBookingTime.text = listOf(booking.date, booking.time).filter { it.isNotBlank() }.joinToString(" · ")
             binding.tvBookingGuests.text = "${booking.guests} khách"
             binding.tvBookingTable.text = item.tableName.ifBlank { "Bàn chung" }
 

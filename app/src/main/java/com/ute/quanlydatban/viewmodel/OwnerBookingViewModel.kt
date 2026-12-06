@@ -289,8 +289,6 @@ class OwnerBookingViewModel(
     private fun applyFilters() {
         val all = _allBookings.value.orEmpty()
         val tab = _selectedTab.value ?: TAB_WAITING
-        val chosenDate = _selectedDate.value.orEmpty()
-
         val matchingStatus = when (tab) {
             TAB_WAITING -> listOf(BookingStatus.WAITING.name, BookingStatus.PENDING.name)
             TAB_CONFIRMED -> listOf(BookingStatus.CONFIRMED.name)
@@ -299,14 +297,22 @@ class OwnerBookingViewModel(
             else -> listOf(BookingStatus.WAITING.name)
         }
 
-        val filtered = all.filter { b ->
-            val statusMatches = b.status.uppercase() in matchingStatus
-            val dateMatches = chosenDate.isBlank() || b.date.isBlank() || b.date == chosenDate || b.date.replace("-", "/") == chosenDate
-            statusMatches && dateMatches
-        }.sortedBy { it.time }
+        val filtered = all.filter { it.status.uppercase() in matchingStatus }
+            .sortedWith(compareBy<Booking>({ bookingSortDate(it.date) }, { bookingSortTime(it.time) }))
 
         // Nạp thêm chi tiết user & bàn cho từng booking
         enrichBookings(filtered)
+    }
+
+    private fun bookingSortDate(value: String): Long {
+        return listOf("dd/MM/yyyy", "yyyy-MM-dd", "dd-MM-yyyy").firstNotNullOfOrNull { format ->
+            runCatching { SimpleDateFormat(format, Locale.getDefault()).parse(value)?.time }.getOrNull()
+        } ?: Long.MAX_VALUE
+    }
+
+    private fun bookingSortTime(value: String): Int {
+        val parts = value.split(":")
+        return if (parts.size >= 2) (parts[0].toIntOrNull() ?: 99) * 60 + (parts[1].take(2).toIntOrNull() ?: 99) else Int.MAX_VALUE
     }
 
     private fun enrichBookings(bookings: List<Booking>) {

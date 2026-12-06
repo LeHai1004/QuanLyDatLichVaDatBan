@@ -5,18 +5,18 @@
     android:id="@+id/cardKitchen"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="@dimen/owner_kitchen_card_margin_bottom"
     app:cardBackgroundColor="@color/voucher_card_bg"
     app:cardCornerRadius="@dimen/kitchen_card_radius"
-    app:cardElevation="0dp"
+    app:cardElevation="@dimen/owner_kitchen_card_elevation"
     app:strokeColor="@color/booktable_border"
-    app:strokeWidth="1dp">
+    app:strokeWidth="@dimen/owner_kitchen_stroke_width">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:padding="@dimen/owner_kitchen_card_padding">
 
         <!-- Table Header -->
         <LinearLayout
@@ -43,8 +43,8 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_voucher_tag"
                 android:fontFamily="@font/be_vietnam_pro"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="2dp"
+                android:paddingHorizontal="@dimen/owner_kitchen_tag_padding_horizontal"
+                android:paddingVertical="@dimen/owner_kitchen_tag_padding_vertical"
                 android:textColor="@color/booktable_orange"
                 android:textSize="@dimen/auth_label_text_size"
                 tools:text="Tại bàn" />
@@ -53,7 +53,7 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginVertical="8dp"
+            android:layout_marginVertical="@dimen/owner_kitchen_content_gap"
             android:background="@color/booktable_border" />
 
         <!-- Dish Info -->
@@ -83,11 +83,21 @@
                     android:id="@+id/tvQty"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="@dimen/owner_kitchen_wait_margin"
                     android:fontFamily="@font/be_vietnam_pro"
                     android:textColor="@color/booktable_muted"
                     android:textSize="@dimen/auth_label_text_size"
                     tools:text="Số lượng: 2" />
+
+                <TextView
+                    android:id="@+id/tvWaitTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/owner_kitchen_wait_margin"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:textColor="@color/booktable_muted"
+                    android:textSize="@dimen/auth_label_text_size"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <TextView
@@ -96,8 +106,8 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_status_badge_open"
                 android:fontFamily="@font/be_vietnam_pro"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
+                android:paddingHorizontal="@dimen/owner_kitchen_badge_padding_horizontal"
+                android:paddingVertical="@dimen/owner_kitchen_badge_padding_vertical"
                 android:textColor="@color/booktable_orange"
                 android:textSize="@dimen/auth_label_text_size"
                 android:textStyle="bold"
@@ -108,13 +118,13 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAction"
             android:layout_width="match_parent"
-            android:layout_height="38dp"
-            android:layout_marginTop="10dp"
+            android:layout_height="@dimen/owner_kitchen_action_height"
+            android:layout_marginTop="@dimen/owner_kitchen_action_margin_top"
             android:fontFamily="@font/be_vietnam_pro"
             android:text="@string/owner_kitchen_btn_start_cooking"
             android:textColor="@color/booktable_surface"
             android:textSize="@dimen/auth_label_text_size"
             app:backgroundTint="@color/booktable_orange"
-            app:cornerRadius="8dp" />
+            app:cornerRadius="@dimen/owner_kitchen_button_radius" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

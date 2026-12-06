@@ -13,7 +13,9 @@ import com.ute.quanlydatban.data.repository.ServiceRequestRepository
 data class OwnerServiceRequestDisplay(
     val request: ServiceRequest,
     val tableName: String = "",
-    val waitingMinutes: Long = 0
+    val waitingMinutes: Long = 0,
+    val tableId: String = request.tableId,
+    val floor: Long? = null
 )
 
 class OwnerServiceRequestViewModel(
@@ -61,17 +63,19 @@ class OwnerServiceRequestViewModel(
             .collection("tables").get()
             .addOnSuccessListener { tSnap ->
                 val tableMap = tSnap.documents.associate { doc ->
-                    doc.id to (doc.getString("name") ?: doc.id)
+                    doc.id to Pair(doc.getString("name") ?: doc.id, doc.getLong("floor"))
                 }
 
                 val displayList = rawList.map { req ->
-                    val tName = tableMap[req.tableId] ?: req.tableId.ifEmpty { "Bàn chung" }
+                    val table = tableMap[req.tableId]
+                    val tName = table?.first ?: req.tableId.ifEmpty { "Bàn chung" }
                     val diffMs = (now - req.createdAt).coerceAtLeast(0L)
                     val mins = diffMs / (60 * 1000L)
                     OwnerServiceRequestDisplay(
                         request = req,
                         tableName = tName,
-                        waitingMinutes = mins
+                        waitingMinutes = mins,
+                        floor = table?.second
                     )
                 }
                 _requests.value = displayList
@@ -82,7 +86,8 @@ class OwnerServiceRequestViewModel(
                     OwnerServiceRequestDisplay(
                         request = req,
                         tableName = req.tableId.ifEmpty { "Bàn chung" },
-                        waitingMinutes = diffMs / (60 * 1000L)
+                        waitingMinutes = diffMs / (60 * 1000L),
+                        floor = null
                     )
                 }
                 _requests.value = fallbackList

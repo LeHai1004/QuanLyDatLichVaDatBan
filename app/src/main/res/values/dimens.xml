@@ -696,4 +696,21 @@
     <dimen name="table_actions_text_gap">12dp</dimen>
     <dimen name="table_actions_title_text_size">15sp</dimen>
     <dimen name="table_actions_subtitle_text_size">11sp</dimen>
+    <dimen name="owner_kitchen_title_margin">12dp</dimen>
+    <dimen name="owner_kitchen_tabs_height">52dp</dimen>
+    <dimen name="owner_kitchen_wait_margin">2dp</dimen>
+    <dimen name="owner_kitchen_card_margin_bottom">12dp</dimen>
+    <dimen name="owner_kitchen_card_padding">14dp</dimen>
+    <dimen name="owner_kitchen_content_gap">8dp</dimen>
+    <dimen name="owner_kitchen_tag_padding_horizontal">8dp</dimen>
+    <dimen name="owner_kitchen_tag_padding_vertical">2dp</dimen>
+    <dimen name="owner_kitchen_badge_padding_horizontal">10dp</dimen>
+    <dimen name="owner_kitchen_badge_padding_vertical">4dp</dimen>
+    <dimen name="owner_kitchen_action_height">38dp</dimen>
+    <dimen name="owner_kitchen_action_margin_top">10dp</dimen>
+    <dimen name="owner_kitchen_button_radius">8dp</dimen>
+    <dimen name="owner_kitchen_group_padding">16dp</dimen>
+    <dimen name="owner_kitchen_summary_margin_top">4dp</dimen>
+    <dimen name="owner_kitchen_card_elevation">0dp</dimen>
+    <dimen name="owner_kitchen_stroke_width">1dp</dimen>
 </resources>

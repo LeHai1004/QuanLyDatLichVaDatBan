@@ -41,7 +41,8 @@
             android:layout_width="21dp"
             android:layout_height="21dp"
             android:contentDescription="@string/cd_filter_options"
-            android:src="@drawable/ic_sliders_horizontal" />
+            android:src="@drawable/ic_sliders_horizontal"
+            android:visibility="gone" />
     </LinearLayout>
 
     <View
@@ -66,7 +67,8 @@
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp">
+            android:paddingHorizontal="12dp"
+            android:visibility="gone">
 
             <ImageView
                 android:layout_width="18dp"
@@ -242,7 +244,8 @@
                 android:fontFamily="@font/be_vietnam_pro"
                 android:text="@string/owner_booking_sort_earliest_label"
                 android:textColor="@color/booktable_muted"
-                android:textSize="11sp" />
+                android:textSize="11sp"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 
