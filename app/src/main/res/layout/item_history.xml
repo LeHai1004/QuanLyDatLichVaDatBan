@@ -62,6 +62,17 @@
                 android:src="@drawable/ic_chevron_right_orange" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/tvJoinedWith"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/history_joined_label_margin_top"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/history_joined_label_text_size"
+            android:visibility="gone"
+            tools:text="Tham gia cùng · Nguyễn An" />
+
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
@@ -94,6 +105,18 @@
                 tools:text="20/11/2026 · 19:30" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/tvCreatedAt"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="@dimen/history_created_at_margin_top"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/history_created_at_text_size"
+            android:visibility="gone"
+            tools:text="Đặt lúc 16:45 · 07/12/2026" />
+
         <!-- Row 2: Guests & Table -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -120,6 +143,7 @@
                 tools:text="4 khách" />
 
             <TextView
+                android:id="@+id/tvTableSeparator"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="8dp"
@@ -127,6 +151,7 @@
                 android:textColor="@color/booktable_muted" />
 
             <ImageView
+                android:id="@+id/ivTableLocation"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:contentDescription="@null"

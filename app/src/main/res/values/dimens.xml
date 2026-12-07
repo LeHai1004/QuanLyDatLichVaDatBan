@@ -716,4 +716,26 @@
     <dimen name="restaurant_distance_margin_top">4dp</dimen>
     <dimen name="restaurant_distance_text_size">12sp</dimen>
     <dimen name="restaurant_directions_button_height">40dp</dimen>
+    <dimen name="invite_code_dialog_padding">24dp</dimen>
+    <dimen name="invite_code_dialog_actions_margin">12dp</dimen>
+    <dimen name="invite_code_dialog_button_height">48dp</dimen>
+    <dimen name="invite_code_dialog_button_gap">8dp</dimen>
+    <dimen name="invite_code_dialog_progress_size">18dp</dimen>
+    <dimen name="invite_code_dialog_progress_end">20dp</dimen>
+    <dimen name="invite_menu_quantity_button_radius">20dp</dimen>
+    <dimen name="history_joined_label_margin_top">6dp</dimen>
+    <dimen name="history_joined_label_text_size">11sp</dimen>
+    <dimen name="joined_bookings_invite_button_height">48dp</dimen>
+    <dimen name="joined_bookings_invite_button_margin_top">8dp</dimen>
+    <dimen name="joined_bookings_list_margin_top">12dp</dimen>
+    <dimen name="joined_bookings_list_padding_bottom">12dp</dimen>
+    <dimen name="invite_menu_button_size">32dp</dimen>
+    <dimen name="invite_menu_touch_target_size">40dp</dimen>
+    <dimen name="invite_menu_button_radius">8dp</dimen>
+    <dimen name="invite_menu_icon_size">20dp</dimen>
+    <dimen name="invite_menu_quantity_width">40dp</dimen>
+    <dimen name="invite_guest_highlight_stroke_width">1.5dp</dimen>
+    <dimen name="invite_guest_default_stroke_width">1dp</dimen>
+    <dimen name="history_created_at_margin_top">2dp</dimen>
+    <dimen name="history_created_at_text_size">11sp</dimen>
 </resources>

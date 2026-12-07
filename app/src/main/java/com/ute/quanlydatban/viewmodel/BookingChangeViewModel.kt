@@ -15,6 +15,9 @@ class BookingChangeViewModel(
     private val _booking = MutableLiveData<Booking?>()
     val booking: LiveData<Booking?> = _booking
 
+    private val _currentTable = MutableLiveData<DiningTable?>()
+    val currentTable: LiveData<DiningTable?> = _currentTable
+
     private val _restaurant = MutableLiveData<Restaurant?>()
     val restaurant: LiveData<Restaurant?> = _restaurant
 
@@ -54,6 +57,9 @@ class BookingChangeViewModel(
                 if (b != null) {
                     _selectedDate.value = b.date
                     _selectedTime.value = b.time
+                    bookingRepository.getTable(b.restaurantId, b.tableId) { tableResult ->
+                        _currentTable.value = tableResult.getOrNull()
+                    }
                     loadRestaurantAndTables(b.restaurantId, b.tableId)
                 }
             }.onFailure { err ->

@@ -9,6 +9,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.EditText
 import android.widget.Toast
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.snackbar.Snackbar
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
@@ -23,6 +26,7 @@ import com.ute.quanlydatban.data.model.MenuItem
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.data.repository.OrderRepository
 import com.ute.quanlydatban.databinding.ActivityInviteFriendsBinding
+import com.ute.quanlydatban.databinding.SheetInviteMenuBinding
 import com.ute.quanlydatban.ui.auth.LoginActivity
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.formatMoney
@@ -34,6 +38,7 @@ class InviteFriendsActivity : AppCompatActivity() {
         const val EXTRA_BOOKING_ID = "extra_booking_id"
         const val EXTRA_RESTAURANT_ID = "extra_restaurant_id"
         const val EXTRA_INVITE_CODE = "extra_invite_code"
+        const val EXTRA_OPEN_JOIN_DIALOG = "extra_open_join_dialog"
         private const val PREFS_NAME = "booktable_invite_prefs"
         private const val KEY_PENDING_CODE = "key_pending_invite_code"
 
@@ -43,6 +48,9 @@ class InviteFriendsActivity : AppCompatActivity() {
                 putExtra(EXTRA_RESTAURANT_ID, restaurantId)
             }
         }
+
+        fun newJoinIntent(context: Context): Intent =
+            Intent(context, InviteFriendsActivity::class.java).putExtra(EXTRA_OPEN_JOIN_DIALOG, true)
     }
 
     private lateinit var binding: ActivityInviteFriendsBinding
@@ -53,6 +61,7 @@ class InviteFriendsActivity : AppCompatActivity() {
 
     private var currentBookingId: String = ""
     private var currentRestaurantId: String = ""
+    private var isProfileCodeEntry: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,16 +78,21 @@ class InviteFriendsActivity : AppCompatActivity() {
         currentBookingId = intent.getStringExtra(EXTRA_BOOKING_ID).orEmpty()
         currentRestaurantId = intent.getStringExtra(EXTRA_RESTAURANT_ID).orEmpty()
         val incomingCode = intent.getStringExtra(EXTRA_INVITE_CODE).orEmpty()
+        isProfileCodeEntry = incomingCode.isNotBlank()
 
         setupToolbar()
         setupButtons()
         setupRecyclerView()
+        binding.cardInviteCode.visibility = View.GONE
+        binding.llInviteActions.visibility = View.GONE
         observeViewModel()
 
         if (currentBookingId.isNotBlank()) {
             viewModel.initialize(currentBookingId, currentRestaurantId)
         } else if (incomingCode.isNotBlank()) {
             handleIncomingCode(incomingCode)
+        } else if (intent.getBooleanExtra(EXTRA_OPEN_JOIN_DIALOG, false)) {
+            showEnterCodeDialog()
         } else {
             checkPendingCodeOnResume()
         }
@@ -135,12 +149,7 @@ class InviteFriendsActivity : AppCompatActivity() {
             }
         }
 
-        // Nhập mã mời tham gia đơn khác
-        binding.btnEnterInviteCode.setOnClickListener {
-            showEnterCodeDialog()
-        }
-
-        // Chọn thêm món cho bạn
+        // Keep menu selection available to the current host or accepted guest.
         binding.btnAddMyDishes.setOnClickListener {
             showAddDishDialog()
         }
@@ -190,8 +199,25 @@ class InviteFriendsActivity : AppCompatActivity() {
         viewModel.findAndValidateInviteCode(code) { booking, restaurant, errorMsg ->
             binding.llLoadingState.visibility = View.GONE
 
+            if (booking != null && (errorMsg == "ALREADY_ACCEPTED" || errorMsg == "SELF_INVITE")) {
+                currentBookingId = booking.id
+                currentRestaurantId = booking.restaurantId
+                viewModel.initialize(booking.id, booking.restaurantId)
+                return@findAndValidateInviteCode
+            }
+
             if (errorMsg != null) {
-                SnackbarHelper.show(binding.root, errorMsg)
+                if (isProfileCodeEntry) {
+                    Snackbar.make(binding.root, errorMsg, Snackbar.LENGTH_LONG)
+                        .addCallback(object : Snackbar.Callback() {
+                            override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                                finish()
+                            }
+                        })
+                        .show()
+                } else {
+                    SnackbarHelper.show(binding.root, errorMsg)
+                }
                 return@findAndValidateInviteCode
             }
 
@@ -202,47 +228,52 @@ class InviteFriendsActivity : AppCompatActivity() {
     }
 
     private fun showConfirmJoinDialog(booking: Booking, restaurant: Restaurant?) {
-        val resName = restaurant?.name ?: "Nhà hàng"
+        val resName = restaurant?.name ?: getString(R.string.invite_restaurant_fallback)
         val time = booking.time
         val date = booking.date
-        val host = "Chủ đơn"
         val maxGuests = if (booking.guests > 0) booking.guests else 2L
-
-        val info = getString(
-            R.string.invite_join_confirm_info_format,
-            resName,
-            time,
-            date,
-            host,
-            maxGuests,
-            maxGuests
-        )
-
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.invite_join_confirm_title))
-            .setMessage(info)
-            .setPositiveButton(getString(R.string.invite_join_btn_accept)) { _, _ ->
-                binding.llLoadingState.visibility = View.VISIBLE
-                viewModel.acceptInvite(booking) { success, err ->
-                    binding.llLoadingState.visibility = View.GONE
-                    if (success) {
-                        Toast.makeText(this, getString(R.string.invite_join_success), Toast.LENGTH_SHORT).show()
-                        currentBookingId = booking.id
-                        currentRestaurantId = booking.restaurantId
-                        viewModel.initialize(booking.id, booking.restaurantId)
+        viewModel.getInviteConfirmationDetails(booking) { hostName, emptySeats ->
+            val hostLine = if (hostName.isBlank()) getString(R.string.invite_host_label)
+            else getString(R.string.invite_join_host_name_format, hostName)
+            val info = getString(
+                R.string.invite_join_confirm_info_format,
+                resName,
+                time,
+                date,
+                hostLine,
+                emptySeats,
+                maxGuests
+            )
+            AlertDialog.Builder(this)
+                .setTitle(getString(R.string.invite_join_confirm_title))
+                .setMessage(info)
+                .setPositiveButton(getString(R.string.invite_join_btn_accept)) { _, _ ->
+                    binding.llLoadingState.visibility = View.VISIBLE
+                    viewModel.acceptInvite(booking) { success, err ->
+                        binding.llLoadingState.visibility = View.GONE
+                        if (success) {
+                            Toast.makeText(this, getString(R.string.invite_join_success), Toast.LENGTH_SHORT).show()
+                            currentBookingId = booking.id
+                            currentRestaurantId = booking.restaurantId
+                            viewModel.initialize(booking.id, booking.restaurantId)
+                        } else {
+                            SnackbarHelper.show(binding.root, err ?: getString(R.string.state_error))
+                        }
+                    }
+                }
+                .setNegativeButton(getString(R.string.invite_join_btn_decline)) { _, _ ->
+                    if (isProfileCodeEntry) {
+                        finish()
                     } else {
-                        SnackbarHelper.show(binding.root, err ?: getString(R.string.state_error))
+                        viewModel.declineInvite(booking.id) { success, _ ->
+                            if (success) {
+                                Toast.makeText(this, getString(R.string.invite_decline_success), Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                 }
-            }
-            .setNegativeButton(getString(R.string.invite_join_btn_decline)) { _, _ ->
-                viewModel.declineInvite(booking.id) { success, _ ->
-                    if (success) {
-                        Toast.makeText(this, getString(R.string.invite_decline_success), Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-            .show()
+                .show()
+        }
     }
 
     private fun showAddDishDialog() {
@@ -256,28 +287,66 @@ class InviteFriendsActivity : AppCompatActivity() {
         orderRepository.getMenuItems(resId) { result ->
             binding.llLoadingState.visibility = View.GONE
             result.onSuccess { menuItems ->
-                if (menuItems.isEmpty()) {
+                val availableItems = menuItems.filter { it.available }
+                if (availableItems.isEmpty()) {
                     SnackbarHelper.show(binding.root, "Nhà hàng chưa có món ăn trong thực đơn.")
                     return@onSuccess
                 }
-
-                val dishNames = menuItems.map { "${it.name} - ${formatMoney(it.price)}" }.toTypedArray()
-                AlertDialog.Builder(this)
-                    .setTitle(getString(R.string.invite_friends_btn_add_my_dishes))
-                    .setItems(dishNames) { _, which ->
-                        val selectedDish = menuItems[which]
-                        viewModel.addMyOrderItem(selectedDish, 1L) { success, err ->
-                            if (success) {
-                                SnackbarHelper.show(binding.root, "Đã thêm món ${selectedDish.name} vào đơn!")
-                            } else {
-                                SnackbarHelper.show(binding.root, err ?: getString(R.string.state_error))
-                            }
-                        }
-                    }
-                    .setNegativeButton(getString(R.string.split_bill_dialog_btn_cancel), null)
-                    .show()
+                showMenuSheet(availableItems)
             }.onFailure { err ->
                 SnackbarHelper.show(binding.root, err.message ?: getString(R.string.state_error))
+            }
+        }
+    }
+
+    private fun showMenuSheet(menuItems: List<MenuItem>) {
+        val sheetBinding = SheetInviteMenuBinding.inflate(layoutInflater)
+        val sheet = BottomSheetDialog(this)
+        sheet.setContentView(sheetBinding.root)
+
+        val menuAdapter = InviteMenuAdapter { quantity, subtotal ->
+            sheetBinding.tvSubtotal.text = formatMoney(subtotal)
+            sheetBinding.btnAddToBooking.isEnabled = quantity > 0L
+        }
+        sheetBinding.rvMenuItems.layoutManager = LinearLayoutManager(this)
+        sheetBinding.rvMenuItems.adapter = menuAdapter
+        menuAdapter.submitList(menuItems)
+
+        sheetBinding.btnAddToBooking.setOnClickListener {
+            val selectedItems = menuAdapter.selectedItems()
+            if (selectedItems.isEmpty()) return@setOnClickListener
+            sheetBinding.btnAddToBooking.isEnabled = false
+            addSelectedItems(sheet, selectedItems)
+        }
+        sheet.setOnShowListener {
+            sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            sheet.behavior.skipCollapsed = true
+        }
+        sheet.show()
+    }
+
+    private fun addSelectedItems(
+        sheet: BottomSheetDialog,
+        selectedItems: List<Pair<MenuItem, Long>>,
+        index: Int = 0,
+        addedQuantity: Long = 0L
+    ) {
+        if (index >= selectedItems.size) {
+            sheet.dismiss()
+            SnackbarHelper.show(
+                binding.root,
+                getString(R.string.invite_menu_added_format, addedQuantity)
+            )
+            return
+        }
+
+        val (menuItem, quantity) = selectedItems[index]
+        viewModel.addMyOrderItem(menuItem, quantity) { success, error ->
+            if (success) {
+                addSelectedItems(sheet, selectedItems, index + 1, addedQuantity + quantity)
+            } else {
+                sheet.dismiss()
+                SnackbarHelper.show(binding.root, error ?: getString(R.string.state_error))
             }
         }
     }
@@ -285,9 +354,41 @@ class InviteFriendsActivity : AppCompatActivity() {
     private fun observeViewModel() {
         viewModel.booking.observe(this) { b ->
             if (b != null) {
-                binding.tvBookingDateTime.text = "${b.time} · ${b.date}"
-                binding.tvBookingTable.text = "Bàn #${b.tableId}"
-                binding.tvBookingGuestsLimit.text = "Tối đa: ${b.guests} khách"
+                binding.tvBookingDateTime.text = getString(R.string.invite_booking_datetime_format, b.time, b.date)
+                binding.tvBookingGuestsLimit.text = getString(R.string.invite_guests_limit_format, b.guests)
+                binding.tvBookingTable.visibility = View.GONE
+                val isHost = b.userId == viewModel.currentUserId
+                val canInvite = b.status !in setOf("PENDING", "PAID", "COMPLETED", "CANCELLED", "EXPIRED", "REJECTED", "NO_SHOW")
+                binding.cardInviteCode.visibility = if (isHost && canInvite) View.VISIBLE else View.GONE
+                binding.llInviteActions.visibility = if (canInvite) View.VISIBLE else View.GONE
+                binding.btnAddMyDishes.setText(
+                    if (isHost) R.string.invite_friends_btn_choose_dish
+                    else R.string.invite_friends_btn_choose_my_dish
+                )
+                binding.tvParticipantsHeader.text = getString(
+                    R.string.invite_friends_participants_title,
+                    viewModel.guests.value.orEmpty().count { it.status == "accepted" } + 1,
+                    b.guests
+                )
+            }
+        }
+
+        viewModel.bookingTable.observe(this) { table ->
+            if (table == null || table.name.isBlank()) {
+                binding.tvBookingTable.visibility = View.GONE
+            } else {
+                val location = when (table.type.lowercase()) {
+                    "room" -> getString(
+                        R.string.invite_room_name_format,
+                        table.name.removePrefix(getString(R.string.invite_room_prefix)).trimStart()
+                    )
+                    else -> getString(
+                        R.string.invite_table_name_format,
+                        table.name.removePrefix(getString(R.string.invite_table_prefix)).trimStart()
+                    )
+                }
+                binding.tvBookingTable.text = getString(R.string.invite_booking_location_format, location, table.floor)
+                binding.tvBookingTable.visibility = View.VISIBLE
             }
         }
 
@@ -306,7 +407,7 @@ class InviteFriendsActivity : AppCompatActivity() {
         }
 
         viewModel.participantsCountText.observe(this) { countText ->
-            binding.tvParticipantsHeader.text = "Những người tham gia ($countText)"
+                binding.tvParticipantsHeader.text = getString(R.string.invite_friends_participants_dynamic_format, countText)
         }
 
         viewModel.isLoading.observe(this) { loading ->

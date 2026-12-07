@@ -74,7 +74,6 @@ class VoucherRepository(
     ) {
         collection.get()
             .addOnSuccessListener { vSnap ->
-                val now = System.currentTimeMillis()
                 Log.e("VoucherDebug", "Customer getVouchers total docs: ${vSnap.size()}")
                 val allVouchers = vSnap.documents.mapNotNull { doc ->
                     try {
@@ -83,8 +82,6 @@ class VoucherRepository(
                         Log.e("VoucherDebug", "Customer parse error: ${e.message}", e)
                         null
                     }
-                }.filter { v ->
-                    v.active && (v.expiry == 0L || v.expiry >= now)
                 }
                 Log.e("VoucherDebug", "Customer valid active vouchers count: ${allVouchers.size}")
 
@@ -98,7 +95,11 @@ class VoucherRepository(
                     .get()
                     .addOnSuccessListener { uvSnap ->
                         val userVouchersMap = uvSnap.toObjects(UserVoucher::class.java)
-                            .associateBy { it.voucherId }
+                            .groupBy { it.voucherId }
+                            .mapValues { (_, records) ->
+                                records.firstOrNull { it.used }
+                                    ?: records.maxByOrNull { it.usedAt }
+                            }
 
                         val resultList = allVouchers.map { voucher ->
                             Pair(voucher, userVouchersMap[voucher.id])

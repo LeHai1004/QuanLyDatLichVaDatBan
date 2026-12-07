@@ -255,6 +255,10 @@
             android:name="totalBill"
             app:argType="long"
             android:defaultValue="0L" />
+        <argument
+            android:name="readOnly"
+            app:argType="boolean"
+            android:defaultValue="false" />
     </fragment>
 
     <!-- Voucher Owner (T24) -->

@@ -552,6 +552,7 @@ class BookingRepository(
             val now = System.currentTimeMillis()
             val finalBooking = booking.copy(
                 id = bookingId,
+                inviteCode = booking.inviteCode.ifBlank { "INVITE-${bookingId.uppercase(Locale.ROOT)}" },
                 status = BookingStatus.PENDING.name,
                 createdAt = now
             )
@@ -576,6 +577,14 @@ class BookingRepository(
             Log.e(TAG, "Lỗi transaction createBooking: ${error.message}", error)
             onResult(Result.failure(normalizeBookingError(error)))
         }
+    }
+
+    fun saveVoucherId(bookingId: String, voucherId: String, onResult: (Result<Unit>) -> Unit) {
+        if (bookingId.isBlank() || voucherId.isBlank()) {
+            onResult(Result.failure(IllegalArgumentException(ERROR_BOOKING_ID_REQUIRED)))
+            return
+        }
+        update(bookingId, mapOf("voucherId" to voucherId), onResult)
     }
 
     fun checkInBooking(

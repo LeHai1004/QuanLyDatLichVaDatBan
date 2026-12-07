@@ -24,10 +24,12 @@ class VoucherFragment : Fragment() {
         ViewModelProvider(this, VoucherViewModel.Factory())[VoucherViewModel::class.java]
     }
 
-    private lateinit var adapter: VoucherAdapter
+    private lateinit var availableAdapter: VoucherAdapter
+    private lateinit var unavailableAdapter: VoucherAdapter
 
     private var restaurantId: String = ""
     private var totalBill: Long = 0L
+    private var readOnly: Boolean = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -43,6 +45,7 @@ class VoucherFragment : Fragment() {
 
         restaurantId = arguments?.getString(ARG_RESTAURANT_ID).orEmpty()
         totalBill = arguments?.getLong(ARG_TOTAL_BILL) ?: 0L
+        readOnly = arguments?.getBoolean(ARG_READ_ONLY, false) ?: false
 
         setupUI()
         observeViewModel()
@@ -55,7 +58,12 @@ class VoucherFragment : Fragment() {
             goBack()
         }
 
-        adapter = VoucherAdapter { voucher ->
+        binding.llInputBox.visibility = if (readOnly) View.GONE else View.VISIBLE
+        if (readOnly) {
+            binding.tvBottomNote.setText(com.ute.quanlydatban.R.string.voucher_profile_note)
+        }
+
+        availableAdapter = VoucherAdapter({ voucher ->
             setFragmentResult(
                 REQUEST_KEY,
                 bundleOf(
@@ -64,10 +72,13 @@ class VoucherFragment : Fragment() {
                 )
             )
             goBack()
-        }
+        }, readOnly, totalBill, selectable = true)
+        unavailableAdapter = VoucherAdapter({}, readOnly, totalBill, selectable = false)
 
-        binding.rvVouchers.layoutManager = LinearLayoutManager(requireContext())
-        binding.rvVouchers.adapter = adapter
+        binding.rvAvailableVouchers.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvAvailableVouchers.adapter = availableAdapter
+        binding.rvUnavailableVouchers.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvUnavailableVouchers.adapter = unavailableAdapter
 
         binding.btnApply.setOnClickListener {
             val code = binding.etCode.text?.toString().orEmpty()
@@ -105,12 +116,25 @@ class VoucherFragment : Fragment() {
         }
 
         viewModel.vouchers.observe(viewLifecycleOwner) { list ->
+            val now = System.currentTimeMillis()
+            val available = list.filter { (voucher, userVoucher) ->
+                userVoucher?.used != true && voucher.active &&
+                    (voucher.expiry == 0L || voucher.expiry >= now)
+            }
+            val unavailable = list.filterNot { (voucher, userVoucher) ->
+                userVoucher?.used != true && voucher.active &&
+                    (voucher.expiry == 0L || voucher.expiry >= now)
+            }
+            availableAdapter.submitList(available)
+            unavailableAdapter.submitList(unavailable)
+            binding.tvAvailableTitle.visibility = if (available.isEmpty()) View.GONE else View.VISIBLE
+            binding.tvUnavailableTitle.visibility = if (unavailable.isEmpty()) View.GONE else View.VISIBLE
+
             if (list.isEmpty() && viewModel.isLoading.value == false) {
                 UiStateHelper.showEmpty(binding.layoutStates.root)
             } else if (viewModel.isLoading.value == false) {
                 UiStateHelper.hideAll(binding.layoutStates.root)
             }
-            adapter.submitList(list)
         }
 
         viewModel.appliedVoucher.observe(viewLifecycleOwner) { voucher ->
@@ -146,5 +170,6 @@ class VoucherFragment : Fragment() {
         const val RESULT_VOUCHER_CODE = "result_voucher_code"
         const val ARG_RESTAURANT_ID = "restaurantId"
         const val ARG_TOTAL_BILL = "totalBill"
+        const val ARG_READ_ONLY = "readOnly"
     }
 }

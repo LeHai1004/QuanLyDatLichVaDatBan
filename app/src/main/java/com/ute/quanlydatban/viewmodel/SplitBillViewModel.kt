@@ -13,11 +13,13 @@ import com.ute.quanlydatban.data.model.OrderItem
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.data.repository.SplitBillCalculator
 import com.ute.quanlydatban.data.repository.SplitBillRepository
+import com.ute.quanlydatban.data.repository.VoucherRepository
 import com.ute.quanlydatban.ui.customer.split.SplitPersonUiModel
 
 class SplitBillViewModel(
     private val repository: SplitBillRepository = SplitBillRepository(),
-    private val bookingRepository: BookingRepository = BookingRepository()
+    private val bookingRepository: BookingRepository = BookingRepository(),
+    private val voucherRepository: VoucherRepository = VoucherRepository()
 ) : ViewModel() {
 
     companion object {
@@ -167,33 +169,49 @@ class SplitBillViewModel(
                 resolvedBooking = booking
                 _orderItems.postValue(items)
 
-                var finalTotal = initialTotal
-                if (finalTotal <= 0L) {
-                    var totalDishes = 0L
-                    for (item in items) {
-                        totalDishes += (item.qty * item.unitPrice)
+                val totalDishes = items.sumOf { it.qty * it.unitPrice }
+                val deposit = if (booking.depositAmount > 0L) booking.depositAmount else 100_000L
+                val applyDiscount: (Long) -> Unit = { voucherDiscount ->
+                    val basePayable = if (initialTotal > 0L) initialTotal else maxOf(0L, totalDishes - deposit)
+                    val finalTotal = maxOf(0L, basePayable - voucherDiscount)
+                    _totalPayable.postValue(finalTotal)
+
+                    repository.getExistingGuests(bookingId) { guestResult ->
+                        _isLoading.postValue(false)
+                        val existingGuests = guestResult.getOrDefault(emptyList())
+                        val hostGuest = existingGuests.firstOrNull { it.userId == booking.userId }
+                            ?: BookingGuest(
+                                id = "BG_${booking.id}_HOST",
+                                bookingId = booking.id,
+                                userId = booking.userId,
+                                userName = "Chủ đơn",
+                                status = "host"
+                            )
+                        val participants = listOf(hostGuest) + existingGuests.filter { it.id != hostGuest.id && it.userId != booking.userId }
+                        val count = maxOf(2, participants.size)
+                        _guestCount.postValue(count)
+
+                        val participantIndexByUserId = participants.mapIndexedNotNull { index, guest ->
+                            guest.userId.takeIf { it.isNotBlank() }?.let { it to index }
+                        }.toMap()
+                        val defaultAssignments = items.associate { item ->
+                            item.id to (participantIndexByUserId[item.userId]?.coerceIn(0, count - 1) ?: 0)
+                        }
+                        _itemAssignments.postValue(defaultAssignments)
+
+                        buildPersonsList(count, finalTotal, MODE_EQUAL, participants, items, defaultAssignments)
                     }
-                    val deposit = if (booking.depositAmount > 0) booking.depositAmount else 100_000L
-                    finalTotal = maxOf(0L, totalDishes - deposit)
                 }
-                _totalPayable.postValue(finalTotal)
 
-                // Load existing bookingGuests or initialize default
-                repository.getExistingGuests(bookingId) { guestResult ->
-                    _isLoading.postValue(false)
-                    val existingGuests = guestResult.getOrDefault(emptyList())
-
-                    val count = if (existingGuests.size >= 2) existingGuests.size else 2
-                    _guestCount.postValue(count)
-
-                    // Default assignments: assign dishes round-robin or to Person 0
-                    val defaultAssignments = mutableMapOf<String, Int>()
-                    items.forEachIndexed { index, item ->
-                        defaultAssignments[item.id] = index % count
+                if (booking.voucherId.isBlank()) {
+                    applyDiscount(0L)
+                } else {
+                    voucherRepository.get(booking.voucherId) { voucherResult ->
+                        val discount = voucherResult.getOrNull()?.let {
+                            voucherRepository.calculateDiscount(it, totalDishes)
+                        } ?: 0L
+                        applyDiscount(discount)
                     }
-                    _itemAssignments.postValue(defaultAssignments)
-
-                    buildPersonsList(count, finalTotal, MODE_EQUAL, existingGuests, items, defaultAssignments)
                 }
             }.onFailure { err ->
                 _isLoading.postValue(false)

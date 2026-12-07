@@ -120,12 +120,16 @@ class PaymentActivity : AppCompatActivity() {
 
     private fun observeViewModel() {
         viewModel.isLoading.observe(this) { loading ->
-            binding.btnPaid.isEnabled = !loading
+            binding.btnPaid.isEnabled = !loading && viewModel.isVoucherSaving.value != true
             if (loading) {
                 UiStateHelper.showLoading(binding.layoutStates.root)
             } else {
                 UiStateHelper.hideAll(binding.layoutStates.root)
             }
+        }
+
+        viewModel.isVoucherSaving.observe(this) { saving ->
+            binding.btnPaid.isEnabled = viewModel.isLoading.value != true && !saving
         }
 
         viewModel.booking.observe(this) { b ->
@@ -184,21 +188,19 @@ class PaymentActivity : AppCompatActivity() {
     }
 
     private fun updatePriceBreakdown() {
-        val subtotal = viewModel.getSubtotalAmount()
-        val totalBill = viewModel.calculateTotalBill()
-        val deposit = viewModel.getDepositAmount()
-        val remaining = viewModel.calculateRemainingAmount()
-        val discount = viewModel.voucherDiscount.value ?: 0L
+        val breakdown = viewModel.calculateBreakdown()
+        val itemCount = viewModel.orderItems.value.orEmpty().sumOf { it.qty }
 
-        binding.tvSubtotalAmount.text = formatMoney(if (subtotal > 0L) subtotal else deposit)
-        binding.tvDepositAmount.text = formatMoney(deposit)
-        binding.tvDepositAmountRow.text = formatMoney(deposit)
-        binding.tvTotalBillAmount.text = formatMoney(totalBill)
-        binding.tvRemainingAmount.text = formatMoney(remaining)
+        binding.tvSubtotalLabel.text = getString(R.string.cart_subtotal_format, itemCount)
+        binding.tvSubtotalAmount.text = formatMoney(breakdown.subtotal)
+        binding.tvDepositAmount.text = formatMoney(breakdown.deposit)
+        binding.tvDepositAmountRow.text = formatMoney(breakdown.deposit)
+        binding.tvTotalBillAmount.text = formatMoney(breakdown.totalBill)
+        binding.tvRemainingAmount.text = formatMoney(breakdown.remaining)
 
-        if (discount > 0L) {
+        if (breakdown.voucherDiscount > 0L) {
             binding.llVoucherDiscountRow.visibility = View.VISIBLE
-            binding.tvVoucherDiscountAmount.text = "-${formatMoney(discount)}"
+            binding.tvVoucherDiscountAmount.text = "-${formatMoney(breakdown.voucherDiscount)}"
         } else {
             binding.llVoucherDiscountRow.visibility = View.GONE
         }

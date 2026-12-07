@@ -15,6 +15,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.databinding.FragmentProfileBinding
 import com.ute.quanlydatban.ui.auth.LoginActivity
+import com.ute.quanlydatban.ui.customer.invite.JoinedBookingsActivity
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.ProfileViewModel
@@ -111,7 +112,13 @@ class ProfileFragment : Fragment() {
         }
 
         binding.llMenuVouchers.setOnClickListener {
-            findNavController().navigate(R.id.voucherFragment)
+            findNavController().navigate(R.id.voucherFragment, Bundle().apply {
+                putBoolean(com.ute.quanlydatban.ui.customer.voucher.VoucherFragment.ARG_READ_ONLY, true)
+            })
+        }
+
+        binding.llMenuEnterInviteCode.setOnClickListener {
+            startActivity(Intent(requireContext(), JoinedBookingsActivity::class.java))
         }
 
         binding.llMenuLoyalty.setOnClickListener {

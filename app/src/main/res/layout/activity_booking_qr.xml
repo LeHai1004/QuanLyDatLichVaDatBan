@@ -620,6 +620,36 @@
             android:background="@color/booktable_border" />
 
         <LinearLayout
+            android:id="@+id/btnInviteFriends"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/confirm_btn_height"
+            android:layout_marginTop="@dimen/ticket_bottom_action_gap"
+            android:background="@drawable/bg_btn_outline_orange"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/ticket_action_padding_horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/confirm_btn_invite_friends"
+                android:textColor="@color/booktable_active"
+                android:textSize="@dimen/ticket_action_text_size"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:layout_width="@dimen/ticket_action_icon_size"
+                android:layout_height="@dimen/ticket_action_icon_size"
+                android:contentDescription="@string/confirm_btn_invite_friends"
+                android:src="@drawable/ic_chevron_right_orange" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/btnViewMap"
             android:layout_width="match_parent"
             android:layout_height="@dimen/confirm_btn_height"

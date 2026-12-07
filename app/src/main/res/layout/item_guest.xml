@@ -5,6 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
+    android:id="@+id/cardGuest"
     app:cardBackgroundColor="@color/white"
     app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
@@ -47,6 +48,21 @@
                     android:textSize="15sp"
                     android:textStyle="bold"
                     tools:text="Nguyễn Văn A" />
+
+                <TextView
+                    android:id="@+id/tvYouBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:background="@drawable/bg_invite_you_badge"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:text="@string/invite_you_label"
+                    android:textColor="@color/booktable_orange"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
                 <!-- Status Badge -->
                 <LinearLayout

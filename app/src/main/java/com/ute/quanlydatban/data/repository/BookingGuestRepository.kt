@@ -9,16 +9,17 @@ import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.data.model.MenuItem
 import com.ute.quanlydatban.data.model.OrderItem
 import com.ute.quanlydatban.data.model.OrderItemStatus
+import java.util.Locale
 
 object InviteFriendsValidator {
     val CLOSED_STATUSES = setOf(
+        BookingStatus.PENDING.name,
         BookingStatus.EXPIRED.name,
         BookingStatus.CANCELLED.name,
         BookingStatus.PAID.name,
-        BookingStatus.CHECKED_IN.name,
-        BookingStatus.SERVING.name,
         BookingStatus.REJECTED.name,
-        BookingStatus.NO_SHOW.name
+        BookingStatus.NO_SHOW.name,
+        BookingStatus.COMPLETED.name
     )
 
     fun validateJoinEligibility(
@@ -32,11 +33,17 @@ object InviteFriendsValidator {
         if (currentUserId.isBlank()) {
             return Result.failure(IllegalStateException("NOT_LOGGED_IN"))
         }
+        if (CLOSED_STATUSES.contains(booking.status)) {
+            val reason = when (booking.status) {
+                BookingStatus.CANCELLED.name -> "BOOKING_CANCELLED"
+                BookingStatus.EXPIRED.name -> "BOOKING_EXPIRED"
+                BookingStatus.PAID.name, BookingStatus.COMPLETED.name -> "BOOKING_PAID"
+                else -> "NOT_OPEN"
+            }
+            return Result.failure(IllegalStateException(reason))
+        }
         if (booking.userId.isNotBlank() && booking.userId == currentUserId) {
             return Result.failure(IllegalStateException("SELF_INVITE"))
-        }
-        if (CLOSED_STATUSES.contains(booking.status)) {
-            return Result.failure(IllegalStateException("NOT_OPEN"))
         }
 
         val alreadyAccepted = existingGuests.any { it.userId == currentUserId && it.status == "accepted" }
@@ -89,6 +96,48 @@ class BookingGuestRepository(
                     onResult(Result.success(emptyList()))
                 }
             }
+    }
+
+    fun listenAcceptedGuestsForUser(
+        userId: String,
+        onResult: (Result<List<BookingGuest>>) -> Unit
+    ): ListenerRegistration {
+        if (userId.isBlank()) {
+            onResult(Result.success(emptyList()))
+            return ListenerRegistration { }
+        }
+        return firestore.collection("bookingGuests")
+            .whereEqualTo("userId", userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onResult(Result.failure(error))
+                    return@addSnapshotListener
+                }
+                val guests = snapshot?.documents.orEmpty().mapNotNull { doc ->
+                    doc.toObject(BookingGuest::class.java)?.copy(id = doc.id)
+                }.filter { it.status == "accepted" }
+                onResult(Result.success(guests))
+            }
+    }
+
+    fun getGuestsForBooking(
+        bookingId: String,
+        onResult: (Result<List<BookingGuest>>) -> Unit
+    ) {
+        if (bookingId.isBlank()) {
+            onResult(Result.success(emptyList()))
+            return
+        }
+        firestore.collection("bookingGuests")
+            .whereEqualTo("bookingId", bookingId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val guests = snapshot.documents.mapNotNull { doc ->
+                    doc.toObject(BookingGuest::class.java)?.copy(id = doc.id)
+                }
+                onResult(Result.success(guests))
+            }
+            .addOnFailureListener { onResult(Result.failure(it)) }
     }
 
     fun listenOrderItemsForBooking(
@@ -148,46 +197,100 @@ class BookingGuestRepository(
         rawCode: String,
         onResult: (Result<Booking?>) -> Unit
     ) {
-        val clean = rawCode.trim()
-            .removePrefix("INVITE-")
-            .removePrefix("BT-")
-            .removePrefix("BT")
-            .removePrefix("#BT-")
-            .trim()
-
-        if (clean.isBlank()) {
+        val normalized = rawCode.trim().uppercase(Locale.ROOT)
+        val codeWithoutPrefix = normalized.removePrefix("INVITE-").trim()
+        if (codeWithoutPrefix.isBlank()) {
             onResult(Result.success(null))
             return
         }
 
-        // Tìm trực tiếp theo document ID
-        firestore.collection("bookings").document(clean).get()
-            .addOnSuccessListener { snap ->
-                if (snap.exists()) {
-                    onResult(Result.success(snap.toObject(Booking::class.java)?.copy(id = snap.id)))
-                    return@addOnSuccessListener
+        val canonicalCode = "INVITE-$codeWithoutPrefix"
+        firestore.collection("bookings")
+            .whereEqualTo("inviteCode", canonicalCode)
+            .limit(1)
+            .get()
+            .addOnSuccessListener { codeSnap ->
+                val codeDoc = codeSnap.documents.firstOrNull()
+                if (codeDoc != null) {
+                    onResult(Result.success(codeDoc.toObject(Booking::class.java)?.copy(id = codeDoc.id)))
+                } else {
+                    findLegacyBookingCode(codeWithoutPrefix, normalized, onResult)
                 }
+            }
+            .addOnFailureListener { onResult(Result.failure(it)) }
+    }
 
-                // Tìm theo trường qrCode
-                firestore.collection("bookings")
-                    .whereEqualTo("qrCode", rawCode.trim())
-                    .limit(1)
-                    .get()
-                    .addOnSuccessListener { qrSnap ->
-                        if (!qrSnap.isEmpty) {
-                            val doc = qrSnap.documents.first()
-                            onResult(Result.success(doc.toObject(Booking::class.java)?.copy(id = doc.id)))
-                        } else {
-                            onResult(Result.success(null))
+    private fun findLegacyBookingCode(
+        codeWithoutPrefix: String,
+        normalizedCode: String,
+        onResult: (Result<Booking?>) -> Unit
+    ) {
+        val possibleDocumentId = when {
+            codeWithoutPrefix.startsWith("BT-") -> codeWithoutPrefix.removePrefix("BT-")
+            codeWithoutPrefix.startsWith("BT") -> codeWithoutPrefix.removePrefix("BT")
+            else -> codeWithoutPrefix
+        }
+        firestore.collection("bookings").document(possibleDocumentId).get()
+            .addOnSuccessListener { bookingSnap ->
+                if (bookingSnap.exists()) {
+                    onResult(Result.success(bookingSnap.toObject(Booking::class.java)?.copy(id = bookingSnap.id)))
+                } else {
+                    firestore.collection("bookings")
+                        .whereEqualTo("qrCode", normalizedCode)
+                        .limit(1)
+                        .get()
+                        .addOnSuccessListener { qrSnap ->
+                            val doc = qrSnap.documents.firstOrNull()
+                            if (doc != null) {
+                                onResult(Result.success(doc.toObject(Booking::class.java)?.copy(id = doc.id)))
+                            } else {
+                                findUniqueLegacySuffix(codeWithoutPrefix, onResult)
+                            }
                         }
-                    }
-                    .addOnFailureListener { err ->
-                        onResult(Result.failure(err))
-                    }
+                        .addOnFailureListener { onResult(Result.failure(it)) }
+                }
             }
-            .addOnFailureListener { err ->
-                onResult(Result.failure(err))
+            .addOnFailureListener { onResult(Result.failure(it)) }
+    }
+
+    private fun findUniqueLegacySuffix(
+        codeWithoutPrefix: String,
+        onResult: (Result<Booking?>) -> Unit
+    ) {
+        val legacySuffix = codeWithoutPrefix.removePrefix("BT").takeIf { codeWithoutPrefix.startsWith("BT") }
+            ?: run {
+                onResult(Result.success(null))
+                return
             }
+        if (legacySuffix.length != 6 || legacySuffix.any { !it.isLetterOrDigit() }) {
+            onResult(Result.success(null))
+            return
+        }
+        firestore.collection("bookings").get()
+            .addOnSuccessListener { snapshot ->
+                val matches = snapshot.documents.filter { it.id.takeLast(6).equals(legacySuffix, ignoreCase = true) }
+                val match = matches.singleOrNull()
+                onResult(Result.success(match?.toObject(Booking::class.java)?.copy(id = match.id)))
+            }
+            .addOnFailureListener { onResult(Result.failure(it)) }
+    }
+
+    fun ensureInviteCode(booking: Booking, onResult: (Result<String>) -> Unit) {
+        if (booking.id.isBlank()) {
+            onResult(Result.failure(IllegalArgumentException("Thiếu mã đơn đặt bàn.")))
+            return
+        }
+        val code = booking.inviteCode.ifBlank {
+            "INVITE-${booking.id.uppercase(Locale.ROOT)}"
+        }.uppercase(Locale.ROOT)
+        if (booking.inviteCode == code) {
+            onResult(Result.success(code))
+            return
+        }
+        firestore.collection("bookings").document(booking.id)
+            .update("inviteCode", code)
+            .addOnSuccessListener { onResult(Result.success(code)) }
+            .addOnFailureListener { onResult(Result.failure(it)) }
     }
 
     fun acceptInvitation(

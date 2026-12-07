@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingStatus
+import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.data.model.Review
 import com.ute.quanlydatban.data.repository.BookingRepository
@@ -18,6 +19,9 @@ class ReviewViewModel(
 
     private val _booking = MutableLiveData<Booking?>()
     val booking: LiveData<Booking?> = _booking
+
+    private val _bookingTable = MutableLiveData<DiningTable?>()
+    val bookingTable: LiveData<DiningTable?> = _bookingTable
 
     private val _restaurant = MutableLiveData<Restaurant?>()
     val restaurant: LiveData<Restaurant?> = _restaurant
@@ -56,6 +60,9 @@ class ReviewViewModel(
             result.onSuccess { b ->
                 _booking.value = b
                 if (b != null) {
+                    bookingRepository.getTable(b.restaurantId, b.tableId) { tableResult ->
+                        _bookingTable.value = tableResult.getOrNull()
+                    }
                     val actualResId = if (restaurantId.isNotBlank()) restaurantId else b.restaurantId
                     if (actualResId.isNotBlank()) {
                         bookingRepository.getRestaurant(actualResId) { resResult ->

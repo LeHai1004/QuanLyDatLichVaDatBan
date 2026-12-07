@@ -20,6 +20,14 @@ import com.ute.quanlydatban.data.repository.PaymentRepository
 import com.ute.quanlydatban.data.repository.VoucherRepository
 import java.util.Locale
 
+data class PaymentBreakdown(
+    val subtotal: Long,
+    val voucherDiscount: Long,
+    val totalBill: Long,
+    val deposit: Long,
+    val remaining: Long
+)
+
 class PaymentViewModel(
     private val paymentRepository: PaymentRepository = PaymentRepository(),
     private val bookingRepository: BookingRepository = BookingRepository(),
@@ -62,6 +70,9 @@ class PaymentViewModel(
     private val _isLoading = MutableLiveData<Boolean>(false)
     val isLoading: LiveData<Boolean> = _isLoading
 
+    private val _isVoucherSaving = MutableLiveData<Boolean>(false)
+    val isVoucherSaving: LiveData<Boolean> = _isVoucherSaving
+
     private val _errorMessage = MutableLiveData<String?>()
     val errorMessage: LiveData<String?> = _errorMessage
 
@@ -71,6 +82,7 @@ class PaymentViewModel(
     private var countDownTimer: CountDownTimer? = null
     private var qrDetailsBookingId = ""
     private var qrTableLookupKey = ""
+    private var currentBookingId = ""
 
     fun loadBookingDetailExtras(booking: Booking) {
         if (booking.id != qrDetailsBookingId) {
@@ -86,6 +98,10 @@ class PaymentViewModel(
             }
         }
 
+        loadBookingTable(booking)
+    }
+
+    fun loadBookingTable(booking: Booking) {
         val tableKey = "${booking.restaurantId}_${booking.tableId}"
         if (tableKey == qrTableLookupKey) return
         qrTableLookupKey = tableKey
@@ -104,6 +120,7 @@ class PaymentViewModel(
     }
 
     fun loadData(bookingId: String, restaurantId: String) {
+        currentBookingId = bookingId
         if (bookingId.isBlank()) {
             _errorMessage.value = "Không tìm thấy mã đơn đặt bàn."
             return
@@ -122,8 +139,14 @@ class PaymentViewModel(
                         loadRestaurant(rId)
                     }
                     startCountdown(b.createdAt)
-                    if (b.voucherId.isNotBlank() && _selectedVoucher.value == null) {
-                        applyVoucherById(b.voucherId)
+                    val selectedVoucher = _selectedVoucher.value
+                    when {
+                        selectedVoucher != null && b.voucherId != selectedVoucher.id ->
+                            applyVoucher(selectedVoucher, persistToBooking = true)
+                        selectedVoucher != null ->
+                            applyVoucher(selectedVoucher, persistToBooking = false)
+                        b.voucherId.isNotBlank() ->
+                            applyVoucherById(b.voucherId, persistToBooking = false)
                     }
                 }
             }.onFailure { error ->
@@ -137,6 +160,10 @@ class PaymentViewModel(
             _isLoading.value = false
             orderResult.onSuccess { items ->
                 _orderItems.value = items
+                val voucherId = _selectedVoucher.value?.id ?: _booking.value?.voucherId.orEmpty()
+                if (voucherId.isNotBlank()) {
+                    applyVoucherById(voucherId, persistToBooking = false)
+                }
             }.onFailure { err ->
                 Log.e(TAG, "Lỗi tải orderItems: ${err.message}", err)
             }
@@ -205,6 +232,10 @@ class PaymentViewModel(
             _errorMessage.value = "Thời gian giữ bàn đã hết. Vui lòng đặt lại bàn mới."
             return
         }
+        if (_isVoucherSaving.value == true) {
+            _errorMessage.value = "Đang lưu voucher vào đơn. Vui lòng thử lại sau giây lát."
+            return
+        }
 
         val userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty().ifEmpty { "GUEST_USER" }
         val voucherId = _selectedVoucher.value?.id.orEmpty()
@@ -212,14 +243,24 @@ class PaymentViewModel(
         _errorMessage.value = null
 
         paymentRepository.confirmDepositPayment(bookingId, userId, amount) { result ->
-            _isLoading.value = false
             result.onSuccess {
-                if (voucherId.isNotBlank()) {
-                    VoucherRepository().useVoucherTransaction(userId, voucherId, bookingId) { _ -> }
+                val finishPayment = {
+                    _isLoading.value = false
+                    countDownTimer?.cancel()
+                    _isPaymentSuccess.value = true
                 }
-                countDownTimer?.cancel()
-                _isPaymentSuccess.value = true
+                if (voucherId.isNotBlank()) {
+                    voucherRepository.useVoucherTransaction(userId, voucherId, bookingId) { voucherResult ->
+                        voucherResult.onFailure { error ->
+                            Log.e(TAG, "Không thể đánh dấu voucher đã dùng: ${error.message}", error)
+                        }
+                        finishPayment()
+                    }
+                } else {
+                    finishPayment()
+                }
             }.onFailure { error ->
+                _isLoading.value = false
                 Log.e(TAG, "Lỗi confirmDeposit: ${error.message}", error)
                 if (error.message?.contains("BOOKING_EXPIRED") == true) {
                     _isExpired.value = true
@@ -231,19 +272,32 @@ class PaymentViewModel(
         }
     }
 
-    fun applyVoucher(voucher: Voucher) {
-        _selectedVoucher.value = voucher
-        val raw = calculateRawTotalBill()
-        val discount = voucherRepository.calculateDiscount(voucher, raw)
-        _voucherDiscount.value = discount
+    fun applyVoucher(voucher: Voucher, persistToBooking: Boolean = true) {
+        val apply = {
+            _selectedVoucher.value = voucher
+            val discount = voucherRepository.calculateDiscount(voucher, calculateRawTotalBill())
+            _voucherDiscount.value = discount
+        }
+        if (!persistToBooking || currentBookingId.isBlank()) {
+            apply()
+            return
+        }
+
+        _isVoucherSaving.value = true
+        bookingRepository.saveVoucherId(currentBookingId, voucher.id) { result ->
+            _isVoucherSaving.value = false
+            result.onSuccess { apply() }.onFailure { error ->
+                _errorMessage.value = error.message ?: "Không thể lưu voucher vào đơn đặt bàn."
+            }
+        }
     }
 
-    fun applyVoucherById(voucherId: String) {
+    fun applyVoucherById(voucherId: String, persistToBooking: Boolean = true) {
         if (voucherId.isBlank()) return
         voucherRepository.get(voucherId) { result ->
             result.onSuccess { voucher ->
                 if (voucher != null) {
-                    applyVoucher(voucher)
+                    applyVoucher(voucher, persistToBooking)
                 }
             }
         }
@@ -275,13 +329,7 @@ class PaymentViewModel(
      * Tính tổng hóa đơn (tiền món + cọc/phụ thu nếu có, đã trừ voucher)
      */
     fun calculateTotalBill(): Long {
-        val subtotal = getSubtotalAmount()
-        val discount = _voucherDiscount.value ?: 0L
-        return if (subtotal > 0L) {
-            maxOf(0L, subtotal - discount)
-        } else {
-            getDepositAmount()
-        }
+        return calculateBreakdown().totalBill
     }
 
     fun getDepositAmount(): Long {
@@ -293,14 +341,22 @@ class PaymentViewModel(
     }
 
     fun calculateRemainingAmount(): Long {
-        val subtotal = getSubtotalAmount()
-        val discount = _voucherDiscount.value ?: 0L
+        return calculateBreakdown().remaining
+    }
+
+    fun calculateBreakdown(): PaymentBreakdown {
+        val itemSubtotal = getSubtotalAmount()
         val deposit = getDepositAmount()
-        return if (subtotal > 0L) {
-            maxOf(0L, subtotal - discount - deposit)
-        } else {
-            0L
-        }
+        val subtotal = itemSubtotal.takeIf { it > 0L } ?: deposit
+        val discount = (_voucherDiscount.value ?: 0L).coerceIn(0L, subtotal)
+        val totalBill = maxOf(0L, subtotal - discount)
+        return PaymentBreakdown(
+            subtotal = subtotal,
+            voucherDiscount = discount,
+            totalBill = totalBill,
+            deposit = deposit,
+            remaining = maxOf(0L, totalBill - deposit)
+        )
     }
 
     fun clearMessages() {

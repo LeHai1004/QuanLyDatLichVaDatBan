@@ -8,12 +8,14 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingGuest
+import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.model.MenuItem
 import com.ute.quanlydatban.data.model.OrderItem
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.data.repository.BookingGuestRepository
 import com.ute.quanlydatban.data.repository.InviteFriendsValidator
 import com.ute.quanlydatban.data.repository.RestaurantRepository
+import com.ute.quanlydatban.data.repository.TableRepository
 import com.ute.quanlydatban.data.repository.UserRepository
 import com.ute.quanlydatban.ui.customer.invite.GuestUiModel
 
@@ -21,8 +23,23 @@ class InviteFriendsViewModel(
     private val guestRepository: BookingGuestRepository = BookingGuestRepository(),
     private val restaurantRepository: RestaurantRepository = RestaurantRepository(),
     private val userRepository: UserRepository = UserRepository(),
+    private val tableRepository: TableRepository = TableRepository(),
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
 ) : ViewModel() {
+
+    fun getInviteConfirmationDetails(booking: Booking, onResult: (String, Long) -> Unit) {
+        val maxGuests = (booking.guests.takeIf { it > 0L } ?: 2L)
+        val finish: (String, List<BookingGuest>) -> Unit = { hostName, guests ->
+            val joinedCount = guests.count { it.status == "accepted" } + 1L
+            onResult(hostName, (maxGuests - joinedCount).coerceAtLeast(0L))
+        }
+        userRepository.getUserProfile(booking.userId) { userResult ->
+            val hostName = userResult.getOrNull()?.name?.takeIf { it.isNotBlank() }.orEmpty()
+            guestRepository.getGuestsForBooking(booking.id) { guestResult ->
+                finish(hostName, guestResult.getOrDefault(emptyList()))
+            }
+        }
+    }
 
     companion object {
         val Factory: ViewModelProvider.Factory = object : ViewModelProvider.Factory {
@@ -37,6 +54,8 @@ class InviteFriendsViewModel(
     private var orderItemsListener: ListenerRegistration? = null
 
     private var currentBooking: Booking? = null
+    private var currentInviteCode: String = ""
+    private var currentHostName: String = ""
     private var currentGuestsList: List<BookingGuest> = emptyList()
     private var currentOrderItemsList: List<OrderItem> = emptyList()
 
@@ -45,6 +64,9 @@ class InviteFriendsViewModel(
 
     private val _restaurant = MutableLiveData<Restaurant?>()
     val restaurant: LiveData<Restaurant?> = _restaurant
+
+    private val _bookingTable = MutableLiveData<DiningTable?>()
+    val bookingTable: LiveData<DiningTable?> = _bookingTable
 
     private val _guests = MutableLiveData<List<GuestUiModel>>(emptyList())
     val guests: LiveData<List<GuestUiModel>> = _guests
@@ -82,17 +104,40 @@ class InviteFriendsViewModel(
                 }
 
                 currentBooking = b
+                currentHostName = ""
                 _booking.postValue(b)
+                userRepository.getUserProfile(b.userId) { userResult ->
+                    if (currentBooking?.id == b.id) {
+                        currentHostName = userResult.getOrNull()?.name.orEmpty()
+                        rebuildGuestsUi()
+                    }
+                }
+                _bookingTable.postValue(null)
+                tableRepository.getTable(b.restaurantId, b.tableId) { tableResult ->
+                    _bookingTable.postValue(tableResult.getOrNull())
+                }
 
-                val displayCode = "INVITE-BT${b.id.takeLast(6).uppercase()}"
-                _inviteCode.postValue(displayCode)
+                if (b.userId == currentUserId) {
+                    guestRepository.ensureInviteCode(b) { inviteResult ->
+                        inviteResult.onSuccess { code ->
+                            currentInviteCode = code
+                            _inviteCode.postValue(code)
+                            _restaurant.value?.let { updateShareContent(b, it, code) }
+                        }.onFailure { error ->
+                            _errorMessage.postValue(error.message ?: "Không thể tải mã mời của đơn.")
+                        }
+                    }
+                } else {
+                    currentInviteCode = b.inviteCode
+                    _inviteCode.postValue(b.inviteCode)
+                }
 
                 val resId = if (!passedRestaurantId.isNullOrBlank()) passedRestaurantId else b.restaurantId
                 if (resId.isNotBlank()) {
                     restaurantRepository.get(resId) { resResult ->
                         resResult.onSuccess { res ->
                             _restaurant.postValue(res)
-                            updateShareContent(b, res, displayCode)
+                            currentInviteCode.takeIf { it.isNotBlank() }?.let { updateShareContent(b, res, it) }
                         }
                     }
                 }
@@ -131,29 +176,26 @@ class InviteFriendsViewModel(
 
         // 1. Chủ đơn
         val hostItems = currentOrderItemsList.filter { it.userId == b.userId || it.userId.isBlank() }
-        val hostDishesText = hostItems.joinToString(", ") { "${it.qty}x ${it.name}" }
+        val isCurrentUserHost = b.userId == currentUserId
 
         uiList.add(
             GuestUiModel(
                 id = "HOST_${b.id}",
                 userId = b.userId,
-                name = "Chủ đơn (Bạn)",
+                name = currentHostName,
                 status = "accepted",
                 isHost = true,
-                orderedDishesText = hostDishesText
+                isCurrentUserHost = isCurrentUserHost,
+                isCurrentUser = isCurrentUserHost,
+                orderedDishes = formatDishList(hostItems)
             )
         )
 
         // 2. Những người được mời
         for (guest in currentGuestsList) {
             val guestItems = currentOrderItemsList.filter { it.userId == guest.userId && guest.userId.isNotBlank() }
-            val guestDishesText = guestItems.joinToString(", ") { "${it.qty}x ${it.name}" }
 
-            val displayName = if (guest.userId == currentUserId) {
-                "${guest.userName} (Bạn)"
-            } else {
-                guest.userName.ifBlank { "Khách mời" }
-            }
+            val displayName = guest.userName.ifBlank { "Khách mời" }
 
             uiList.add(
                 GuestUiModel(
@@ -163,7 +205,8 @@ class InviteFriendsViewModel(
                     avatarUrl = guest.avatarUrl,
                     status = guest.status,
                     isHost = false,
-                    orderedDishesText = guestDishesText
+                    isCurrentUser = guest.userId == currentUserId,
+                    orderedDishes = formatDishList(guestItems)
                 )
             )
         }
@@ -174,6 +217,10 @@ class InviteFriendsViewModel(
         val maxGuests = if (b.guests > 0) b.guests else 2L
         _participantsCountText.postValue("$acceptedCount/$maxGuests")
     }
+
+    private fun formatDishList(items: List<OrderItem>): List<Pair<Long, String>> = items
+        .groupBy { it.name }
+        .map { (name, sameDish) -> sameDish.sumOf { it.qty } to name }
 
     private fun updateShareContent(b: Booking, res: Restaurant?, code: String) {
         val resName = res?.name ?: "nhà hàng"
@@ -200,8 +247,11 @@ class InviteFriendsViewModel(
                     return@onSuccess
                 }
 
-                // Check 7 validation rules
-                guestRepository.listenGuestsForBooking(foundBooking.id) { guestSnapResult ->
+                guestRepository.getGuestsForBooking(foundBooking.id) { guestSnapResult ->
+                    if (guestSnapResult.isFailure) {
+                        onResult(foundBooking, null, "Không thể kiểm tra người tham gia đơn. Vui lòng thử lại.")
+                        return@getGuestsForBooking
+                    }
                     val guests = guestSnapResult.getOrDefault(emptyList())
                     val validation = InviteFriendsValidator.validateJoinEligibility(
                         foundBooking,
@@ -211,16 +261,27 @@ class InviteFriendsViewModel(
 
                     if (validation.isFailure) {
                         val errorType = validation.exceptionOrNull()?.message.orEmpty()
+                        if (errorType == "SELF_INVITE") {
+                            onResult(foundBooking, null, "SELF_INVITE")
+                            return@getGuestsForBooking
+                        }
+                        if (errorType == "ALREADY_JOINED") {
+                            onResult(foundBooking, null, "ALREADY_ACCEPTED")
+                            return@getGuestsForBooking
+                        }
                         val msg = when (errorType) {
                             "NOT_LOGGED_IN" -> "Vui lòng đăng nhập để tham gia đơn đặt bàn."
                             "SELF_INVITE" -> "Bạn là chủ của đơn đặt bàn này."
-                            "NOT_OPEN" -> "Đơn đặt bàn này hiện không còn nhận khách mời."
+                            "BOOKING_CANCELLED" -> "Đơn đặt bàn này đã bị hủy."
+                            "BOOKING_EXPIRED" -> "Đơn đặt bàn này đã hết hạn."
+                            "BOOKING_PAID" -> "Đơn đặt bàn này đã thanh toán."
+                            "NOT_OPEN" -> "Đơn đặt bàn này chưa hoàn tất hoặc không còn nhận khách mời."
                             "ALREADY_JOINED" -> "Bạn đã tham gia đơn đặt bàn này rồi."
                             "FULL" -> "Đơn đặt bàn đã đủ số lượng khách."
                             else -> "Mã mời không tồn tại hoặc không hợp lệ."
                         }
                         onResult(foundBooking, null, msg)
-                        return@listenGuestsForBooking
+                        return@getGuestsForBooking
                     }
 
                     // Tải thông tin quán
@@ -229,8 +290,8 @@ class InviteFriendsViewModel(
                         onResult(foundBooking, res, null)
                     }
                 }
-            }.onFailure { err ->
-                onResult(null, null, err.message ?: "Lỗi tìm kiếm đơn đặt bàn")
+            }.onFailure {
+                onResult(null, null, "Không thể tìm mã mời. Vui lòng thử lại.")
             }
         }
     }
@@ -257,6 +318,9 @@ class InviteFriendsViewModel(
                         "ALREADY_JOINED" -> "Bạn đã tham gia đơn đặt bàn này rồi."
                         "FULL" -> "Đơn đặt bàn đã đủ số lượng khách."
                         "NOT_OPEN" -> "Đơn đặt bàn này hiện không còn nhận khách mời."
+                        "BOOKING_CANCELLED" -> "Đơn đặt bàn này đã bị hủy."
+                        "BOOKING_EXPIRED" -> "Đơn đặt bàn này đã hết hạn."
+                        "BOOKING_PAID" -> "Đơn đặt bàn này đã thanh toán."
                         "SELF_INVITE" -> "Bạn là chủ của đơn đặt bàn này."
                         else -> err.message ?: "Lỗi tham gia đơn đặt bàn"
                     }
