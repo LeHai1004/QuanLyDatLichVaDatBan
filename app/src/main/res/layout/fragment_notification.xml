@@ -16,10 +16,22 @@
         android:paddingTop="@dimen/notification_header_margin_top"
         android:paddingBottom="@dimen/notification_header_gap">
 
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="@dimen/auth_toolbar_icon_size"
+            android:layout_height="@dimen/auth_toolbar_icon_size"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/customer_notification_back"
+            android:focusable="true"
+            android:src="@drawable/ic_auth_back"
+            app:tint="@color/booktable_dark" />
+
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/notification_header_gap"
             android:layout_weight="1"
             android:fontFamily="@font/be_vietnam_pro"
             android:text="@string/customer_notification_title"

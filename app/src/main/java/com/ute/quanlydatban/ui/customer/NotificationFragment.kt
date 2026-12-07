@@ -42,6 +42,12 @@ class NotificationFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupRecyclerView()
+        binding.btnBack.setOnClickListener {
+            val navController = findNavController()
+            if (!navController.popBackStack(R.id.customerHomeFragment, false)) {
+                navController.navigate(R.id.customerHomeFragment)
+            }
+        }
         binding.tvMarkAllRead.setOnClickListener { viewModel.markAllAsRead() }
         binding.layoutStates.btnRetry.setOnClickListener { viewModel.loadNotifications() }
         observeViewModel()

@@ -1251,4 +1251,5 @@
     <string name="voucher_expiry_remaining_format">%1$s · Còn %2$d ngày</string>
     <string name="voucher_need_order_format">Cần đơn từ %1$s</string>
     <string name="notification_permission_denied">Bạn chưa cấp quyền thông báo nên nhắc lịch không thể hiện trên thanh trạng thái.</string>
+    <string name="customer_notification_back">Quay lại</string>
 </resources>
