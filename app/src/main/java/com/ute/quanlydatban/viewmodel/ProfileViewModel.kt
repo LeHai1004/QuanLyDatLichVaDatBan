@@ -7,10 +7,14 @@ import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.ute.quanlydatban.data.model.User
 import com.ute.quanlydatban.data.repository.UserRepository
+import com.ute.quanlydatban.data.repository.BookingRepository
+import com.ute.quanlydatban.data.model.BookingStatus
+import com.ute.quanlydatban.work.ReminderScheduler
 import com.ute.quanlydatban.data.repository.UserStats
 
 class ProfileViewModel(
-    private val userRepository: UserRepository = UserRepository()
+    private val userRepository: UserRepository = UserRepository(),
+    private val bookingRepository: BookingRepository = BookingRepository()
 ) : ViewModel() {
 
     private val _user = MutableLiveData<User?>()
@@ -94,12 +98,25 @@ class ProfileViewModel(
         _saveSuccess.value = false
     }
 
+    fun scheduleConfirmedBookingReminders() {
+        val userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        bookingRepository.getActiveBookingsForCustomer(userId) { result ->
+            result.onSuccess { bookings ->
+                bookings.filter { it.status == BookingStatus.CONFIRMED.name }
+                    .forEach { booking -> ReminderScheduler.scheduleReminder(booking) }
+            }.onFailure {
+                _errorMessage.postValue("Không thể lên lịch nhắc bàn. Vui lòng thử lại.")
+            }
+        }
+    }
+
     class Factory(
-        private val repo: UserRepository = UserRepository()
+        private val repo: UserRepository = UserRepository(),
+        private val bookingRepository: BookingRepository = BookingRepository()
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return ProfileViewModel(repo) as T
+            return ProfileViewModel(repo, bookingRepository) as T
         }
     }
 }

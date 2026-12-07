@@ -77,7 +77,20 @@ class MainActivity : AppCompatActivity() {
         navController.graph = graph
 
         setupNavigation(isOwner)
+        navigateFromNotificationIntent(isOwner)
         checkNotificationPermission()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        navigateFromNotificationIntent(intent.getStringExtra(EXTRA_ROLE)?.lowercase() == ROLE_OWNER)
+    }
+
+    private fun navigateFromNotificationIntent(isOwner: Boolean) {
+        if (isOwner || intent.getStringExtra(EXTRA_NAVIGATE_TO) != DESTINATION_CUSTOMER_NOTIFICATION) return
+        intent.removeExtra(EXTRA_NAVIGATE_TO)
+        navController.navigate(com.ute.quanlydatban.R.id.customerNotificationFragment)
     }
 
     private fun checkNotificationPermission() {
@@ -385,6 +398,8 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_ROLE = "role"
         const val ROLE_CUSTOMER = "customer"
         const val ROLE_OWNER = "owner"
+        const val EXTRA_NAVIGATE_TO = "EXTRA_NAVIGATE_TO"
+        const val DESTINATION_CUSTOMER_NOTIFICATION = "customerNotificationFragment"
         const val DELAY_REJECT_MS = 1800L
     }
 }

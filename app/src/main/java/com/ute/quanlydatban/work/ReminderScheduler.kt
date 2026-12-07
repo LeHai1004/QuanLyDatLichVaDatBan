@@ -70,6 +70,7 @@ object ReminderScheduler {
         }
 
         val leadTime = getReminderLeadTimeMs(context)
+        if (leadTime == REMINDER_LEAD_TIME_DEBUG_MS) return REMINDER_LEAD_TIME_DEBUG_MS
         val reminderTargetMillis = targetTimeMillis - leadTime
         return if (nowMillis >= reminderTargetMillis) {
             // Đặt gấp trong vòng chưa tới thời gian nhắc -> nhắc ngay
