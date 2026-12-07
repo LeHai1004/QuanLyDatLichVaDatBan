@@ -259,8 +259,14 @@ class MainActivity : AppCompatActivity() {
                 isCheckingCheckInEligibility = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 when {
-                    result.isFailure -> SnackbarHelper.show(binding.root, getString(R.string.qr_scan_error_generic))
-                    result.getOrNull() == null -> SnackbarHelper.show(binding.root, getString(R.string.checkin_no_booking_today))
+                    result.isFailure -> {
+                        SnackbarHelper.show(binding.root, getString(R.string.qr_scan_error_generic))
+                        restoreCustomerTabForCurrentDestination()
+                    }
+                    result.getOrNull() == null -> {
+                        SnackbarHelper.show(binding.root, getString(R.string.checkin_no_booking_today))
+                        restoreCustomerTabForCurrentDestination()
+                    }
                     result.getOrNull()?.status == BookingStatus.CONFIRMED.name -> {
                         val booking = result.getOrNull() ?: return@runOnUiThread
                         startActivity(Intent(this, QRScanActivity::class.java).apply {
@@ -271,11 +277,23 @@ class MainActivity : AppCompatActivity() {
                     }
                     result.getOrNull()?.status == BookingStatus.CHECKED_IN.name -> {
                         SnackbarHelper.show(binding.root, getString(R.string.checkin_success_order_wait_staff))
-                        selectCustomerTab(index)
+                        restoreCustomerTabForCurrentDestination()
                     }
-                    else -> SnackbarHelper.show(binding.root, getString(R.string.checkin_no_booking_today))
+                    else -> {
+                        SnackbarHelper.show(binding.root, getString(R.string.checkin_no_booking_today))
+                        restoreCustomerTabForCurrentDestination()
+                    }
                 }
             }
+        }
+    }
+
+    private fun restoreCustomerTabForCurrentDestination() {
+        when (navController.currentDestination?.id) {
+            R.id.customerHomeFragment -> selectCustomerTab(0)
+            R.id.customerBookingFragment -> selectCustomerTab(1)
+            R.id.customerHistoryFragment -> selectCustomerTab(2)
+            R.id.customerProfileFragment -> selectCustomerTab(3)
         }
     }
 
