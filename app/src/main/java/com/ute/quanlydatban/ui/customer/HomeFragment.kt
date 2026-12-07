@@ -96,6 +96,16 @@ class HomeFragment : Fragment() {
         refreshActiveTableBooking()
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.startListeningUnreadNotifications()
+    }
+
+    override fun onStop() {
+        viewModel.stopListeningUnreadNotifications()
+        super.onStop()
+    }
+
     private fun refreshActiveTableBooking() {
         activeTableBooking = null
         binding.tvOrderActiveTable.visibility = View.GONE
@@ -296,6 +306,19 @@ class HomeFragment : Fragment() {
                 binding.tvSearchEmpty.visibility = View.GONE
             } else if (viewModel.errorMessage.value == null) {
                 applyHomeFilters()
+            }
+        }
+
+        viewModel.unreadNotificationCount.observe(viewLifecycleOwner) { count ->
+            if (_binding == null) return@observe
+            binding.tvUnreadNotificationBadge.text = if (count >= 100) "99+" else count.toString()
+            binding.tvUnreadNotificationBadge.visibility = if (count > 0) View.VISIBLE else View.GONE
+        }
+
+        viewModel.notificationBadgeError.observe(viewLifecycleOwner) { hasError ->
+            if (hasError == true && _binding != null) {
+                SnackbarHelper.show(binding.root, getString(R.string.customer_notification_badge_error))
+                viewModel.clearNotificationBadgeError()
             }
         }
 

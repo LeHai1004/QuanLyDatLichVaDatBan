@@ -33,16 +33,39 @@
                 android:textColor="@color/booktable_muted"
                 android:textSize="@dimen/home_greeting_size" />
 
-            <ImageView
-                android:id="@+id/ivNotifications"
-                android:layout_width="@dimen/auth_toolbar_icon_size"
-                android:layout_height="@dimen/auth_toolbar_icon_size"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:contentDescription="@string/customer_notification_open"
-                android:focusable="true"
-                android:src="@drawable/ic_auth_bell"
-                app:tint="@color/booktable_dark" />
+            <FrameLayout
+                android:layout_width="@dimen/home_notification_badge_container_size"
+                android:layout_height="@dimen/home_notification_badge_container_size">
+
+                <ImageView
+                    android:id="@+id/ivNotifications"
+                    android:layout_width="@dimen/auth_toolbar_icon_size"
+                    android:layout_height="@dimen/auth_toolbar_icon_size"
+                    android:layout_gravity="center"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@string/customer_notification_open"
+                    android:focusable="true"
+                    android:src="@drawable/ic_auth_bell"
+                    app:tint="@color/booktable_dark" />
+
+                <TextView
+                    android:id="@+id/tvUnreadNotificationBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/home_notification_badge_size"
+                    android:layout_gravity="top|end"
+                    android:background="@drawable/bg_notification_badge"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:gravity="center"
+                    android:minWidth="@dimen/home_notification_badge_size"
+                    android:paddingHorizontal="@dimen/home_notification_badge_padding"
+                    android:textColor="@color/white"
+                    android:textSize="@dimen/home_notification_badge_text_size"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:text="99+"
+                    tools:visibility="visible" />
+            </FrameLayout>
         </LinearLayout>
 
         <TextView

@@ -8,13 +8,45 @@ import androidx.lifecycle.ViewModelProvider
 import com.ute.quanlydatban.data.model.MenuItem
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.data.repository.RestaurantRepository
+import com.ute.quanlydatban.data.repository.NotificationRepository
+import com.google.firebase.firestore.ListenerRegistration
 import com.ute.quanlydatban.util.removeAccents
 import com.ute.quanlydatban.util.toViMessage
 import java.util.Calendar
 
 class HomeViewModel(
-    private val repository: RestaurantRepository
+    private val repository: RestaurantRepository,
+    private val notificationRepository: NotificationRepository = NotificationRepository()
 ) : ViewModel() {
+
+    private val _unreadNotificationCount = MutableLiveData(0)
+    val unreadNotificationCount: LiveData<Int> = _unreadNotificationCount
+    private val _notificationBadgeError = MutableLiveData(false)
+    val notificationBadgeError: LiveData<Boolean> = _notificationBadgeError
+    private var unreadCountListener: ListenerRegistration? = null
+
+    fun startListeningUnreadNotifications() {
+        val userId = notificationRepository.currentUserId.orEmpty()
+        unreadCountListener?.remove()
+        unreadCountListener = notificationRepository.observeUnreadCount(userId) { result ->
+            result.onSuccess { _unreadNotificationCount.postValue(it) }
+                .onFailure { _notificationBadgeError.postValue(true) }
+        }
+    }
+
+    fun stopListeningUnreadNotifications() {
+        unreadCountListener?.remove()
+        unreadCountListener = null
+    }
+
+    fun clearNotificationBadgeError() {
+        _notificationBadgeError.value = false
+    }
+
+    override fun onCleared() {
+        stopListeningUnreadNotifications()
+        super.onCleared()
+    }
 
     // Danh sách quán gốc từ Firestore
     private val _restaurants = MutableLiveData<List<Restaurant>>(emptyList())
