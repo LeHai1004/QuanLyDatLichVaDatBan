@@ -127,7 +127,12 @@ class ProfileFragment : Fragment() {
         }
 
         binding.llMenuHistory.setOnClickListener {
-            findNavController().navigate(R.id.customerHistoryFragment)
+            findNavController().navigate(
+                R.id.customerHistoryFragment,
+                Bundle().apply {
+                    putBoolean(com.ute.quanlydatban.ui.customer.history.HistoryFragment.ARG_FROM_PROFILE, true)
+                }
+            )
         }
 
         binding.llMenuVouchers.setOnClickListener {

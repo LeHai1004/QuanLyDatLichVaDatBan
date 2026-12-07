@@ -62,10 +62,12 @@ class HistoryFragment : Fragment() {
             insets
         }
 
+        val openedFromProfile = arguments?.getBoolean(ARG_FROM_PROFILE) == true
+        binding.ivBack.visibility = if (openedFromProfile) View.VISIBLE else View.GONE
         binding.ivBack.setOnClickListener {
             val navController = findNavController()
-            if (!navController.popBackStack()) {
-                navController.navigate(R.id.customerHomeFragment)
+            if (openedFromProfile && !navController.popBackStack()) {
+                navController.navigate(R.id.customerProfileFragment)
             }
         }
     }
@@ -304,6 +306,10 @@ class HistoryFragment : Fragment() {
                 SnackbarHelper.show(binding.root, err.message ?: getString(R.string.history_rebook_error))
             }
         }
+    }
+
+    companion object {
+        const val ARG_FROM_PROFILE = "history_from_profile"
     }
 
     private fun isPastTime(dateStr: String, timeStr: String): Boolean {

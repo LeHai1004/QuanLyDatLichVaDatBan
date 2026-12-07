@@ -66,14 +66,6 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <ImageButton
-                android:id="@+id/ivNotification"
-                android:layout_width="@dimen/history_header_action_size"
-                android:layout_height="@dimen/history_header_action_size"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/history_notification_cd"
-                android:src="@drawable/ic_auth_bell"
-                app:tint="@color/booktable_dark" />
         </LinearLayout>
 
         <TextView

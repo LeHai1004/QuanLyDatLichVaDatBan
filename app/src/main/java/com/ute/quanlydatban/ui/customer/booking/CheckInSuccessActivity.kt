@@ -7,6 +7,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import com.ute.quanlydatban.R
+import com.ute.quanlydatban.MainActivity
 import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.databinding.ActivityCheckInSuccessBinding
 import com.ute.quanlydatban.util.SnackbarHelper
@@ -58,11 +59,11 @@ class CheckInSuccessActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         binding.btnBack.setOnClickListener {
+            startActivity(android.content.Intent(this, MainActivity::class.java).apply {
+                flags = android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(MainActivity.EXTRA_NAVIGATE_TO, MainActivity.DESTINATION_CUSTOMER_HOME)
+            })
             finish()
-        }
-
-        binding.btnNotification.setOnClickListener {
-            SnackbarHelper.show(binding.root, getString(R.string.feature_coming_soon))
         }
 
         // Nút "Xem đường đến bàn" -> Mở IndoorMapActivity (T19)

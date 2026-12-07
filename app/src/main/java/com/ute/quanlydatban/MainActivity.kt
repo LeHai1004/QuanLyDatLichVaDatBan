@@ -88,9 +88,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun navigateFromNotificationIntent(isOwner: Boolean) {
-        if (isOwner || intent.getStringExtra(EXTRA_NAVIGATE_TO) != DESTINATION_CUSTOMER_NOTIFICATION) return
+        if (isOwner) return
+        val destination = intent.getStringExtra(EXTRA_NAVIGATE_TO) ?: return
         intent.removeExtra(EXTRA_NAVIGATE_TO)
-        navController.navigate(com.ute.quanlydatban.R.id.customerNotificationFragment)
+        when (destination) {
+            DESTINATION_CUSTOMER_NOTIFICATION ->
+                navController.navigate(com.ute.quanlydatban.R.id.customerNotificationFragment)
+            DESTINATION_CUSTOMER_HOME -> {
+                if (navController.currentDestination?.id != com.ute.quanlydatban.R.id.customerHomeFragment &&
+                    !navController.popBackStack(com.ute.quanlydatban.R.id.customerHomeFragment, false)
+                ) {
+                    navController.navigate(com.ute.quanlydatban.R.id.customerHomeFragment)
+                }
+                selectCustomerTab(0)
+            }
+        }
     }
 
     private fun checkNotificationPermission() {
@@ -247,8 +259,14 @@ class MainActivity : AppCompatActivity() {
                 isCheckingCheckInEligibility = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 when {
-                    result.isFailure -> SnackbarHelper.show(binding.root, getString(R.string.qr_scan_error_generic))
-                    result.getOrNull() == null -> SnackbarHelper.show(binding.root, getString(R.string.checkin_no_booking_today))
+                    result.isFailure -> {
+                        SnackbarHelper.show(binding.root, getString(R.string.qr_scan_error_generic))
+                        restoreCustomerTabForCurrentDestination()
+                    }
+                    result.getOrNull() == null -> {
+                        SnackbarHelper.show(binding.root, getString(R.string.checkin_no_booking_today))
+                        restoreCustomerTabForCurrentDestination()
+                    }
                     result.getOrNull()?.status == BookingStatus.CONFIRMED.name -> {
                         val booking = result.getOrNull() ?: return@runOnUiThread
                         startActivity(Intent(this, QRScanActivity::class.java).apply {
@@ -259,11 +277,23 @@ class MainActivity : AppCompatActivity() {
                     }
                     result.getOrNull()?.status == BookingStatus.CHECKED_IN.name -> {
                         SnackbarHelper.show(binding.root, getString(R.string.checkin_success_order_wait_staff))
-                        selectCustomerTab(index)
+                        restoreCustomerTabForCurrentDestination()
                     }
-                    else -> SnackbarHelper.show(binding.root, getString(R.string.checkin_no_booking_today))
+                    else -> {
+                        SnackbarHelper.show(binding.root, getString(R.string.checkin_no_booking_today))
+                        restoreCustomerTabForCurrentDestination()
+                    }
                 }
             }
+        }
+    }
+
+    private fun restoreCustomerTabForCurrentDestination() {
+        when (navController.currentDestination?.id) {
+            R.id.customerHomeFragment -> selectCustomerTab(0)
+            R.id.customerBookingFragment -> selectCustomerTab(1)
+            R.id.customerHistoryFragment -> selectCustomerTab(2)
+            R.id.customerProfileFragment -> selectCustomerTab(3)
         }
     }
 
@@ -400,6 +430,7 @@ class MainActivity : AppCompatActivity() {
         const val ROLE_OWNER = "owner"
         const val EXTRA_NAVIGATE_TO = "EXTRA_NAVIGATE_TO"
         const val DESTINATION_CUSTOMER_NOTIFICATION = "customerNotificationFragment"
+        const val DESTINATION_CUSTOMER_HOME = "customerHomeFragment"
         const val DELAY_REJECT_MS = 1800L
     }
 }

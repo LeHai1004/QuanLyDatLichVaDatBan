@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AppCompatActivity
@@ -29,6 +30,7 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.ute.quanlydatban.R
+import com.ute.quanlydatban.MainActivity
 import com.ute.quanlydatban.data.repository.CheckInException
 import com.ute.quanlydatban.databinding.ActivityQrScanBinding
 import com.ute.quanlydatban.util.SnackbarHelper
@@ -77,6 +79,11 @@ class QRScanActivity : AppCompatActivity() {
 
         initIntentData()
         setupListeners()
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                returnToHomeTab()
+            }
+        })
         observeViewModel()
         checkCameraPermissionAndStart()
     }
@@ -88,14 +95,18 @@ class QRScanActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        binding.btnNotification.setOnClickListener {
-            SnackbarHelper.show(binding.root, getString(R.string.feature_coming_soon))
-        }
-
         // Nút nhập mã vị trí thủ công khi không quét được hoặc camera không có
         binding.btnManualInput.setOnClickListener {
             showManualInputDialog()
         }
+    }
+
+    private fun returnToHomeTab() {
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(MainActivity.EXTRA_NAVIGATE_TO, MainActivity.DESTINATION_CUSTOMER_HOME)
+        })
+        finish()
     }
 
     private fun checkCameraPermissionAndStart() {
