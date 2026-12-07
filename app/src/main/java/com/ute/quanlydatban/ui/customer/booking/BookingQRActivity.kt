@@ -8,6 +8,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.firebase.auth.FirebaseAuth
+import com.ute.quanlydatban.ui.customer.invite.InviteFriendsActivity
 import androidx.lifecycle.ViewModelProvider
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -109,6 +111,10 @@ class BookingQRActivity : AppCompatActivity() {
         }
 
         binding.btnTicketBack.setOnClickListener { finish() }
+        binding.btnInviteFriends.setOnClickListener {
+            val booking = viewModel.booking.value ?: return@setOnClickListener
+            startActivity(InviteFriendsActivity.newIntent(this, booking.id, booking.restaurantId))
+        }
     }
 
     private fun observeViewModel() {
@@ -344,6 +350,13 @@ class BookingQRActivity : AppCompatActivity() {
             else -> binding.btnViewMap.visibility = View.GONE
         }
         binding.btnArrived.visibility = if (status == BookingStatus.CONFIRMED) View.VISIBLE else View.GONE
+        val isInviteEligible = status in setOf(
+            BookingStatus.WAITING,
+            BookingStatus.CONFIRMED,
+            BookingStatus.CHECKED_IN,
+            BookingStatus.SERVING
+        ) && b.userId == FirebaseAuth.getInstance().currentUser?.uid
+        binding.btnInviteFriends.visibility = if (isInviteEligible) View.VISIBLE else View.GONE
 
         val activeStatus = status == BookingStatus.WAITING || status == BookingStatus.CONFIRMED ||
             status == BookingStatus.CHECKED_IN || status == BookingStatus.SERVING

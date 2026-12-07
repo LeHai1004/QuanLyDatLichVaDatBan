@@ -118,6 +118,7 @@
                         android:textColor="@color/booktable_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
+
             </LinearLayout>
 
             <!-- Card 1: Restaurant Info -->
@@ -480,6 +481,15 @@
                         android:textStyle="bold"
                         tools:text="257.000đ" />
                 </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:text="@string/booking_friends_order_note"
+                    android:textColor="@color/booktable_muted"
+                    android:textSize="@dimen/auth_footer_text_size" />
             </LinearLayout>
 
             <!-- Card 4: Arrival Reminder -->

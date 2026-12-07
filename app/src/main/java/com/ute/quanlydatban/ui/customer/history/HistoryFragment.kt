@@ -123,6 +123,18 @@ class HistoryFragment : Fragment() {
             adapter.updateRestaurants(cache)
         }
 
+        viewModel.joinedBookingIds.observe(viewLifecycleOwner) { ids ->
+            adapter.updateJoinedBookings(ids, viewModel.joinedHostNames.value.orEmpty())
+        }
+
+        viewModel.joinedHostNames.observe(viewLifecycleOwner) { names ->
+            adapter.updateJoinedBookings(viewModel.joinedBookingIds.value.orEmpty(), names)
+        }
+
+        viewModel.tablesCache.observe(viewLifecycleOwner) { tables ->
+            adapter.updateTables(tables)
+        }
+
         viewModel.currentTab.observe(viewLifecycleOwner) { tab ->
             updateTabStyles(tab)
             displayCurrentTabList(tab)
@@ -211,6 +223,14 @@ class HistoryFragment : Fragment() {
     }
 
     private fun handleBookingClick(booking: Booking) {
+        if (booking.id in viewModel.joinedBookingIds.value.orEmpty()) {
+            startActivity(
+                com.ute.quanlydatban.ui.customer.invite.InviteFriendsActivity.newIntent(
+                    requireContext(), booking.id, booking.restaurantId
+                )
+            )
+            return
+        }
         val intent = Intent(requireContext(), BookingQRActivity::class.java).apply {
             putExtra(BookingQRActivity.EXTRA_BOOKING_ID, booking.id)
             putExtra(BookingQRActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)

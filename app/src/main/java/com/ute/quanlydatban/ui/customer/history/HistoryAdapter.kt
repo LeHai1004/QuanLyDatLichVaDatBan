@@ -10,22 +10,41 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingStatus
+import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.databinding.ItemHistoryBinding
 import com.ute.quanlydatban.util.formatMoney
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class HistoryAdapter(
     private val onChangeSchedule: (Booking) -> Unit,
     private val onCancelBooking: (Booking) -> Unit,
     private val onReview: (Booking) -> Unit,
     private val onReorder: (Booking) -> Unit,
-    private val onBookingClick: (Booking) -> Unit
+    private val onBookingClick: (Booking) -> Unit,
+    private val showActions: Boolean = true
 ) : ListAdapter<Booking, HistoryAdapter.HistoryViewHolder>(DiffCallback) {
 
     private var restaurantMap: Map<String, Restaurant> = emptyMap()
+    private var joinedBookingIds: Set<String> = emptySet()
+    private var joinedHostNames: Map<String, String> = emptyMap()
+    private var tablesByBookingId: Map<String, DiningTable> = emptyMap()
 
     fun updateRestaurants(restaurants: Map<String, Restaurant>) {
         this.restaurantMap = restaurants
+        notifyDataSetChanged()
+    }
+
+    fun updateJoinedBookings(ids: Set<String>, hostNames: Map<String, String>) {
+        joinedBookingIds = ids
+        joinedHostNames = hostNames
+        notifyDataSetChanged()
+    }
+
+    fun updateTables(tables: Map<String, DiningTable>) {
+        tablesByBookingId = tables
         notifyDataSetChanged()
     }
 
@@ -48,6 +67,7 @@ class HistoryAdapter(
 
         fun bind(booking: Booking) {
             val context = binding.root.context
+            val isJoinedBooking = booking.id in joinedBookingIds
 
             // Tên nhà hàng
             val restaurant = restaurantMap[booking.restaurantId]
@@ -68,8 +88,46 @@ class HistoryAdapter(
             binding.tvBookingGuests.text = context.getString(R.string.history_guests_format, booking.guests)
 
             // Bàn
-            val tableText = if (booking.tableId.isNotBlank()) "Bàn ${booking.tableId}" else "Chưa chọn bàn"
-            binding.tvBookingTable.text = tableText
+            val table = tablesByBookingId[booking.id]
+            if (table == null || table.name.isBlank()) {
+                binding.tvBookingTable.visibility = View.GONE
+                binding.ivTableLocation.visibility = View.GONE
+                binding.tvTableSeparator.visibility = View.GONE
+            } else {
+                val location = when (table.type.lowercase()) {
+                    "room" -> context.getString(
+                        R.string.invite_room_name_format,
+                        table.name.removePrefix(context.getString(R.string.invite_room_prefix)).trimStart()
+                    )
+                    else -> context.getString(
+                        R.string.invite_table_name_format,
+                        table.name.removePrefix(context.getString(R.string.invite_table_prefix)).trimStart()
+                    )
+                }
+                binding.tvBookingTable.text = context.getString(
+                    R.string.invite_booking_location_format, location, table.floor
+                )
+                binding.tvBookingTable.visibility = View.VISIBLE
+                binding.ivTableLocation.visibility = View.VISIBLE
+                binding.tvTableSeparator.visibility = View.VISIBLE
+            }
+            binding.tvCreatedAt.text = context.getString(
+                R.string.history_created_at_format,
+                SimpleDateFormat(context.getString(R.string.history_timestamp_pattern), Locale.getDefault())
+                    .format(Date(booking.createdAt))
+            )
+            binding.tvCreatedAt.visibility = if (booking.createdAt > 0L) View.VISIBLE else View.GONE
+            if (isJoinedBooking) {
+                val hostName = joinedHostNames[booking.id].orEmpty()
+                binding.tvJoinedWith.text = if (hostName.isBlank()) {
+                    context.getString(R.string.history_joined_with)
+                } else {
+                    context.getString(R.string.history_joined_with_host_format, hostName)
+                }
+                binding.tvJoinedWith.visibility = View.VISIBLE
+            } else {
+                binding.tvJoinedWith.visibility = View.GONE
+            }
 
             // Tiền cọc
             val depositText = formatMoney(booking.depositAmount)
@@ -82,7 +140,7 @@ class HistoryAdapter(
                 BookingStatus.CONFIRMED,
                 BookingStatus.CHECKED_IN,
                 BookingStatus.SERVING -> {
-                    binding.llUpcomingActions.visibility = View.VISIBLE
+                    binding.llUpcomingActions.visibility = if (isJoinedBooking) View.GONE else View.VISIBLE
                     binding.btnReview.visibility = View.GONE
                     binding.btnReorder.visibility = View.GONE
                 }
@@ -100,6 +158,12 @@ class HistoryAdapter(
                     binding.btnReview.visibility = View.GONE
                     binding.btnReorder.visibility = View.VISIBLE
                 }
+            }
+
+            if (!showActions) {
+                binding.llUpcomingActions.visibility = View.GONE
+                binding.btnReview.visibility = View.GONE
+                binding.btnReorder.visibility = View.GONE
             }
 
             // Gán sự kiện click

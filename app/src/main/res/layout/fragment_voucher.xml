@@ -88,20 +88,39 @@
 
             <!-- Section Title -->
             <TextView
-                android:id="@+id/tvSectionTitle"
+                android:id="@+id/tvAvailableTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="12dp"
                 android:fontFamily="@font/be_vietnam_pro"
-                android:text="@string/voucher_section_exclusive"
+                android:text="@string/voucher_section_available"
                 android:textColor="@color/booktable_dark"
                 android:textSize="@dimen/detail_section_title_size"
                 android:textStyle="bold" />
 
             <!-- RecyclerView list -->
             <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvVouchers"
+                android:id="@+id/rvAvailableVouchers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                tools:listitem="@layout/item_voucher" />
+
+            <TextView
+                android:id="@+id/tvUnavailableTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="12dp"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/voucher_section_unavailable"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/detail_section_title_size"
+                android:textStyle="bold" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvUnavailableVouchers"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:nestedScrollingEnabled="false"

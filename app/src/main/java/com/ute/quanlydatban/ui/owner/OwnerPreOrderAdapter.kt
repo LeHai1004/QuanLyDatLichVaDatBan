@@ -55,6 +55,14 @@ class OwnerPreOrderAdapter(
                 )
                 dishBinding.tvDishQty.text = "${dish.qty}×"
                 dishBinding.tvDishName.text = dish.name
+                val orderer = dish.userName.ifBlank {
+                    if (dish.userId.isBlank() || dish.userId == booking.userId) {
+                        context.getString(R.string.invite_host_label)
+                    } else {
+                        context.getString(R.string.invite_guest_fallback)
+                    }
+                }
+                dishBinding.tvDishOrderedBy.text = context.getString(R.string.owner_preorder_ordered_by_format, orderer)
                 val price = dish.qty * dish.unitPrice
                 subtotal += price
                 dishBinding.tvDishPrice.text = formatMoney(price)

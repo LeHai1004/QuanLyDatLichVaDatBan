@@ -378,6 +378,44 @@
                     android:layout_height="1dp"
                     android:background="@color/booktable_border" />
 
+                <LinearLayout
+                    android:id="@+id/llMenuEnterInviteCode"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp">
+
+                    <ImageView
+                        android:layout_width="@dimen/profile_menu_icon_size"
+                        android:layout_height="@dimen/profile_menu_icon_size"
+                        android:contentDescription="@string/profile_menu_enter_invite_code"
+                        android:src="@drawable/ic_invite_add_dish"
+                        app:tint="@color/booktable_orange" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/profile_menu_enter_invite_code"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/auth_body_text_size" />
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:contentDescription="@string/profile_menu_enter_invite_code"
+                        android:src="@drawable/ic_chevron_right_orange" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/booktable_border" />
+
                 <!-- 4. Điểm thành viên -->
                 <LinearLayout
                     android:id="@+id/llMenuLoyalty"

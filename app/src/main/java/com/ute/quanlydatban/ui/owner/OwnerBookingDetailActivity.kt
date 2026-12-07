@@ -225,6 +225,15 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
             for (dish in dishes) {
                 val itemBinding = ItemConfirmDishBinding.inflate(LayoutInflater.from(this), container, false)
                 itemBinding.tvDishNameQty.text = "${dish.qty}×  ${dish.name}"
+                val orderer = dish.userName.ifBlank {
+                    if (dish.userId.isBlank() || dish.userId == booking.userId) {
+                        getString(R.string.invite_host_label)
+                    } else {
+                        getString(R.string.invite_guest_fallback)
+                    }
+                }
+                itemBinding.tvDishOrderedBy.text = getString(R.string.owner_preorder_ordered_by_format, orderer)
+                itemBinding.tvDishOrderedBy.visibility = View.VISIBLE
                 val price = dish.qty * dish.unitPrice
                 subtotal += price
                 itemBinding.tvDishTotalPrice.text = formatMoney(price)

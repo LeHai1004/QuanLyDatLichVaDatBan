@@ -13,6 +13,7 @@ import com.ute.quanlydatban.MainActivity
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.databinding.ActivityBookingConfirmBinding
 import com.ute.quanlydatban.databinding.ItemConfirmDishBinding
+import com.ute.quanlydatban.ui.customer.invite.InviteFriendsActivity
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.formatMoney
 import com.ute.quanlydatban.viewmodel.PaymentViewModel
@@ -79,7 +80,7 @@ class BookingConfirmActivity : AppCompatActivity() {
 
         // Nút "Mời bạn bè"
         binding.btnInviteFriends.setOnClickListener {
-            SnackbarHelper.show(binding.root, getString(R.string.feature_coming_soon))
+            startActivity(InviteFriendsActivity.newIntent(this, bookingId, restaurantId))
         }
     }
 
@@ -89,6 +90,8 @@ class BookingConfirmActivity : AppCompatActivity() {
                 binding.tvBookingDate.text = b.date
                 binding.tvBookingTime.text = b.time
                 binding.tvBookingGuests.text = getString(R.string.booking_guest_format, b.guests)
+                binding.tvBookingTable.visibility = View.GONE
+                viewModel.loadBookingTable(b)
 
                 val deposit = b.depositAmount.takeIf { it > 0 } ?: 100_000L
                 binding.tvDepositBadge.text = getString(R.string.confirm_deposit_badge_format, formatMoney(deposit))
@@ -96,6 +99,19 @@ class BookingConfirmActivity : AppCompatActivity() {
 
                 val bookingCode = "BT${b.id}".take(12)
                 binding.tvBookingCodeBottom.text = getString(R.string.confirm_booking_code_format, bookingCode)
+            }
+        }
+
+        viewModel.bookingTable.observe(this) { table ->
+            if (table != null && table.name.isNotBlank()) {
+                binding.tvBookingTable.text = getString(
+                    R.string.confirm_booking_table_format,
+                    table.name,
+                    table.floor
+                )
+                binding.tvBookingTable.visibility = View.VISIBLE
+            } else {
+                binding.tvBookingTable.visibility = View.GONE
             }
         }
 
@@ -113,7 +129,7 @@ class BookingConfirmActivity : AppCompatActivity() {
             } else {
                 binding.llVoucherDiscountRow.visibility = View.GONE
             }
-            binding.tvRemainingAmount.text = formatMoney(viewModel.calculateRemainingAmount())
+            renderPaymentBreakdown()
         }
 
         viewModel.orderItems.observe(this) { items ->
@@ -134,17 +150,19 @@ class BookingConfirmActivity : AppCompatActivity() {
                 }
             }
 
-            val discount = viewModel.voucherDiscount.value ?: 0L
-            if (discount > 0L) {
-                binding.llVoucherDiscountRow.visibility = View.VISIBLE
-                binding.tvVoucherDiscountAmount.text = "−${formatMoney(discount)}"
-            } else {
-                binding.llVoucherDiscountRow.visibility = View.GONE
-            }
-
-            val remaining = viewModel.calculateRemainingAmount()
-            binding.tvRemainingAmount.text = formatMoney(remaining)
+            renderPaymentBreakdown()
         }
+    }
+
+    private fun renderPaymentBreakdown() {
+        val breakdown = viewModel.calculateBreakdown()
+        if (breakdown.voucherDiscount > 0L) {
+            binding.llVoucherDiscountRow.visibility = View.VISIBLE
+            binding.tvVoucherDiscountAmount.text = "−${formatMoney(breakdown.voucherDiscount)}"
+        } else {
+            binding.llVoucherDiscountRow.visibility = View.GONE
+        }
+        binding.tvRemainingAmount.text = formatMoney(breakdown.remaining)
     }
 
     private fun goToHomeScreen() {

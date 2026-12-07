@@ -7,11 +7,16 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingStatus
+import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.data.repository.BookingRepository
+import com.ute.quanlydatban.data.repository.BookingGuestRepository
+import com.ute.quanlydatban.data.repository.UserRepository
 
 class HistoryViewModel(
-    private val bookingRepository: BookingRepository = BookingRepository()
+    private val bookingRepository: BookingRepository = BookingRepository(),
+    private val bookingGuestRepository: BookingGuestRepository = BookingGuestRepository(),
+    private val userRepository: UserRepository = UserRepository()
 ) : ViewModel() {
 
     companion object {
@@ -45,7 +50,25 @@ class HistoryViewModel(
     private val _restaurantsCache = MutableLiveData<Map<String, Restaurant>>(emptyMap())
     val restaurantsCache: LiveData<Map<String, Restaurant>> = _restaurantsCache
 
+    private val _joinedBookingIds = MutableLiveData<Set<String>>(emptySet())
+    val joinedBookingIds: LiveData<Set<String>> = _joinedBookingIds
+
+    private val _joinedHostNames = MutableLiveData<Map<String, String>>(emptyMap())
+    val joinedHostNames: LiveData<Map<String, String>> = _joinedHostNames
+
+    private val _joinedBookings = MutableLiveData<List<Booking>>(emptyList())
+    val joinedBookingsLiveData: LiveData<List<Booking>> = _joinedBookings
+
+    private val _tablesCache = MutableLiveData<Map<String, DiningTable>>(emptyMap())
+    val tablesCache: LiveData<Map<String, DiningTable>> = _tablesCache
+
     private var listenerRegistration: ListenerRegistration? = null
+    private var guestListenerRegistration: ListenerRegistration? = null
+    private var ownBookings: List<Booking> = emptyList()
+    private var joinedBookingsList: List<Booking> = emptyList()
+    private var guestFetchGeneration = 0
+    private var ownBookingsLoaded = false
+    private var guestBookingsLoaded = false
 
     fun selectTab(tabIndex: Int) {
         _currentTab.value = tabIndex
@@ -58,23 +81,107 @@ class HistoryViewModel(
             _upcomingBookings.value = emptyList()
             _completedBookings.value = emptyList()
             _cancelledBookings.value = emptyList()
+            _joinedBookingIds.value = emptySet()
+            _joinedHostNames.value = emptyMap()
             return
         }
 
         _isLoading.value = true
+        ownBookingsLoaded = false
+        guestBookingsLoaded = false
         _errorMessage.value = null
 
         listenerRegistration?.remove()
+        guestListenerRegistration?.remove()
         listenerRegistration = bookingRepository.listenWhere("userId", userId) { result ->
-            _isLoading.value = false
             result.onSuccess { list ->
-                // Sắp xếp đơn mới nhất lên đầu theo createdAt
-                val sorted = list.sortedByDescending { it.createdAt }
-                _allBookings.value = sorted
-                partitionBookings(sorted)
-                fetchRestaurantInfo(sorted)
+                ownBookings = list
+                ownBookingsLoaded = true
+                _isLoading.value = !guestBookingsLoaded
+                mergeAndDisplayBookings()
             }.onFailure { error ->
-                _errorMessage.value = error.message ?: "Không thể tải lịch sử đặt bàn"
+                _isLoading.value = false
+                _errorMessage.value = "Không thể tải lịch sử đặt bàn. Vui lòng thử lại."
+            }
+        }
+        guestListenerRegistration = bookingGuestRepository.listenAcceptedGuestsForUser(userId) { result ->
+            result.onSuccess { guests ->
+                val bookingIds = guests.map { it.bookingId }.filter { it.isNotBlank() }.distinct()
+                val generation = ++guestFetchGeneration
+                if (bookingIds.isEmpty()) {
+                    joinedBookingsList = emptyList()
+                    guestBookingsLoaded = true
+                    _joinedHostNames.value = emptyMap()
+                    _isLoading.value = !ownBookingsLoaded
+                    mergeAndDisplayBookings()
+                    return@onSuccess
+                }
+
+                val loaded = mutableListOf<Booking>()
+                var pending = bookingIds.size
+                bookingIds.forEach { bookingId ->
+                    bookingRepository.get(bookingId) { bookingResult ->
+                        if (generation != guestFetchGeneration) return@get
+                        bookingResult.getOrNull()?.let { booking ->
+                            if (booking.userId != userId) loaded.add(booking)
+                        }
+                        pending -= 1
+                        if (pending == 0) {
+                            joinedBookingsList = loaded
+                            guestBookingsLoaded = true
+                            loadJoinedHostNames(loaded, generation)
+                            _isLoading.value = !ownBookingsLoaded
+                            mergeAndDisplayBookings()
+                        }
+                    }
+                }
+            }.onFailure { error ->
+                _isLoading.value = false
+                _errorMessage.value = "Không thể tải các đơn đã tham gia. Vui lòng thử lại."
+            }
+        }
+    }
+
+    private fun mergeAndDisplayBookings() {
+        val ownIds = ownBookings.map { it.id }.toSet()
+        val guestOnly = joinedBookingsList.filterNot { it.id in ownIds }
+        _joinedBookings.value = guestOnly
+        _joinedBookingIds.value = guestOnly.map { it.id }.toSet()
+        val merged = (ownBookings + guestOnly).distinctBy { it.id }.sortedByDescending { it.createdAt }
+        _allBookings.value = merged
+        partitionBookings(merged)
+        fetchRestaurantInfo(merged)
+        fetchTableInfo(merged)
+    }
+
+    private fun fetchTableInfo(bookings: List<Booking>) {
+        val cache = _tablesCache.value.orEmpty().toMutableMap()
+        bookings.filter {
+            it.restaurantId.isNotBlank() && it.tableId.isNotBlank() && cache[it.id]?.id != it.tableId
+        }
+            .forEach { booking ->
+                bookingRepository.getTable(booking.restaurantId, booking.tableId) { result ->
+                    result.getOrNull()?.let { table ->
+                        cache[booking.id] = table
+                        _tablesCache.value = cache.toMap()
+                    }
+                }
+            }
+    }
+
+    private fun loadJoinedHostNames(bookings: List<Booking>, generation: Int) {
+        val names = mutableMapOf<String, String>()
+        var pending = bookings.size
+        if (pending == 0) {
+            _joinedHostNames.value = emptyMap()
+            return
+        }
+        bookings.forEach { booking ->
+            userRepository.getUserProfile(booking.userId) { result ->
+                if (generation != guestFetchGeneration) return@getUserProfile
+                result.getOrNull()?.name?.takeIf { it.isNotBlank() }?.let { names[booking.id] = it }
+                pending -= 1
+                if (pending == 0) _joinedHostNames.value = names.toMap()
             }
         }
     }
@@ -131,5 +238,6 @@ class HistoryViewModel(
     override fun onCleared() {
         super.onCleared()
         listenerRegistration?.remove()
+        guestListenerRegistration?.remove()
     }
 }

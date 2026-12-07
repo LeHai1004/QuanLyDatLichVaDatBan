@@ -7,5 +7,7 @@ data class GuestUiModel(
     val avatarUrl: String = "",
     val status: String,
     val isHost: Boolean = false,
-    val orderedDishesText: String = ""
+    val isCurrentUserHost: Boolean = false,
+    val isCurrentUser: Boolean = false,
+    val orderedDishes: List<Pair<Long, String>> = emptyList()
 )

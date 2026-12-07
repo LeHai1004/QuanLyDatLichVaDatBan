@@ -2,6 +2,7 @@ package com.ute.quanlydatban.ui.customer.invite
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.graphics.Typeface
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -30,7 +31,27 @@ class InviteGuestAdapter : ListAdapter<GuestUiModel, InviteGuestAdapter.GuestVie
 
         fun bind(item: GuestUiModel) {
             val context = binding.root.context
-            binding.tvGuestName.text = item.name
+            val isCurrentUser = item.isCurrentUser || item.isCurrentUserHost
+            binding.tvGuestName.text = when {
+                item.isHost -> item.name.ifBlank { context.getString(R.string.invite_host_label) }
+                else -> item.name
+            }
+            binding.tvGuestName.setTypeface(null, if (isCurrentUser) Typeface.BOLD else Typeface.NORMAL)
+            binding.tvYouBadge.visibility = if (isCurrentUser) android.view.View.VISIBLE else android.view.View.GONE
+            binding.cardGuest.setCardBackgroundColor(
+                ContextCompat.getColor(
+                    context,
+                    if (isCurrentUser) R.color.invite_guest_highlight_bg else R.color.white
+                )
+            )
+            binding.cardGuest.strokeColor = ContextCompat.getColor(
+                context,
+                if (isCurrentUser) R.color.booktable_orange else R.color.booktable_border
+            )
+            binding.cardGuest.strokeWidth = context.resources.getDimensionPixelSize(
+                if (isCurrentUser) R.dimen.invite_guest_highlight_stroke_width
+                else R.dimen.invite_guest_default_stroke_width
+            )
 
             // Status visual
             if (item.isHost) {
@@ -66,8 +87,11 @@ class InviteGuestAdapter : ListAdapter<GuestUiModel, InviteGuestAdapter.GuestVie
             }
 
             // Dishes text
-            if (item.orderedDishesText.isNotBlank()) {
-                binding.tvGuestDishes.text = context.getString(R.string.invite_friends_dishes_ordered_format, item.orderedDishesText)
+            if (item.orderedDishes.isNotEmpty()) {
+                val dishesText = item.orderedDishes.joinToString(", ") { (quantity, name) ->
+                    context.getString(R.string.invite_dish_quantity_format, quantity, name)
+                }
+                binding.tvGuestDishes.text = context.getString(R.string.invite_friends_dishes_ordered_format, dishesText)
                 binding.tvGuestDishes.setTextColor(ContextCompat.getColor(context, R.color.booktable_dark))
             } else {
                 binding.tvGuestDishes.text = context.getString(R.string.invite_friends_no_dishes_yet)

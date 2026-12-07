@@ -97,14 +97,35 @@ class BookingChangeActivity : AppCompatActivity() {
                     booking.date,
                     booking.time
                 )
-                binding.tvCurrentTable.text = getString(
-                    R.string.booking_change_label_current_table,
-                    if (booking.tableId.isNotBlank()) "Bàn ${booking.tableId}" else "Chưa chọn bàn"
-                )
+                binding.tvCurrentTable.visibility = View.GONE
                 binding.tvCurrentGuests.text = getString(
                     R.string.booking_change_label_guests,
                     booking.guests
                 )
+            }
+        }
+
+        viewModel.currentTable.observe(this) { table ->
+            if (table == null || table.name.isBlank()) {
+                binding.tvCurrentTable.visibility = View.GONE
+            } else {
+                val prefix = if (table.type.equals("room", ignoreCase = true)) {
+                    R.string.invite_room_prefix
+                } else {
+                    R.string.invite_table_prefix
+                }
+                val format = if (table.type.equals("room", ignoreCase = true)) {
+                    R.string.invite_room_name_format
+                } else {
+                    R.string.invite_table_name_format
+                }
+                val locationName = getString(
+                    format,
+                    table.name.removePrefix(getString(prefix)).trimStart()
+                )
+                val location = getString(R.string.invite_booking_location_format, locationName, table.floor)
+                binding.tvCurrentTable.text = getString(R.string.booking_change_label_current_table, location)
+                binding.tvCurrentTable.visibility = View.VISIBLE
             }
         }
 

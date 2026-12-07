@@ -57,6 +57,7 @@
 
             <!-- Card 1: Invite Code & Share Actions -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardInviteCode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -217,44 +218,28 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Action Buttons Row: Enter other code & Add my dishes -->
+            <!-- The profile is the only entry point for joining another booking. -->
             <LinearLayout
+                android:id="@+id/llInviteActions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnEnterInviteCode"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/be_vietnam_pro"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:text="@string/invite_friends_btn_enter_code"
-                    android:textAllCaps="false"
-                    android:textColor="@color/booktable_dark"
-                    android:textSize="12sp"
-                    app:backgroundTint="@color/booktable_surface"
-                    app:cornerRadius="8dp"
-                    app:strokeColor="@color/booktable_border"
-                    app:strokeWidth="1dp" />
+                android:orientation="vertical">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnAddMyDishes"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:fontFamily="@font/be_vietnam_pro"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="@string/invite_friends_btn_add_my_dishes"
+                    android:text="@string/invite_friends_btn_choose_dish"
                     android:textAllCaps="false"
                     android:textColor="@color/booktable_orange"
                     android:textSize="12sp"
+                    android:maxLines="2"
+                    android:ellipsize="none"
                     android:textStyle="bold"
                     app:backgroundTint="@color/booktable_surface"
                     app:cornerRadius="8dp"

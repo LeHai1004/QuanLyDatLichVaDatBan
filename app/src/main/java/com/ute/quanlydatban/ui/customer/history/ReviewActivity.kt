@@ -30,6 +30,7 @@ class ReviewActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityReviewBinding
     private val viewModel: ReviewViewModel by viewModels()
+    private var currentBookingSummary: String = ""
 
     private lateinit var starViews: List<ImageView>
 
@@ -49,7 +50,6 @@ class ReviewActivity : AppCompatActivity() {
         val restaurantId = intent.getStringExtra(EXTRA_RESTAURANT_ID).orEmpty()
         val date = intent.getStringExtra(EXTRA_BOOKING_DATE).orEmpty()
         val time = intent.getStringExtra(EXTRA_BOOKING_TIME).orEmpty()
-        val tableId = intent.getStringExtra(EXTRA_TABLE_ID).orEmpty()
 
         if (bookingId.isBlank()) {
             Toast.makeText(this, "Không tìm thấy mã đặt bàn để đánh giá", Toast.LENGTH_SHORT).show()
@@ -60,8 +60,8 @@ class ReviewActivity : AppCompatActivity() {
         // Điền tạm các thông tin từ Intent nếu có
         val dateText = if (date.isNotBlank()) date else ""
         val timeText = if (time.isNotBlank()) " · $time" else ""
-        val tableText = if (tableId.isNotBlank()) " · Bàn $tableId" else ""
-        binding.tvBookingSummary.text = "Bữa hẹn $dateText$timeText$tableText"
+        currentBookingSummary = getString(R.string.review_booking_summary_format, dateText, timeText.trimStart(' ', '·'))
+        binding.tvBookingSummary.text = currentBookingSummary
 
         starViews = listOf(
             binding.ivStar1,
@@ -126,8 +126,27 @@ class ReviewActivity : AppCompatActivity() {
                     SnackbarHelper.show(binding.root, getString(R.string.review_expired_error))
                     binding.btnSubmitReview.isEnabled = false
                 }
-                binding.tvBookingSummary.text = "Bữa ăn ngày ${b.date} · ${b.time} · Bàn ${b.tableId}"
+                currentBookingSummary = getString(R.string.review_booking_summary_format, b.date, b.time)
+                binding.tvBookingSummary.text = currentBookingSummary
             }
+        }
+
+        viewModel.bookingTable.observe(this) { table ->
+            val tableText = if (table == null || table.name.isBlank()) "" else {
+                val prefix = if (table.type.equals("room", ignoreCase = true)) {
+                    R.string.invite_room_prefix
+                } else {
+                    R.string.invite_table_prefix
+                }
+                val format = if (table.type.equals("room", ignoreCase = true)) {
+                    R.string.invite_room_name_format
+                } else {
+                    R.string.invite_table_name_format
+                }
+                val name = getString(format, table.name.removePrefix(getString(prefix)).trimStart())
+                " · ${getString(R.string.invite_booking_location_format, name, table.floor)}"
+            }
+            binding.tvBookingSummary.text = currentBookingSummary + tableText
         }
 
         viewModel.rating.observe(this) { rating ->
