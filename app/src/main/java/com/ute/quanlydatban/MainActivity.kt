@@ -88,9 +88,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun navigateFromNotificationIntent(isOwner: Boolean) {
-        if (isOwner || intent.getStringExtra(EXTRA_NAVIGATE_TO) != DESTINATION_CUSTOMER_NOTIFICATION) return
+        if (isOwner) return
+        val destination = intent.getStringExtra(EXTRA_NAVIGATE_TO) ?: return
         intent.removeExtra(EXTRA_NAVIGATE_TO)
-        navController.navigate(com.ute.quanlydatban.R.id.customerNotificationFragment)
+        when (destination) {
+            DESTINATION_CUSTOMER_NOTIFICATION ->
+                navController.navigate(com.ute.quanlydatban.R.id.customerNotificationFragment)
+            DESTINATION_CUSTOMER_HOME -> {
+                if (navController.currentDestination?.id != com.ute.quanlydatban.R.id.customerHomeFragment &&
+                    !navController.popBackStack(com.ute.quanlydatban.R.id.customerHomeFragment, false)
+                ) {
+                    navController.navigate(com.ute.quanlydatban.R.id.customerHomeFragment)
+                }
+                selectCustomerTab(0)
+            }
+        }
     }
 
     private fun checkNotificationPermission() {
@@ -400,6 +412,7 @@ class MainActivity : AppCompatActivity() {
         const val ROLE_OWNER = "owner"
         const val EXTRA_NAVIGATE_TO = "EXTRA_NAVIGATE_TO"
         const val DESTINATION_CUSTOMER_NOTIFICATION = "customerNotificationFragment"
+        const val DESTINATION_CUSTOMER_HOME = "customerHomeFragment"
         const val DELAY_REJECT_MS = 1800L
     }
 }
