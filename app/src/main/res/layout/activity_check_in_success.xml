@@ -72,13 +72,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <ImageButton
-            android:id="@+id/btnNotification"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_booking_back_btn"
-            android:contentDescription="@string/owner_action_notifications_title"
-            android:src="@drawable/ic_auth_bell" />
     </LinearLayout>
 
     <ScrollView

@@ -88,10 +88,6 @@ class QRScanActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        binding.btnNotification.setOnClickListener {
-            SnackbarHelper.show(binding.root, getString(R.string.feature_coming_soon))
-        }
-
         // Nút nhập mã vị trí thủ công khi không quét được hoặc camera không có
         binding.btnManualInput.setOnClickListener {
             showManualInputDialog()

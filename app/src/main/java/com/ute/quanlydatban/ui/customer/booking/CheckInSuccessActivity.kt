@@ -61,10 +61,6 @@ class CheckInSuccessActivity : AppCompatActivity() {
             finish()
         }
 
-        binding.btnNotification.setOnClickListener {
-            SnackbarHelper.show(binding.root, getString(R.string.feature_coming_soon))
-        }
-
         // Nút "Xem đường đến bàn" -> Mở IndoorMapActivity (T19)
         binding.btnViewMap.setOnClickListener {
             val intent = android.content.Intent(this, IndoorMapActivity::class.java).apply {
