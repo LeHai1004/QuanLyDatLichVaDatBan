@@ -1,6 +1,9 @@
 package com.ute.quanlydatban.ui.customer.profile
 
 import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -9,6 +12,8 @@ import android.view.ViewGroup
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import com.google.firebase.auth.FirebaseAuth
@@ -21,6 +26,14 @@ import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.ProfileViewModel
 
 class ProfileFragment : Fragment() {
+
+    private val notificationPermissionRequest = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (_binding != null && !granted) {
+            SnackbarHelper.show(binding.root, getString(R.string.notification_permission_denied))
+        }
+    }
 
     private var _binding: FragmentProfileBinding? = null
     private val binding get() = _binding!!
@@ -90,6 +103,12 @@ class ProfileFragment : Fragment() {
                     com.ute.quanlydatban.work.ReminderScheduler.KEY_REMINDER_DEMO_ENABLED,
                     isChecked
                 ).apply()
+                if (isChecked) {
+                    viewModel.scheduleConfirmedBookingReminders()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) notificationPermissionRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
         } else {
             binding.llReminderDemoRow.visibility = View.GONE

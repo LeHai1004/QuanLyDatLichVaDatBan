@@ -298,21 +298,10 @@ class OwnerBookingViewModel(
         }
 
         val filtered = all.filter { it.status.uppercase() in matchingStatus }
-            .sortedWith(compareBy<Booking>({ bookingSortDate(it.date) }, { bookingSortTime(it.time) }))
+            .sortedByDescending { it.createdAt }
 
         // Nạp thêm chi tiết user & bàn cho từng booking
         enrichBookings(filtered)
-    }
-
-    private fun bookingSortDate(value: String): Long {
-        return listOf("dd/MM/yyyy", "yyyy-MM-dd", "dd-MM-yyyy").firstNotNullOfOrNull { format ->
-            runCatching { SimpleDateFormat(format, Locale.getDefault()).parse(value)?.time }.getOrNull()
-        } ?: Long.MAX_VALUE
-    }
-
-    private fun bookingSortTime(value: String): Int {
-        val parts = value.split(":")
-        return if (parts.size >= 2) (parts[0].toIntOrNull() ?: 99) * 60 + (parts[1].take(2).toIntOrNull() ?: 99) else Int.MAX_VALUE
     }
 
     private fun enrichBookings(bookings: List<Booking>) {

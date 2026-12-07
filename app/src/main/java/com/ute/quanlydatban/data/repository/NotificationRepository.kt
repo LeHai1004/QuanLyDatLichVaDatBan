@@ -270,6 +270,31 @@ class NotificationRepository(
             }
     }
 
+    fun observeUnreadCount(
+        userId: String,
+        onResult: (Result<Int>) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration {
+        if (userId.isBlank()) {
+            onResult(Result.success(0))
+            return firestore.collection(NOTIFICATIONS_COLLECTION)
+                .whereEqualTo("userId", "__NONE__")
+                .addSnapshotListener { _, _ -> }
+        }
+
+        return firestore.collection(NOTIFICATIONS_COLLECTION)
+            .whereEqualTo("userId", userId)
+            .whereEqualTo("read", false)
+            .addSnapshotListener { snapshot, error ->
+                when {
+                    error != null -> {
+                        Log.e("NotiRepo", "observeUnreadCount error: ${error.message}", error)
+                        onResult(Result.failure(error))
+                    }
+                    snapshot != null -> onResult(Result.success(snapshot.size()))
+                }
+            }
+    }
+
     // Đánh dấu một thông báo là đã đọc
     fun markAsRead(
         notificationId: String,

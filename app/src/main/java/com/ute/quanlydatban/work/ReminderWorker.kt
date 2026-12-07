@@ -116,7 +116,7 @@ class ReminderWorker(
 
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("EXTRA_NAVIGATE_TO", "customerNotificationFragment")
+            putExtra(MainActivity.EXTRA_NAVIGATE_TO, MainActivity.DESTINATION_CUSTOMER_NOTIFICATION)
             putExtra("EXTRA_BOOKING_ID", bookingId)
         }
 

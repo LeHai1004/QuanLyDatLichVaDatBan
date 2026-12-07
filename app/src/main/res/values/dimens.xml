@@ -738,4 +738,8 @@
     <dimen name="invite_guest_default_stroke_width">1dp</dimen>
     <dimen name="history_created_at_margin_top">2dp</dimen>
     <dimen name="history_created_at_text_size">11sp</dimen>
+    <dimen name="home_notification_badge_container_size">30dp</dimen>
+    <dimen name="home_notification_badge_size">18dp</dimen>
+    <dimen name="home_notification_badge_padding">4dp</dimen>
+    <dimen name="home_notification_badge_text_size">10sp</dimen>
 </resources>
