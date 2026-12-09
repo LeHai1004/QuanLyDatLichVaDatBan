@@ -46,7 +46,7 @@ class BookingConfirmActivity : AppCompatActivity() {
         observeViewModel()
 
         if (bookingId.isNotBlank()) {
-            viewModel.loadData(bookingId, restaurantId)
+            viewModel.loadData(bookingId, restaurantId, recalculateVoucher = false)
         }
     }
 
@@ -95,7 +95,6 @@ class BookingConfirmActivity : AppCompatActivity() {
 
                 val deposit = b.depositAmount.takeIf { it > 0 } ?: 100_000L
                 binding.tvDepositBadge.text = getString(R.string.confirm_deposit_badge_format, formatMoney(deposit))
-                binding.tvDepositDeducted.text = "−${formatMoney(deposit)}"
 
                 val bookingCode = "BT${b.id}".take(12)
                 binding.tvBookingCodeBottom.text = getString(R.string.confirm_booking_code_format, bookingCode)
@@ -156,11 +155,21 @@ class BookingConfirmActivity : AppCompatActivity() {
 
     private fun renderPaymentBreakdown() {
         val breakdown = viewModel.calculateBreakdown()
+        val itemCount = viewModel.orderItems.value.orEmpty().sumOf { it.qty }
+        binding.tvConfirmSubtotalLabel.text = getString(R.string.cart_subtotal_format, itemCount)
+        binding.tvConfirmSubtotalAmount.text = formatMoney(breakdown.subtotal)
         if (breakdown.voucherDiscount > 0L) {
             binding.llVoucherDiscountRow.visibility = View.VISIBLE
             binding.tvVoucherDiscountAmount.text = "−${formatMoney(breakdown.voucherDiscount)}"
         } else {
             binding.llVoucherDiscountRow.visibility = View.GONE
+        }
+        binding.tvDepositDeducted.text = formatMoney(breakdown.depositApplied)
+        if (breakdown.depositExcess > 0L) {
+            binding.llDepositExcessRow.visibility = View.VISIBLE
+            binding.tvDepositExcessAmount.text = formatMoney(breakdown.depositExcess)
+        } else {
+            binding.llDepositExcessRow.visibility = View.GONE
         }
         binding.tvRemainingAmount.text = formatMoney(breakdown.remaining)
     }

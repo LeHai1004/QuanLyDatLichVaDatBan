@@ -14,6 +14,8 @@ import com.ute.quanlydatban.data.model.Voucher
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.data.repository.OrderRepository
 import com.ute.quanlydatban.data.repository.VoucherRepository
+import com.ute.quanlydatban.util.OrderPriceBreakdown
+import com.ute.quanlydatban.util.calculateOrderPriceBreakdown
 
 data class CartItemUiModel(
     val menuItem: MenuItem,
@@ -215,11 +217,15 @@ class CartViewModel(
     }
 
     fun getFinalTotal(): Long {
-        return maxOf(0L, getSubtotal() - getDiscount())
+        return getPriceBreakdown().total
     }
 
     fun getDeposit(): Long {
         return _restaurant.value?.depositAmount ?: 100_000L
+    }
+
+    fun getPriceBreakdown(): OrderPriceBreakdown {
+        return calculateOrderPriceBreakdown(getSubtotal(), getDiscount(), getDeposit())
     }
 
     fun submitPreOrder(onComplete: (Boolean) -> Unit) {

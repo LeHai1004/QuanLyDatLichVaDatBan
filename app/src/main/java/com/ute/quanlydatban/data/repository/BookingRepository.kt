@@ -587,6 +587,26 @@ class BookingRepository(
         update(bookingId, mapOf("voucherId" to voucherId), onResult)
     }
 
+    fun saveVoucherDetails(
+        bookingId: String,
+        voucherId: String,
+        discountAmount: Long,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        if (bookingId.isBlank() || voucherId.isBlank()) {
+            onResult(Result.failure(IllegalArgumentException(ERROR_BOOKING_ID_REQUIRED)))
+            return
+        }
+        update(
+            bookingId,
+            mapOf(
+                "voucherId" to voucherId,
+                "voucherDiscountAmount" to discountAmount.coerceAtLeast(0L)
+            ),
+            onResult
+        )
+    }
+
     fun checkInBooking(
         bookingId: String,
         userId: String,

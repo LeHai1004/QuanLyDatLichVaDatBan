@@ -581,6 +581,7 @@
                     android:orientation="horizontal">
 
                     <TextView
+                        android:id="@+id/tvPreOrderSubtotalLabel"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -595,6 +596,116 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/be_vietnam_pro"
                         android:textColor="@color/booktable_orange"
+                        android:textSize="@dimen/ticket_order_footer_total_size"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/llPreOrderVoucherDiscountRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/ticket_order_footer_margin_top"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/payment_voucher_discount_label"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/ticket_order_footer_text_size" />
+
+                    <TextView
+                        android:id="@+id/tvPreOrderVoucherDiscount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:textColor="@color/booktable_orange"
+                        android:textSize="@dimen/ticket_order_footer_text_size"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/llPreOrderDepositAppliedRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/ticket_order_footer_margin_top"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/order_price_deposit_applied"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/ticket_order_footer_text_size" />
+
+                    <TextView
+                        android:id="@+id/tvPreOrderDepositApplied"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/ticket_order_footer_text_size"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/llPreOrderDepositExcessRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/ticket_order_footer_margin_top"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/order_price_deposit_excess"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/ticket_order_footer_text_size" />
+
+                    <TextView
+                        android:id="@+id/tvPreOrderDepositExcess"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/ticket_order_footer_text_size"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/llPreOrderRemainingRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/ticket_order_footer_margin_top"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/payment_remaining"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/ticket_order_footer_text_size" />
+
+                    <TextView
+                        android:id="@+id/tvPreOrderRemaining"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:textColor="@color/booktable_active"
                         android:textSize="@dimen/ticket_order_footer_total_size"
                         android:textStyle="bold" />
                 </LinearLayout>

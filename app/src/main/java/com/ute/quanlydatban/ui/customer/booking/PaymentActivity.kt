@@ -194,9 +194,15 @@ class PaymentActivity : AppCompatActivity() {
         binding.tvSubtotalLabel.text = getString(R.string.cart_subtotal_format, itemCount)
         binding.tvSubtotalAmount.text = formatMoney(breakdown.subtotal)
         binding.tvDepositAmount.text = formatMoney(breakdown.deposit)
-        binding.tvDepositAmountRow.text = formatMoney(breakdown.deposit)
+        binding.tvDepositAmountRow.text = formatMoney(breakdown.depositApplied)
         binding.tvTotalBillAmount.text = formatMoney(breakdown.totalBill)
         binding.tvRemainingAmount.text = formatMoney(breakdown.remaining)
+        if (breakdown.depositExcess > 0L) {
+            binding.llDepositExcessRow.visibility = View.VISIBLE
+            binding.tvDepositExcessAmount.text = formatMoney(breakdown.depositExcess)
+        } else {
+            binding.llDepositExcessRow.visibility = View.GONE
+        }
 
         if (breakdown.voucherDiscount > 0L) {
             binding.llVoucherDiscountRow.visibility = View.VISIBLE

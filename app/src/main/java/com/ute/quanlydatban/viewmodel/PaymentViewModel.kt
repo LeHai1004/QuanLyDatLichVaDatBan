@@ -18,6 +18,7 @@ import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.data.repository.OrderRepository
 import com.ute.quanlydatban.data.repository.PaymentRepository
 import com.ute.quanlydatban.data.repository.VoucherRepository
+import com.ute.quanlydatban.util.calculateOrderPriceBreakdown
 import java.util.Locale
 
 data class PaymentBreakdown(
@@ -25,6 +26,8 @@ data class PaymentBreakdown(
     val voucherDiscount: Long,
     val totalBill: Long,
     val deposit: Long,
+    val depositApplied: Long,
+    val depositExcess: Long,
     val remaining: Long
 )
 
@@ -83,6 +86,7 @@ class PaymentViewModel(
     private var qrDetailsBookingId = ""
     private var qrTableLookupKey = ""
     private var currentBookingId = ""
+    private var hasLoadedOrderItems = false
 
     fun loadBookingDetailExtras(booking: Booking) {
         if (booking.id != qrDetailsBookingId) {
@@ -119,8 +123,13 @@ class PaymentViewModel(
         }
     }
 
-    fun loadData(bookingId: String, restaurantId: String) {
+    fun loadData(
+        bookingId: String,
+        restaurantId: String,
+        recalculateVoucher: Boolean = true
+    ) {
         currentBookingId = bookingId
+        hasLoadedOrderItems = false
         if (bookingId.isBlank()) {
             _errorMessage.value = "Không tìm thấy mã đơn đặt bàn."
             return
@@ -134,6 +143,7 @@ class PaymentViewModel(
             result.onSuccess { b ->
                 _booking.value = b
                 if (b != null) {
+                    _voucherDiscount.value = b.voucherDiscountAmount.coerceAtLeast(0L)
                     val rId = if (restaurantId.isNotBlank()) restaurantId else b.restaurantId
                     if (rId.isNotBlank()) {
                         loadRestaurant(rId)
@@ -142,11 +152,9 @@ class PaymentViewModel(
                     val selectedVoucher = _selectedVoucher.value
                     when {
                         selectedVoucher != null && b.voucherId != selectedVoucher.id ->
-                            applyVoucher(selectedVoucher, persistToBooking = true)
-                        selectedVoucher != null ->
-                            applyVoucher(selectedVoucher, persistToBooking = false)
-                        b.voucherId.isNotBlank() ->
-                            applyVoucherById(b.voucherId, persistToBooking = false)
+                            if (recalculateVoucher) applyVoucher(selectedVoucher, persistToBooking = true)
+                        selectedVoucher == null && b.voucherId.isNotBlank() ->
+                            loadVoucherForDisplay(b.voucherId)
                     }
                 }
             }.onFailure { error ->
@@ -160,9 +168,9 @@ class PaymentViewModel(
             _isLoading.value = false
             orderResult.onSuccess { items ->
                 _orderItems.value = items
-                val voucherId = _selectedVoucher.value?.id ?: _booking.value?.voucherId.orEmpty()
-                if (voucherId.isNotBlank()) {
-                    applyVoucherById(voucherId, persistToBooking = false)
+                hasLoadedOrderItems = true
+                if (recalculateVoucher) {
+                    _selectedVoucher.value?.let { applyVoucher(it, persistToBooking = true) }
                 }
             }.onFailure { err ->
                 Log.e(TAG, "Lỗi tải orderItems: ${err.message}", err)
@@ -273,20 +281,15 @@ class PaymentViewModel(
     }
 
     fun applyVoucher(voucher: Voucher, persistToBooking: Boolean = true) {
-        val apply = {
-            _selectedVoucher.value = voucher
-            val discount = voucherRepository.calculateDiscount(voucher, calculateRawTotalBill())
-            _voucherDiscount.value = discount
-        }
-        if (!persistToBooking || currentBookingId.isBlank()) {
-            apply()
-            return
-        }
+        _selectedVoucher.value = voucher
+        val discount = voucherRepository.calculateDiscount(voucher, getSubtotalAmount())
+        _voucherDiscount.value = discount
+        if (!persistToBooking || currentBookingId.isBlank() || !hasLoadedOrderItems) return
 
         _isVoucherSaving.value = true
-        bookingRepository.saveVoucherId(currentBookingId, voucher.id) { result ->
+        bookingRepository.saveVoucherDetails(currentBookingId, voucher.id, discount) { result ->
             _isVoucherSaving.value = false
-            result.onSuccess { apply() }.onFailure { error ->
+            result.onFailure { error ->
                 _errorMessage.value = error.message ?: "Không thể lưu voucher vào đơn đặt bàn."
             }
         }
@@ -345,18 +348,32 @@ class PaymentViewModel(
     }
 
     fun calculateBreakdown(): PaymentBreakdown {
-        val itemSubtotal = getSubtotalAmount()
-        val deposit = getDepositAmount()
-        val subtotal = itemSubtotal.takeIf { it > 0L } ?: deposit
-        val discount = (_voucherDiscount.value ?: 0L).coerceIn(0L, subtotal)
-        val totalBill = maxOf(0L, subtotal - discount)
-        return PaymentBreakdown(
-            subtotal = subtotal,
-            voucherDiscount = discount,
-            totalBill = totalBill,
-            deposit = deposit,
-            remaining = maxOf(0L, totalBill - deposit)
+        val calculated = calculateOrderPriceBreakdown(
+            subtotal = getSubtotalAmount(),
+            voucherDiscount = _voucherDiscount.value ?: 0L,
+            deposit = getDepositAmount()
         )
+        return PaymentBreakdown(
+            subtotal = calculated.subtotal,
+            voucherDiscount = calculated.voucherDiscount,
+            totalBill = calculated.total,
+            deposit = calculated.deposit,
+            depositApplied = calculated.depositApplied,
+            depositExcess = calculated.depositExcess,
+            remaining = calculated.remaining
+        )
+    }
+
+    private fun loadVoucherForDisplay(voucherId: String) {
+        voucherRepository.get(voucherId) { result ->
+            result.onSuccess { voucher ->
+                if (voucher != null && _booking.value?.voucherId == voucher.id) {
+                    _selectedVoucher.value = voucher
+                }
+            }.onFailure { error ->
+                Log.e(TAG, "Lỗi tải voucher của đơn: ${error.message}", error)
+            }
+        }
     }
 
     fun clearMessages() {
@@ -377,6 +394,7 @@ class PaymentViewModel(
                 _booking.value = b
                 _isLoading.value = false
                 if (b != null) {
+                    _voucherDiscount.value = b.voucherDiscountAmount.coerceAtLeast(0L)
                     loadBookingDetailExtras(b)
                     if (b.restaurantId.isNotBlank() && _restaurant.value == null) {
                         loadRestaurant(b.restaurantId)

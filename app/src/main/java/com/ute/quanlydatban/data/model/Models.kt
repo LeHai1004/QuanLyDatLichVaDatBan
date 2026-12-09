@@ -35,6 +35,7 @@ data class Booking(
     val id: String = "", val userId: String = "", val restaurantId: String = "",
     val tableId: String = "", val date: String = "", val time: String = "",
     val guests: Long = 1, val depositAmount: Long = 0, val voucherId: String = "",
+    val voucherDiscountAmount: Long = 0,
     val status: String = BookingStatus.PENDING.name, val qrCode: String = "",
     val checkedInAt: Long = 0, val createdAt: Long = 0,
     val inviteCode: String = ""

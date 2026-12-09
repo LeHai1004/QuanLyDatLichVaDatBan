@@ -208,6 +208,7 @@ class VoucherRepository(
             return
         }
 
+        val voucherRef = firestore.collection("vouchers").document(voucherId)
         val userVouchers = firestore.collection("userVouchers")
             .whereEqualTo("userId", userId)
             .whereEqualTo("voucherId", voucherId)
@@ -215,51 +216,78 @@ class VoucherRepository(
             .limit(1)
         val bookingRef = firestore.collection("bookings").document(bookingId)
 
-        userVouchers.get()
-            .addOnSuccessListener { querySnapshot ->
-                val userVoucherRef = querySnapshot.documents.firstOrNull()?.reference
-                if (userVoucherRef == null) {
+        voucherRef.get()
+            .addOnSuccessListener { voucherSnapshot ->
+                if (!voucherSnapshot.exists()) {
                     onResult(Result.failure(IllegalStateException(ERROR_VOUCHER_NOT_AVAILABLE)))
                     return@addOnSuccessListener
                 }
 
-                firestore.runTransaction { transaction ->
-                    val userVoucherSnapshot = transaction.get(userVoucherRef)
-                    val bookingSnapshot = transaction.get(bookingRef)
-                    if (!bookingSnapshot.exists()) {
-                        throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
+                if ((voucherSnapshot.getLong("pointsCost") ?: 0L) <= 0L) {
+                    firestore.runTransaction { transaction ->
+                        if (!transaction.get(bookingRef).exists()) {
+                            throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
+                        }
+                        Unit
+                    }.addOnSuccessListener {
+                        onResult(Result.success(Unit))
+                    }.addOnFailureListener { error ->
+                        Log.e(TAG, "useVoucherTransaction booking validation failed: ${error.message}", error)
+                        onResult(Result.failure(IllegalStateException(ERROR_VOUCHER_USE_FAILED, error)))
                     }
-                    if (!userVoucherSnapshot.exists() ||
-                        userVoucherSnapshot.getString("userId") != userId ||
-                        userVoucherSnapshot.getString("voucherId") != voucherId ||
-                        userVoucherSnapshot.getBoolean("used") != false
-                    ) {
-                        throw IllegalStateException(ERROR_VOUCHER_NOT_AVAILABLE)
-                    }
-
-                    transaction.update(
-                        userVoucherRef,
-                        mapOf("used" to true, "usedAt" to System.currentTimeMillis())
-                    )
-                    transaction.update(bookingRef, "voucherId", voucherId)
-                    Unit
-                }.addOnSuccessListener {
-                    onResult(Result.success(Unit))
-                }.addOnFailureListener { error ->
-                    Log.e(TAG, "useVoucherTransaction failed: ${error.message}", error)
-                    val resultError = if (
-                        error.message == ERROR_VOUCHER_NOT_AVAILABLE ||
-                        error.message == ERROR_BOOKING_NOT_FOUND
-                    ) {
-                        error
-                    } else {
-                        IllegalStateException(ERROR_VOUCHER_USE_FAILED, error)
-                    }
-                    onResult(Result.failure(resultError))
+                    return@addOnSuccessListener
                 }
+
+                userVouchers.get()
+                    .addOnSuccessListener { querySnapshot ->
+                        val userVoucherRef = querySnapshot.documents.firstOrNull()?.reference
+                        if (userVoucherRef == null) {
+                            onResult(Result.failure(IllegalStateException(ERROR_VOUCHER_NOT_AVAILABLE)))
+                            return@addOnSuccessListener
+                        }
+
+                        firestore.runTransaction { transaction ->
+                            val userVoucherSnapshot = transaction.get(userVoucherRef)
+                            val bookingSnapshot = transaction.get(bookingRef)
+                            if (!bookingSnapshot.exists()) {
+                                throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
+                            }
+                            if (!userVoucherSnapshot.exists() ||
+                                userVoucherSnapshot.getString("userId") != userId ||
+                                userVoucherSnapshot.getString("voucherId") != voucherId ||
+                                userVoucherSnapshot.getBoolean("used") != false
+                            ) {
+                                throw IllegalStateException(ERROR_VOUCHER_NOT_AVAILABLE)
+                            }
+
+                            transaction.update(
+                                userVoucherRef,
+                                mapOf("used" to true, "usedAt" to System.currentTimeMillis())
+                            )
+                            transaction.update(bookingRef, "voucherId", voucherId)
+                            Unit
+                        }.addOnSuccessListener {
+                            onResult(Result.success(Unit))
+                        }.addOnFailureListener { error ->
+                            Log.e(TAG, "useVoucherTransaction failed: ${error.message}", error)
+                            val resultError = if (
+                                error.message == ERROR_VOUCHER_NOT_AVAILABLE ||
+                                error.message == ERROR_BOOKING_NOT_FOUND
+                            ) {
+                                error
+                            } else {
+                                IllegalStateException(ERROR_VOUCHER_USE_FAILED, error)
+                            }
+                            onResult(Result.failure(resultError))
+                        }
+                    }
+                    .addOnFailureListener { error ->
+                        Log.e(TAG, "useVoucherTransaction query failed: ${error.message}", error)
+                        onResult(Result.failure(IllegalStateException(ERROR_VOUCHER_USE_FAILED, error)))
+                    }
             }
             .addOnFailureListener { error ->
-                Log.e(TAG, "useVoucherTransaction query failed: ${error.message}", error)
+                Log.e(TAG, "useVoucherTransaction voucher read failed: ${error.message}", error)
                 onResult(Result.failure(IllegalStateException(ERROR_VOUCHER_USE_FAILED, error)))
             }
     }
@@ -297,7 +325,19 @@ class VoucherRepository(
                 .addOnSuccessListener { querySnapshot ->
                     val userVoucherRef = querySnapshot.documents.firstOrNull()?.reference
                     if (userVoucherRef == null) {
-                        onResult(Result.failure(IllegalStateException(ERROR_VOUCHER_NOT_AVAILABLE)))
+                        voucherRefFor(voucherId).get()
+                            .addOnSuccessListener { voucherSnapshot ->
+                                val pointsCost = voucherSnapshot.getLong("pointsCost") ?: 0L
+                                if (pointsCost > 0L) {
+                                    onResult(Result.failure(IllegalStateException(ERROR_VOUCHER_NOT_AVAILABLE)))
+                                } else {
+                                    clearBookingVoucher(bookingRef, voucherId, onResult)
+                                }
+                            }
+                            .addOnFailureListener { error ->
+                                Log.e(TAG, "releaseVoucher voucher read failed: ${error.message}", error)
+                                onResult(Result.failure(IllegalStateException(ERROR_VOUCHER_RELEASE_FAILED, error)))
+                            }
                         return@addOnSuccessListener
                     }
 
@@ -324,7 +364,10 @@ class VoucherRepository(
                             userVoucherRef,
                             mapOf("used" to false, "usedAt" to 0L)
                         )
-                        transaction.update(bookingRef, "voucherId", "")
+                        transaction.update(
+                            bookingRef,
+                            mapOf("voucherId" to "", "voucherDiscountAmount" to 0L)
+                        )
                         Unit
                     }.addOnSuccessListener {
                         onResult(Result.success(Unit))
@@ -348,6 +391,37 @@ class VoucherRepository(
         }.addOnFailureListener { err ->
             Log.e(TAG, "releaseVoucher booking read failed: ${err.message}", err)
             onResult(Result.failure(IllegalStateException(ERROR_VOUCHER_RELEASE_FAILED, err)))
+        }
+    }
+
+    private fun voucherRefFor(voucherId: String) = firestore.collection("vouchers").document(voucherId)
+
+    private fun clearBookingVoucher(
+        bookingRef: com.google.firebase.firestore.DocumentReference,
+        voucherId: String,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        firestore.runTransaction { transaction ->
+            val bookingSnapshot = transaction.get(bookingRef)
+            if (!bookingSnapshot.exists()) {
+                throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
+            }
+            val currentVoucherId = bookingSnapshot.getString("voucherId").orEmpty()
+            if (currentVoucherId.isNotBlank() && currentVoucherId != voucherId) {
+                throw IllegalStateException(ERROR_VOUCHER_NOT_AVAILABLE)
+            }
+            if (currentVoucherId.isNotBlank()) {
+                transaction.update(
+                    bookingRef,
+                    mapOf("voucherId" to "", "voucherDiscountAmount" to 0L)
+                )
+            }
+            Unit
+        }.addOnSuccessListener {
+            onResult(Result.success(Unit))
+        }.addOnFailureListener { error ->
+            Log.e(TAG, "releaseVoucher booking update failed: ${error.message}", error)
+            onResult(Result.failure(IllegalStateException(ERROR_VOUCHER_RELEASE_FAILED, error)))
         }
     }
 
