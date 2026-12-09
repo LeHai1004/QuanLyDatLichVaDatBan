@@ -12,6 +12,7 @@ import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.data.repository.BookingGuestRepository
 import com.ute.quanlydatban.data.repository.UserRepository
+import com.ute.quanlydatban.util.isBookingOverdue
 
 class HistoryViewModel(
     private val bookingRepository: BookingRepository = BookingRepository(),
@@ -194,7 +195,13 @@ class HistoryViewModel(
         for (booking in list) {
             when (booking.status) {
                 BookingStatus.PENDING.name,
-                BookingStatus.WAITING.name,
+                BookingStatus.WAITING.name -> {
+                    if (isBookingOverdue(booking)) {
+                        cancelled.add(booking)
+                    } else {
+                        upcoming.add(booking)
+                    }
+                }
                 BookingStatus.CONFIRMED.name,
                 BookingStatus.CHECKED_IN.name,
                 BookingStatus.SERVING.name -> upcoming.add(booking)

@@ -187,6 +187,7 @@ class OwnerBookingListFragment : Fragment() {
             if (err != null) {
                 binding.llEmptyBookings.visibility = View.GONE
                 val isActionError = err.startsWith(BookingRepository.ERROR_BOOKING_STATUS_CONFLICT) ||
+                    err == BookingRepository.ERROR_BOOKING_PAST_SCHEDULE ||
                     err == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED ||
                     err == BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED ||
                     err == BookingRepository.ERROR_BOOKING_OPERATION_FAILED
@@ -213,6 +214,8 @@ class OwnerBookingListFragment : Fragment() {
             error == BookingRepository.ERROR_BOOKING_STATUS_CONFLICT ||
                 error.startsWith("${BookingRepository.ERROR_BOOKING_STATUS_CONFLICT}:") ->
                 R.string.booking_error_status_conflict
+            error == BookingRepository.ERROR_BOOKING_PAST_SCHEDULE ->
+                R.string.owner_booking_error_past_time
             error == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED ->
                 R.string.booking_error_voucher_release
             error == BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED ->

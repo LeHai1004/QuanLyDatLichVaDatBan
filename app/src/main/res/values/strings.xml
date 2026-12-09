@@ -1257,4 +1257,6 @@
     <string name="notification_permission_denied">Bạn chưa cấp quyền thông báo nên nhắc lịch không thể hiện trên thanh trạng thái.</string>
     <string name="customer_notification_back">Quay lại</string>
     <string name="customer_notification_badge_error">Không thể cập nhật số thông báo chưa đọc.</string>
+    <string name="history_status_overdue">Quá giờ</string>
+    <string name="owner_booking_error_past_time">Lịch hẹn đã quá giờ, không thể xác nhận</string>
 </resources>
