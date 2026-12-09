@@ -11,6 +11,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.snackbar.Snackbar
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.repository.BookingRepository
@@ -85,7 +86,17 @@ class BookingChangeActivity : AppCompatActivity() {
 
         viewModel.errorMessage.observe(this) { error ->
             if (!error.isNullOrBlank()) {
-                SnackbarHelper.show(binding.root, bookingErrorMessage(error))
+                if (error == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED) {
+                    Snackbar.make(binding.root, bookingErrorMessage(error), Snackbar.LENGTH_SHORT)
+                        .addCallback(object : Snackbar.Callback() {
+                            override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                                if (!isFinishing) finish()
+                            }
+                        })
+                        .show()
+                } else {
+                    SnackbarHelper.show(binding.root, bookingErrorMessage(error))
+                }
             }
         }
 

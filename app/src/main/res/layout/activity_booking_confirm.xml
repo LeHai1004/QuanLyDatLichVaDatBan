@@ -387,6 +387,32 @@
                     android:layout_marginTop="6dp"
                     android:orientation="vertical" />
 
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvConfirmSubtotalLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvConfirmSubtotalAmount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
                 <!-- Voucher Discount Row -->
                 <LinearLayout
                     android:id="@+id/llVoucherDiscountRow"
@@ -437,7 +463,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="@font/be_vietnam_pro"
-                        android:text="@string/confirm_deposit_deducted"
+                        android:text="@string/order_price_deposit_applied"
                         android:textColor="@color/booktable_dark"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -451,6 +477,35 @@
                         android:textSize="11sp"
                         android:textStyle="bold"
                         tools:text="−100.000đ" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/llDepositExcessRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/order_price_deposit_excess"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvDepositExcessAmount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:textColor="@color/booktable_active"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <!-- Remaining Row -->

@@ -1238,6 +1238,10 @@
     <string name="invite_join_loading">Đang tìm đơn…</string>
     <string name="invite_join_host_name_format">Chủ đơn: %1$s</string>
     <string name="invite_menu_subtotal">Tổng tạm</string>
+    <string name="order_price_deposit_applied">Cọc được trừ</string>
+    <string name="order_price_deposit_excess">Cọc dư được hoàn lại</string>
+    <string name="ticket_order_item_format">%1$d × %2$s</string>
+    <string name="ticket_order_unit_price_format">%1$s / món</string>
     <string name="invite_menu_add_to_booking">Thêm vào đơn</string>
     <string name="invite_menu_added_format">Đã thêm %1$d món vào đơn</string>
     <string name="invite_menu_decrease">Giảm số lượng</string>

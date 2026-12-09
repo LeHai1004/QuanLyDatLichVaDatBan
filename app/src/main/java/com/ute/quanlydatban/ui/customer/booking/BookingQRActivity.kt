@@ -21,6 +21,7 @@ import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.databinding.ActivityBookingQrBinding
 import com.ute.quanlydatban.databinding.ItemBookingPreorderBinding
 import com.ute.quanlydatban.util.SnackbarHelper
+import com.ute.quanlydatban.util.calculateOrderPriceBreakdown
 import com.ute.quanlydatban.util.formatMoney
 import com.ute.quanlydatban.viewmodel.PaymentViewModel
 
@@ -143,6 +144,7 @@ class BookingQRActivity : AppCompatActivity() {
 
                 val qrContent = b.qrCode.ifBlank { b.id }
                 binding.ivQrTicket.setImageBitmap(generateQrBitmap(qrContent))
+                renderPreOrderPriceBreakdown()
             } else if (
                 hasStartedBookingLoad &&
                 viewModel.isLoading.value != true &&
@@ -183,8 +185,15 @@ class BookingQRActivity : AppCompatActivity() {
             } else {
                 items.forEachIndexed { index, item ->
                     val rowBinding = ItemBookingPreorderBinding.inflate(layoutInflater, rows, false)
-                    rowBinding.tvItemName.text = item.name
-                    rowBinding.tvItemQty.text = getString(R.string.ticket_order_qty_format, item.qty)
+                    rowBinding.tvItemName.text = getString(
+                        R.string.ticket_order_item_format,
+                        item.qty,
+                        item.name
+                    )
+                    rowBinding.tvItemQty.text = getString(
+                        R.string.ticket_order_unit_price_format,
+                        formatMoney(item.unitPrice)
+                    )
                     rowBinding.tvItemTotal.text = formatMoney(item.unitPrice * item.qty.toLong())
                     rowBinding.vItemDivider.visibility = if (index == items.lastIndex) View.GONE else View.VISIBLE
                     rows.addView(rowBinding.root)
@@ -193,10 +202,13 @@ class BookingQRActivity : AppCompatActivity() {
                     R.string.ticket_order_count_format,
                     items.sumOf { it.qty.toLong() }
                 )
-                val subtotal = items.sumOf { item -> item.unitPrice * item.qty.toLong() }
-                binding.tvPreOrderItems.text = formatMoney(subtotal)
+                binding.tvPreOrderSubtotalLabel.text = getString(
+                    R.string.cart_subtotal_format,
+                    items.sumOf { it.qty.toLong() }
+                )
                 binding.llPreOrderItems.visibility = View.VISIBLE
             }
+            renderPreOrderPriceBreakdown()
         }
 
         viewModel.restaurant.observe(this) { res ->
@@ -276,6 +288,7 @@ class BookingQRActivity : AppCompatActivity() {
             BookingStatus.CANCELLED -> R.string.ticket_status_cancelled
             BookingStatus.NO_SHOW -> R.string.history_status_no_show
         }
+
         binding.tvTicketStatus.setText(statusTextId)
         binding.tvDetailStatus.setText(statusTextId)
 
@@ -362,6 +375,35 @@ class BookingQRActivity : AppCompatActivity() {
             status == BookingStatus.CHECKED_IN || status == BookingStatus.SERVING
         binding.btnTicketBack.visibility = if (activeStatus) View.GONE else View.VISIBLE
         binding.llBottomActions.visibility = View.VISIBLE
+    }
+
+    private fun renderPreOrderPriceBreakdown() {
+        val booking = viewModel.booking.value ?: return
+        val items = viewModel.orderItems.value.orEmpty()
+        if (items.isEmpty()) return
+
+        val subtotal = items.sumOf { it.unitPrice * it.qty }
+        val deposit = booking.depositAmount.takeIf { it > 0L } ?: 100_000L
+        val breakdown = calculateOrderPriceBreakdown(
+            subtotal = subtotal,
+            voucherDiscount = booking.voucherDiscountAmount,
+            deposit = deposit
+        )
+        binding.tvPreOrderItems.text = formatMoney(breakdown.subtotal)
+        if (breakdown.voucherDiscount > 0L) {
+            binding.llPreOrderVoucherDiscountRow.visibility = View.VISIBLE
+            binding.tvPreOrderVoucherDiscount.text = "−${formatMoney(breakdown.voucherDiscount)}"
+        } else {
+            binding.llPreOrderVoucherDiscountRow.visibility = View.GONE
+        }
+        binding.tvPreOrderDepositApplied.text = formatMoney(breakdown.depositApplied)
+        if (breakdown.depositExcess > 0L) {
+            binding.llPreOrderDepositExcessRow.visibility = View.VISIBLE
+            binding.tvPreOrderDepositExcess.text = formatMoney(breakdown.depositExcess)
+        } else {
+            binding.llPreOrderDepositExcessRow.visibility = View.GONE
+        }
+        binding.tvPreOrderRemaining.text = formatMoney(breakdown.remaining)
     }
 
     private fun statusSubtitle(status: BookingStatus): Int = when (status) {

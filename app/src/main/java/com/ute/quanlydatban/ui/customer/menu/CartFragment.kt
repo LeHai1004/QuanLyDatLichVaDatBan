@@ -158,6 +158,7 @@ class CartFragment : Fragment() {
                     R.string.cart_bottom_hint_format,
                     formatMoney(deposit)
                 )
+                renderPriceBreakdown(viewModel.getTotalQuantity())
             }
         }
 
@@ -174,16 +175,12 @@ class CartFragment : Fragment() {
             }
 
             val totalQty = viewModel.getTotalQuantity()
-            val subtotal = viewModel.getSubtotal()
-            val deposit = viewModel.getDeposit()
-
             binding.tvSubtotalLabel.text = getString(R.string.cart_subtotal_format, totalQty)
-            binding.tvSubtotalAmount.text = formatMoney(subtotal)
-            binding.tvTotalAmount.text = formatMoney(viewModel.getFinalTotal())
-            binding.tvDepositAmount.text = formatMoney(deposit)
+            renderPriceBreakdown(totalQty)
+            val breakdown = viewModel.getPriceBreakdown()
             binding.tvBottomHint.text = getString(
                 R.string.cart_bottom_hint_format,
-                formatMoney(deposit)
+                formatMoney(breakdown.deposit)
             )
         }
 
@@ -206,7 +203,7 @@ class CartFragment : Fragment() {
 
                 binding.llDiscountRow.visibility = View.GONE
             }
-            binding.tvTotalAmount.text = formatMoney(viewModel.getFinalTotal())
+            renderPriceBreakdown(viewModel.getTotalQuantity())
         }
 
         viewModel.discountAmount.observe(viewLifecycleOwner) { discount ->
@@ -214,7 +211,7 @@ class CartFragment : Fragment() {
                 binding.tvDiscountAmount.text = "-${formatMoney(discount)}"
                 binding.tvVoucherSelected.text = "-${formatMoney(discount)}"
             }
-            binding.tvTotalAmount.text = formatMoney(viewModel.getFinalTotal())
+            renderPriceBreakdown(viewModel.getTotalQuantity())
         }
 
         viewModel.errorMessage.observe(viewLifecycleOwner) { error ->
@@ -222,6 +219,23 @@ class CartFragment : Fragment() {
                 SnackbarHelper.show(binding.root, error)
                 viewModel.clearMessages()
             }
+        }
+    }
+
+    private fun renderPriceBreakdown(itemCount: Long) {
+        val binding = _binding ?: return
+        val breakdown = viewModel.getPriceBreakdown()
+        binding.tvSubtotalLabel.text = getString(R.string.cart_subtotal_format, itemCount)
+        binding.tvSubtotalAmount.text = formatMoney(breakdown.subtotal)
+        binding.tvTotalAmount.text = formatMoney(breakdown.total)
+        binding.tvDepositAmount.text = formatMoney(breakdown.deposit)
+        binding.tvCartDepositApplied.text = formatMoney(breakdown.depositApplied)
+        binding.tvCartRemaining.text = formatMoney(breakdown.remaining)
+        if (breakdown.depositExcess > 0L) {
+            binding.llCartDepositExcessRow.visibility = View.VISIBLE
+            binding.tvCartDepositExcess.text = formatMoney(breakdown.depositExcess)
+        } else {
+            binding.llCartDepositExcessRow.visibility = View.GONE
         }
     }
 
