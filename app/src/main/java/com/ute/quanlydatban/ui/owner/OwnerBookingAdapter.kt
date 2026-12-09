@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.databinding.ItemOwnerBookingBinding
+import com.ute.quanlydatban.util.isBookingOverdue
 import com.ute.quanlydatban.viewmodel.BookingWithDetails
 
 class OwnerBookingAdapter(
@@ -65,9 +66,12 @@ class OwnerBookingAdapter(
             binding.tvBookingGuests.text = "${booking.guests} khách"
             binding.tvBookingTable.text = item.tableName.ifBlank { "Bàn chung" }
 
-            // Ẩn/hiện nút Xác nhận / Từ chối (chỉ hiện khi đơn đang chờ duyệt)
+            // Ẩn/hiện nút Xác nhận / Từ chối (chỉ hiện khi đơn đang chờ duyệt; ẩn Xác nhận nếu đã quá giờ)
             val isWaiting = (status == BookingStatus.WAITING || status == BookingStatus.PENDING)
+            val isOverdue = isWaiting && isBookingOverdue(booking)
             binding.llCardActions.visibility = if (isWaiting) View.VISIBLE else View.GONE
+            binding.btnCardConfirm.visibility = if (isOverdue) View.GONE else View.VISIBLE
+            binding.btnCardConfirm.isEnabled = !isOverdue
 
             binding.root.setOnClickListener {
                 onItemClick(item)

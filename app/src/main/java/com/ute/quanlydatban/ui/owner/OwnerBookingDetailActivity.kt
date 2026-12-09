@@ -19,6 +19,7 @@ import com.ute.quanlydatban.databinding.ItemConfirmDishBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.util.formatMoney
+import com.ute.quanlydatban.util.isBookingOverdue
 import com.ute.quanlydatban.viewmodel.BookingWithDetails
 import com.ute.quanlydatban.viewmodel.OwnerBookingViewModel
 
@@ -147,6 +148,8 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
                     err == BookingRepository.ERROR_BOOKING_STATUS_CONFLICT ||
                         err.startsWith("${BookingRepository.ERROR_BOOKING_STATUS_CONFLICT}:") ->
                         getString(R.string.booking_error_status_conflict)
+                    err == BookingRepository.ERROR_BOOKING_PAST_SCHEDULE ->
+                        getString(R.string.owner_booking_error_past_time)
                     err == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED ->
                         getString(R.string.booking_error_voucher_release)
                     err == BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED ->
@@ -263,9 +266,11 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
 
         when (status) {
             BookingStatus.PENDING, BookingStatus.WAITING -> {
+                val isOverdue = isBookingOverdue(booking)
                 binding.llBottomActions.visibility = View.VISIBLE
                 binding.btnReject.visibility = View.VISIBLE
-                binding.btnConfirm.visibility = View.VISIBLE
+                binding.btnConfirm.visibility = if (isOverdue) View.GONE else View.VISIBLE
+                binding.btnConfirm.isEnabled = !isOverdue
                 binding.btnConfirm.text = getString(R.string.owner_booking_btn_confirm)
                 binding.btnConfirm.setOnClickListener {
                     viewModel.confirmBooking(bookingId) { success ->
@@ -282,6 +287,7 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
                 binding.llBottomActions.visibility = View.VISIBLE
                 binding.btnReject.visibility = View.GONE
                 binding.btnConfirm.visibility = View.VISIBLE
+                binding.btnConfirm.isEnabled = true
                 binding.btnConfirm.text = "Quét vé / Check-in"
                 binding.btnConfirm.setOnClickListener {
                     val intent = Intent(this, com.ute.quanlydatban.ui.owner.scan.OwnerQRScanActivity::class.java)
@@ -292,6 +298,7 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
                 binding.llBottomActions.visibility = View.VISIBLE
                 binding.btnReject.visibility = View.GONE
                 binding.btnConfirm.visibility = View.VISIBLE
+                binding.btnConfirm.isEnabled = true
                 binding.btnConfirm.text = "Quét vé bắt đầu phục vụ"
                 binding.btnConfirm.setOnClickListener {
                     val intent = Intent(this, com.ute.quanlydatban.ui.owner.scan.OwnerQRScanActivity::class.java)
@@ -302,6 +309,7 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
                 binding.llBottomActions.visibility = View.VISIBLE
                 binding.btnReject.visibility = View.GONE
                 binding.btnConfirm.visibility = View.VISIBLE
+                binding.btnConfirm.isEnabled = true
                 binding.btnConfirm.text = "Thanh toán (Checkout)"
                 binding.btnConfirm.setOnClickListener {
                     val intent = Intent(this, com.ute.quanlydatban.ui.owner.checkout.OwnerCheckoutActivity::class.java).apply {

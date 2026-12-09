@@ -21,9 +21,8 @@ import com.ute.quanlydatban.databinding.FragmentHistoryBinding
 import com.ute.quanlydatban.ui.customer.booking.BookingQRActivity
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
+import com.ute.quanlydatban.util.isBookingOverdue
 import com.ute.quanlydatban.viewmodel.HistoryViewModel
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 class HistoryFragment : Fragment() {
 
@@ -213,7 +212,7 @@ class HistoryFragment : Fragment() {
             return
         }
 
-        if (isPastTime(booking.date, booking.time)) {
+        if (isBookingOverdue(booking)) {
             SnackbarHelper.show(binding.root, getString(R.string.history_cannot_modify_past_time))
             return
         }
@@ -247,7 +246,7 @@ class HistoryFragment : Fragment() {
             return
         }
 
-        if (isPastTime(booking.date, booking.time)) {
+        if (isBookingOverdue(booking)) {
             SnackbarHelper.show(binding.root, getString(R.string.history_cannot_modify_past_time))
             return
         }
@@ -310,21 +309,6 @@ class HistoryFragment : Fragment() {
 
     companion object {
         const val ARG_FROM_PROFILE = "history_from_profile"
-    }
-
-    private fun isPastTime(dateStr: String, timeStr: String): Boolean {
-        if (dateStr.isBlank() || timeStr.isBlank()) return false
-        val formats = listOf("dd/MM/yyyy HH:mm", "yyyy-MM-dd HH:mm", "d/M/yyyy H:m")
-        for (pattern in formats) {
-            try {
-                val sdf = SimpleDateFormat(pattern, Locale.getDefault())
-                val parsed = sdf.parse("$dateStr $timeStr")
-                if (parsed != null) {
-                    return System.currentTimeMillis() > parsed.time
-                }
-            } catch (_: Exception) {}
-        }
-        return false
     }
 
     override fun onDestroyView() {

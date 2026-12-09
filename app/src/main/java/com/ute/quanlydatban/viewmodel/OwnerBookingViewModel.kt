@@ -460,6 +460,11 @@ class OwnerBookingViewModel(
                     _errorMessage.value = "Trạng thái đơn đã thay đổi bởi khách hoặc hệ thống. Đang tải lại."
                     val rId = _restaurant.value?.id.orEmpty()
                     if (rId.isNotBlank()) loadBookingsForRestaurant(rId)
+                } else if (error.message == BookingRepository.ERROR_BOOKING_PAST_SCHEDULE) {
+                    _errorMessage.value = BookingRepository.ERROR_BOOKING_PAST_SCHEDULE
+                    val rId = _restaurant.value?.id.orEmpty()
+                    if (rId.isNotBlank()) loadBookingsForRestaurant(rId)
+                    if (_currentBookingDetail.value?.booking?.id == bookingId) loadBookingDetail(bookingId)
                 } else {
                     _errorMessage.value = "Xác nhận đơn thất bại. Vui lòng thử lại."
                 }

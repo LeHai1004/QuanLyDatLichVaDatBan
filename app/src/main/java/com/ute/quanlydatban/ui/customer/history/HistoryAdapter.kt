@@ -14,6 +14,7 @@ import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.databinding.ItemHistoryBinding
 import com.ute.quanlydatban.util.formatMoney
+import com.ute.quanlydatban.util.isBookingOverdue
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -77,7 +78,9 @@ class HistoryAdapter(
 
             // Trạng thái đơn đặt bàn
             val status = BookingStatus.from(booking.status)
-            bindStatusBadge(status)
+            val isOverdue = (status == BookingStatus.PENDING || status == BookingStatus.WAITING) &&
+                isBookingOverdue(booking)
+            bindStatusBadge(status, isOverdue)
 
             // Ngày và giờ
             val timeText = if (booking.time.isNotBlank()) booking.time else "--:--"
@@ -134,29 +137,35 @@ class HistoryAdapter(
             binding.tvDepositAmount.text = context.getString(R.string.history_deposit_label, depositText)
 
             // Cấu hình các nút thao tác theo trạng thái
-            when (status) {
-                BookingStatus.PENDING,
-                BookingStatus.WAITING,
-                BookingStatus.CONFIRMED,
-                BookingStatus.CHECKED_IN,
-                BookingStatus.SERVING -> {
-                    binding.llUpcomingActions.visibility = if (isJoinedBooking) View.GONE else View.VISIBLE
-                    binding.btnReview.visibility = View.GONE
-                    binding.btnReorder.visibility = View.GONE
-                }
-                BookingStatus.PAID -> {
-                    binding.llUpcomingActions.visibility = View.GONE
-                    binding.btnReview.visibility = View.VISIBLE
-                    binding.btnReorder.visibility = View.GONE
-                }
-                BookingStatus.COMPLETED,
-                BookingStatus.CANCELLED,
-                BookingStatus.REJECTED,
-                BookingStatus.EXPIRED,
-                BookingStatus.NO_SHOW -> {
-                    binding.llUpcomingActions.visibility = View.GONE
-                    binding.btnReview.visibility = View.GONE
-                    binding.btnReorder.visibility = View.VISIBLE
+            if (isOverdue) {
+                binding.llUpcomingActions.visibility = View.GONE
+                binding.btnReview.visibility = View.GONE
+                binding.btnReorder.visibility = View.VISIBLE
+            } else {
+                when (status) {
+                    BookingStatus.PENDING,
+                    BookingStatus.WAITING,
+                    BookingStatus.CONFIRMED,
+                    BookingStatus.CHECKED_IN,
+                    BookingStatus.SERVING -> {
+                        binding.llUpcomingActions.visibility = if (isJoinedBooking) View.GONE else View.VISIBLE
+                        binding.btnReview.visibility = View.GONE
+                        binding.btnReorder.visibility = View.GONE
+                    }
+                    BookingStatus.PAID -> {
+                        binding.llUpcomingActions.visibility = View.GONE
+                        binding.btnReview.visibility = View.VISIBLE
+                        binding.btnReorder.visibility = View.GONE
+                    }
+                    BookingStatus.COMPLETED,
+                    BookingStatus.CANCELLED,
+                    BookingStatus.REJECTED,
+                    BookingStatus.EXPIRED,
+                    BookingStatus.NO_SHOW -> {
+                        binding.llUpcomingActions.visibility = View.GONE
+                        binding.btnReview.visibility = View.GONE
+                        binding.btnReorder.visibility = View.VISIBLE
+                    }
                 }
             }
 
@@ -174,8 +183,14 @@ class HistoryAdapter(
             binding.btnReorder.setOnClickListener { onReorder(booking) }
         }
 
-        private fun bindStatusBadge(status: BookingStatus) {
+        private fun bindStatusBadge(status: BookingStatus, isOverdue: Boolean) {
             val context = binding.root.context
+            if (isOverdue) {
+                binding.tvBookingStatus.text = context.getString(R.string.history_status_overdue)
+                binding.tvBookingStatus.setBackgroundResource(R.drawable.bg_history_status_cancelled)
+                binding.tvBookingStatus.setTextColor(ContextCompat.getColor(context, R.color.history_status_cancelled_text))
+                return
+            }
             when (status) {
                 BookingStatus.PENDING -> {
                     binding.tvBookingStatus.text = context.getString(R.string.history_status_pending)

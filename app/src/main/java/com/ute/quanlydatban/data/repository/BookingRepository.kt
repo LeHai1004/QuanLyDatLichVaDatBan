@@ -10,6 +10,8 @@ import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.model.Payment
 import com.ute.quanlydatban.data.model.Restaurant
+import com.ute.quanlydatban.util.isBookingPastTime
+import com.ute.quanlydatban.util.parseBookingDateTimeMillis
 import com.ute.quanlydatban.work.ReminderScheduler
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -438,6 +440,15 @@ class BookingRepository(
                     return@addOnSuccessListener
                 }
 
+                val dateStr = snapshot.getString("date").orEmpty().ifEmpty { booking.date }
+                val timeStr = snapshot.getString("time").orEmpty().ifEmpty { booking.time }
+                if (nextStatus == BookingStatus.CONFIRMED && isBookingPastTime(dateStr, timeStr)) {
+                    val err = IllegalStateException(ERROR_BOOKING_PAST_SCHEDULE)
+                    Log.e(TAG, err.message ?: "")
+                    onResult(Result.failure(err))
+                    return@addOnSuccessListener
+                }
+
                 val updatedBooking = booking.copy(
                     id = bookingId,
                     userId = snapshot.getString("userId").orEmpty().ifEmpty { booking.userId },
@@ -700,6 +711,11 @@ class BookingRepository(
             }
 
             val bookingObj = snapshot.toObject(Booking::class.java) ?: Booking(id = bookingId)
+            val dateStr = snapshot.getString("date").orEmpty().ifEmpty { bookingObj.date }
+            val timeStr = snapshot.getString("time").orEmpty().ifEmpty { bookingObj.time }
+            if (isBookingPastTime(dateStr, timeStr)) {
+                throw IllegalStateException(ERROR_BOOKING_PAST_SCHEDULE)
+            }
             capturedBooking = bookingObj.copy(
                 id = bookingId,
                 userId = snapshot.getString("userId").orEmpty().ifEmpty { bookingObj.userId },
@@ -1103,20 +1119,8 @@ class BookingRepository(
             }
     }
 
-    private fun parseAppointmentTime(dateStr: String, timeStr: String): Long? {
-        if (dateStr.isBlank() || timeStr.isBlank()) return null
-        val formats = listOf("dd/MM/yyyy HH:mm", "yyyy-MM-dd HH:mm", "d/M/yyyy H:m")
-        for (pattern in formats) {
-            try {
-                val sdf = SimpleDateFormat(pattern, Locale.getDefault())
-                val parsed = sdf.parse("$dateStr $timeStr")
-                if (parsed != null) {
-                    return parsed.time
-                }
-            } catch (_: Exception) {}
-        }
-        return null
-    }
+    private fun parseAppointmentTime(dateStr: String, timeStr: String): Long? =
+        parseBookingDateTimeMillis(dateStr, timeStr)
 
     private fun cleanupExpiredPaidBookings(userId: String) {
         if (userId.isBlank()) return
@@ -1148,18 +1152,6 @@ class BookingRepository(
     /**
      * Kiểm tra thời gian lịch hẹn đã trôi qua so với hiện tại hay chưa
      */
-    fun isPastSchedule(dateStr: String, timeStr: String): Boolean {
-        if (dateStr.isBlank() || timeStr.isBlank()) return false
-        val formats = listOf("dd/MM/yyyy HH:mm", "yyyy-MM-dd HH:mm", "d/M/yyyy H:m")
-        for (pattern in formats) {
-            try {
-                val sdf = SimpleDateFormat(pattern, Locale.getDefault())
-                val parsed = sdf.parse("$dateStr $timeStr")
-                if (parsed != null) {
-                    return System.currentTimeMillis() > parsed.time
-                }
-            } catch (_: Exception) {}
-        }
-        return false
-    }
+    fun isPastSchedule(dateStr: String, timeStr: String): Boolean =
+        isBookingPastTime(dateStr, timeStr)
 }
