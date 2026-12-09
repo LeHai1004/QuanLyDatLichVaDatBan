@@ -58,7 +58,7 @@ class OrderRepository(
             }
     }
 
-    // Lưu các món đặt trước vào collection orderItems trên Firestore
+    // Thay thế toàn bộ món đặt trước của booking theo giỏ hiện tại để tránh trùng khi quay lại
     fun savePreOrderItems(
         bookingId: String,
         items: List<OrderItem>,
@@ -71,30 +71,47 @@ class OrderRepository(
             return
         }
 
-        if (items.isEmpty()) {
-            onResult(Result.success(Unit))
-            return
-        }
+        firestore.collection("orderItems")
+            .whereEqualTo("bookingId", bookingId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val oldPreOrderDocs = snapshot.documents.filter { doc ->
+                    val source = doc.getString("source")
+                    source.isNullOrBlank() || source == SOURCE_PRE
+                }
 
-        val batch = firestore.batch()
-        for (item in items) {
-            val id = item.id.ifEmpty { firestore.collection("orderItems").document().id }
-            val itemRef = firestore.collection("orderItems").document(id)
-            val finalItem = item.copy(
-                id = id,
-                bookingId = bookingId,
-                source = SOURCE_PRE,
-                status = OrderItemStatus.WAITING.name
-            )
-            batch.set(itemRef, finalItem)
-        }
+                if (oldPreOrderDocs.isEmpty() && items.isEmpty()) {
+                    onResult(Result.success(Unit))
+                    return@addOnSuccessListener
+                }
 
-        batch.commit()
-            .addOnSuccessListener {
-                onResult(Result.success(Unit))
+                val batch = firestore.batch()
+                for (doc in oldPreOrderDocs) {
+                    batch.delete(doc.reference)
+                }
+                for (item in items) {
+                    val id = item.id.ifEmpty { firestore.collection("orderItems").document().id }
+                    val itemRef = firestore.collection("orderItems").document(id)
+                    val finalItem = item.copy(
+                        id = id,
+                        bookingId = bookingId,
+                        source = SOURCE_PRE,
+                        status = OrderItemStatus.WAITING.name
+                    )
+                    batch.set(itemRef, finalItem)
+                }
+
+                batch.commit()
+                    .addOnSuccessListener {
+                        onResult(Result.success(Unit))
+                    }
+                    .addOnFailureListener { error ->
+                        Log.e(TAG, "Lỗi savePreOrderItems cho booking #$bookingId: ${error.message}", error)
+                        onResult(Result.failure(error))
+                    }
             }
             .addOnFailureListener { error ->
-                Log.e(TAG, "Lỗi savePreOrderItems cho booking #$bookingId: ${error.message}", error)
+                Log.e(TAG, "Lỗi đọc orderItems cũ cho booking #$bookingId: ${error.message}", error)
                 onResult(Result.failure(error))
             }
     }

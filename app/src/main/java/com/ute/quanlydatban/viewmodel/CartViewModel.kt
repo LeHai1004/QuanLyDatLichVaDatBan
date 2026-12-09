@@ -237,11 +237,6 @@ class CartViewModel(
             return
         }
 
-        if (currentCart.isEmpty()) {
-            onComplete(true)
-            return
-        }
-
         _isLoading.value = true
         _errorMessage.value = null
 
