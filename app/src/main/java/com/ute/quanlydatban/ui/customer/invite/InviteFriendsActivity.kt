@@ -164,23 +164,16 @@ class InviteFriendsActivity : AppCompatActivity() {
     }
 
     private fun showEnterCodeDialog() {
-        val input = EditText(this).apply {
-            hint = getString(R.string.invite_join_dialog_hint)
-            setSingleLine()
-            setPadding(48, 32, 48, 32)
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.invite_join_dialog_title))
-            .setView(input)
-            .setPositiveButton(getString(R.string.invite_join_dialog_btn_join)) { _, _ ->
-                val code = input.text?.toString().orEmpty().trim()
-                if (code.isNotBlank()) {
-                    handleIncomingCode(code)
-                }
+        AppDialog.input(
+            context = this,
+            title = getString(R.string.invite_join_dialog_title),
+            hint = getString(R.string.invite_join_dialog_hint),
+            positiveText = getString(R.string.invite_join_dialog_btn_join),
+            negativeText = getString(R.string.split_bill_dialog_btn_cancel),
+            onSubmit = { code ->
+                handleIncomingCode(code)
             }
-            .setNegativeButton(getString(R.string.split_bill_dialog_btn_cancel), null)
-            .show()
+        )
     }
 
     private fun handleIncomingCode(code: String) {
@@ -244,10 +237,14 @@ class InviteFriendsActivity : AppCompatActivity() {
                 emptySeats,
                 maxGuests
             )
-            AlertDialog.Builder(this)
-                .setTitle(getString(R.string.invite_join_confirm_title))
-                .setMessage(info)
-                .setPositiveButton(getString(R.string.invite_join_btn_accept)) { _, _ ->
+            AppDialog.confirm(
+                context = this,
+                title = getString(R.string.invite_join_confirm_title),
+                message = info,
+                positiveText = getString(R.string.invite_join_btn_accept),
+                negativeText = getString(R.string.invite_join_btn_decline),
+                destructive = false,
+                onPositive = {
                     binding.llLoadingState.visibility = View.VISIBLE
                     viewModel.acceptInvite(booking) { success, err ->
                         binding.llLoadingState.visibility = View.GONE
@@ -260,8 +257,8 @@ class InviteFriendsActivity : AppCompatActivity() {
                             SnackbarHelper.show(binding.root, err ?: getString(R.string.state_error))
                         }
                     }
-                }
-                .setNegativeButton(getString(R.string.invite_join_btn_decline)) { _, _ ->
+                },
+                onNegative = {
                     if (isProfileCodeEntry) {
                         finish()
                     } else {
@@ -272,7 +269,7 @@ class InviteFriendsActivity : AppCompatActivity() {
                         }
                     }
                 }
-                .show()
+            )
         }
     }
 

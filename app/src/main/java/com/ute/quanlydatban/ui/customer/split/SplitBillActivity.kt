@@ -168,24 +168,16 @@ class SplitBillActivity : AppCompatActivity() {
         val title = getString(R.string.split_bill_dialog_method_title)
         val msg = getString(R.string.split_bill_dialog_method_msg, amountStr, person.name)
 
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setMessage(msg)
-            .setPositiveButton(getString(R.string.split_bill_dialog_btn_cash)) { _, _ ->
-                processPayment(person, "cash")
-            }
-            .setNeutralButton(getString(R.string.split_bill_dialog_btn_vietqr)) { _, _ ->
-                processPayment(person, "vietqr")
-            }
-            .setNegativeButton(getString(R.string.split_bill_dialog_btn_cancel), null)
-            .show()
-
-        val orangeColor = ContextCompat.getColor(this, R.color.booktable_orange)
-        val mutedColor = ContextCompat.getColor(this, R.color.booktable_muted)
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(orangeColor)
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(orangeColor)
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(mutedColor)
+        AppDialog.choice(
+            context = this,
+            title = title,
+            message = msg,
+            option1 = getString(R.string.split_bill_dialog_btn_cash),
+            option2 = getString(R.string.split_bill_dialog_btn_vietqr),
+            cancelText = getString(R.string.split_bill_dialog_btn_cancel),
+            onOption1 = { processPayment(person, "cash") },
+            onOption2 = { processPayment(person, "vietqr") }
+        )
     }
 
     private fun processPayment(person: SplitPersonUiModel, method: String) {

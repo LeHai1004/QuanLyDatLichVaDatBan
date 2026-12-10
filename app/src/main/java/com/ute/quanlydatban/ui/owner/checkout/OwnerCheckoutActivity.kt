@@ -193,13 +193,14 @@ class OwnerCheckoutActivity : AppCompatActivity() {
         val methodText = if (method == "cash") "Tiền mặt" else "Chuyển khoản (VietQR)"
         val amountText = formatMoney(data.finalAmount)
 
-        AlertDialog.Builder(this)
-            .setTitle(R.string.owner_checkout_confirm_dialog_title)
-            .setMessage(getString(R.string.owner_checkout_confirm_dialog_msg, amountText, methodText))
-            .setPositiveButton(R.string.owner_checkout_confirm_dialog_btn_ok) { _, _ ->
-                viewModel.confirmPayment()
-            }
-            .setNegativeButton(R.string.owner_checkout_confirm_dialog_btn_cancel, null)
-            .show()
+        AppDialog.confirm(
+            context = this,
+            title = getString(R.string.owner_checkout_confirm_dialog_title),
+            message = getString(R.string.owner_checkout_confirm_dialog_msg, amountText, methodText),
+            positiveText = getString(R.string.owner_checkout_confirm_dialog_btn_ok),
+            negativeText = getString(R.string.owner_checkout_confirm_dialog_btn_cancel),
+            destructive = false,
+            onPositive = { viewModel.confirmPayment() }
+        )
     }
 }

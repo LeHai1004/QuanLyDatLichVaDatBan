@@ -19,6 +19,7 @@ import com.ute.quanlydatban.data.model.User
 import com.ute.quanlydatban.data.model.WaitlistEntry
 import com.ute.quanlydatban.databinding.ActivityWaitlistBinding
 import com.ute.quanlydatban.ui.customer.booking.BookingActivity
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.WaitlistViewModel
 import java.text.SimpleDateFormat
@@ -238,18 +239,20 @@ class WaitlistActivity : AppCompatActivity() {
     }
 
     private fun showTableAvailableDialog() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.waitlist_field_restaurant)
-            .setMessage(R.string.waitlist_err_table_available)
-            .setPositiveButton(R.string.waitlist_btn_book_now) { _, _ ->
+        AppDialog.info(
+            context = this,
+            title = getString(R.string.waitlist_field_restaurant),
+            message = getString(R.string.waitlist_err_table_available),
+            positiveText = getString(R.string.waitlist_btn_book_now),
+            negativeText = getString(R.string.snackbar_action_close),
+            onPositive = {
                 val intent = Intent(this, BookingActivity::class.java).apply {
                     putExtra("restaurantId", restaurantId)
                 }
                 startActivity(intent)
                 finish()
             }
-            .setNegativeButton(R.string.snackbar_action_close, null)
-            .show()
+        )
     }
 
     private fun setupRecyclerView() {
@@ -266,11 +269,14 @@ class WaitlistActivity : AppCompatActivity() {
     }
 
     private fun showCancelConfirmDialog(entry: WaitlistEntry) {
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.waitlist_cancel_dialog_title))
-            .setMessage(getString(R.string.waitlist_cancel_dialog_msg))
-            .setPositiveButton(getString(R.string.waitlist_cancel_dialog_btn_confirm)) { dialog, _ ->
-                dialog.dismiss()
+        AppDialog.confirm(
+            context = this,
+            title = getString(R.string.waitlist_cancel_dialog_title),
+            message = getString(R.string.waitlist_cancel_dialog_msg),
+            positiveText = getString(R.string.waitlist_cancel_dialog_btn_confirm),
+            negativeText = getString(R.string.split_bill_dialog_btn_cancel),
+            destructive = true,
+            onPositive = {
                 viewModel.cancelWaitlist(entry.id) { success, msg ->
                     if (success) {
                         SnackbarHelper.show(binding.root, getString(R.string.waitlist_cancel_success))
@@ -279,8 +285,7 @@ class WaitlistActivity : AppCompatActivity() {
                     }
                 }
             }
-            .setNegativeButton(getString(R.string.split_bill_dialog_btn_cancel), null)
-            .show()
+        )
     }
 
     private fun observeViewModel() {

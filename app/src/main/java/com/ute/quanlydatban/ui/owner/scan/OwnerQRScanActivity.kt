@@ -33,6 +33,7 @@ import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.ActivityOwnerQrScanBinding
 import com.ute.quanlydatban.ui.owner.checkout.OwnerCheckoutActivity
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.OwnerCheckoutViewModel
 import java.util.concurrent.ExecutorService
@@ -194,29 +195,17 @@ class OwnerQRScanActivity : AppCompatActivity() {
     }
 
     private fun showManualInputDialog() {
-        val input = EditText(this).apply {
-            hint = getString(R.string.owner_scan_manual_dialog_hint)
-            setSingleLine()
-            val padding = (16 * resources.displayMetrics.density).toInt()
-            setPadding(padding, padding, padding, padding)
-        }
-
-        val container = FrameLayout(this)
-        container.addView(input)
-
-        AlertDialog.Builder(this)
-            .setTitle(R.string.owner_scan_manual_dialog_title)
-            .setView(container)
-            .setPositiveButton(R.string.owner_scan_manual_dialog_btn_confirm) { dialog, _ ->
-                val code = input.text.toString().trim()
-                if (code.isNotBlank()) {
-                    isScanningActive = false
-                    viewModel.processTicket(code)
-                }
-                dialog.dismiss()
+        AppDialog.input(
+            context = this,
+            title = getString(R.string.owner_scan_manual_dialog_title),
+            hint = getString(R.string.owner_scan_manual_dialog_hint),
+            positiveText = getString(R.string.owner_scan_manual_dialog_btn_confirm),
+            negativeText = getString(R.string.owner_scan_manual_dialog_btn_cancel),
+            onSubmit = { code ->
+                isScanningActive = false
+                viewModel.processTicket(code)
             }
-            .setNegativeButton(R.string.owner_scan_manual_dialog_btn_cancel, null)
-            .show()
+        )
     }
 
     private fun showScanResult(result: com.ute.quanlydatban.viewmodel.OwnerTicketScanResult) {
@@ -239,32 +228,39 @@ class OwnerQRScanActivity : AppCompatActivity() {
     }
 
     private fun showServingStartedDialog(message: String) {
-        AlertDialog.Builder(this)
-            .setMessage(message)
-            .setCancelable(false)
-            .setPositiveButton(R.string.owner_scan_success_btn_continue) { _, _ ->
+        AppDialog.success(
+            context = this,
+            message = message,
+            buttonText = getString(R.string.owner_scan_success_btn_continue),
+            negativeText = getString(R.string.owner_scan_success_btn_done),
+            cancelable = false,
+            onClick = {
                 viewModel.clearScanMessages()
                 isScanningActive = true
-            }
-            .setNegativeButton(R.string.owner_scan_success_btn_done) { _, _ -> finish() }
-            .show()
+            },
+            onNegative = { finish() }
+        )
     }
 
     private fun showAlreadyServingDialog(bookingId: String, tableName: String) {
-        AlertDialog.Builder(this)
-            .setMessage(getString(R.string.owner_scan_already_serving_msg, tableName))
-            .setCancelable(false)
-            .setPositiveButton(R.string.owner_scan_already_serving_btn_checkout) { _, _ ->
+        AppDialog.info(
+            context = this,
+            title = getString(R.string.owner_table_dialog_title, tableName),
+            message = getString(R.string.owner_scan_already_serving_msg, tableName),
+            positiveText = getString(R.string.owner_scan_already_serving_btn_checkout),
+            negativeText = getString(R.string.owner_scan_already_serving_btn_close),
+            cancelable = false,
+            onPositive = {
                 startActivity(Intent(this, OwnerCheckoutActivity::class.java).apply {
                     putExtra(OwnerCheckoutActivity.EXTRA_BOOKING_ID, bookingId)
                 })
                 finish()
-            }
-            .setNegativeButton(R.string.owner_scan_already_serving_btn_close) { _, _ ->
+            },
+            onNegative = {
                 viewModel.clearScanMessages()
                 isScanningActive = true
             }
-            .show()
+        )
     }
 
     override fun onDestroy() {

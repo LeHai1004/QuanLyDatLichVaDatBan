@@ -23,8 +23,10 @@ object AppDialog {
         title: String = context.getString(R.string.app_dialog_success_title),
         message: String,
         buttonText: String = context.getString(R.string.app_dialog_btn_ok),
+        negativeText: String? = null,
         cancelable: Boolean = false,
-        onClick: (() -> Unit)? = null
+        onClick: (() -> Unit)? = null,
+        onNegative: (() -> Unit)? = null
     ) {
         showDialog(
             context = context,
@@ -35,9 +37,10 @@ object AppDialog {
             message = message,
             positiveText = buttonText,
             positiveBgRes = R.color.booktable_orange,
-            negativeText = null,
+            negativeText = negativeText,
             cancelable = cancelable,
-            onPositive = onClick
+            onPositive = onClick,
+            onNegative = onNegative
         )
     }
 
@@ -110,7 +113,8 @@ object AppDialog {
         positiveText: String = context.getString(R.string.app_dialog_btn_ok),
         negativeText: String? = null,
         cancelable: Boolean = true,
-        onPositive: (() -> Unit)? = null
+        onPositive: (() -> Unit)? = null,
+        onNegative: (() -> Unit)? = null
     ) {
         showDialog(
             context = context,
@@ -123,8 +127,60 @@ object AppDialog {
             positiveBgRes = R.color.booktable_orange,
             negativeText = negativeText,
             cancelable = cancelable,
-            onPositive = onPositive
+            onPositive = onPositive,
+            onNegative = onNegative
         )
+    }
+
+    fun choice(
+        context: Context,
+        title: String,
+        message: String,
+        option1: String,
+        option2: String,
+        cancelText: String = context.getString(R.string.app_dialog_btn_cancel),
+        cancelable: Boolean = true,
+        onOption1: () -> Unit,
+        onOption2: () -> Unit
+    ) {
+        if (!canShow(context)) return
+        val binding = DialogAppBinding.inflate(LayoutInflater.from(context))
+        val dialog = buildCardDialog(context, binding, cancelable)
+
+        styleHeader(
+            context = context,
+            binding = binding,
+            iconRes = R.drawable.ic_dialog_info,
+            iconTintRes = R.color.booktable_orange,
+            iconBgRes = R.color.order_status_cooking_bg,
+            title = title,
+            message = message
+        )
+
+        binding.llDialogButtons.visibility = View.GONE
+        binding.llDialogChoices.visibility = View.VISIBLE
+        binding.btnChoice1.text = option1
+        binding.btnChoice2.text = option2
+        binding.btnChoiceCancel.text = cancelText
+
+        var handled = false
+        binding.btnChoice1.setOnClickListener {
+            if (handled) return@setOnClickListener
+            handled = true
+            dialog.dismiss()
+            onOption1()
+        }
+        binding.btnChoice2.setOnClickListener {
+            if (handled) return@setOnClickListener
+            handled = true
+            dialog.dismiss()
+            onOption2()
+        }
+        binding.btnChoiceCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
     }
 
     fun input(

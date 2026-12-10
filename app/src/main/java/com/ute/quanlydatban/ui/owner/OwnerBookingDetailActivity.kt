@@ -10,12 +10,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.databinding.ActivityOwnerBookingDetailBinding
 import com.ute.quanlydatban.databinding.ItemConfirmDishBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.util.formatMoney
@@ -110,21 +110,21 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
     }
 
     private fun showRejectConfirmDialog() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.owner_booking_reject_dialog_title))
-            .setMessage(getString(R.string.owner_booking_reject_dialog_message))
-            .setPositiveButton(getString(R.string.owner_booking_reject_dialog_btn_confirm)) { dialog, _ ->
-                dialog.dismiss()
+        AppDialog.confirm(
+            context = this,
+            title = getString(R.string.owner_booking_reject_dialog_title),
+            message = getString(R.string.owner_booking_reject_dialog_message),
+            positiveText = getString(R.string.owner_booking_reject_dialog_btn_confirm),
+            negativeText = getString(R.string.owner_booking_reject_dialog_btn_cancel),
+            destructive = true,
+            onPositive = {
                 viewModel.rejectBooking(bookingId) { success ->
                     if (success) {
                         SnackbarHelper.show(binding.root, getString(R.string.owner_booking_reject_success))
                     }
                 }
             }
-            .setNegativeButton(getString(R.string.owner_booking_reject_dialog_btn_cancel)) { dialog, _ ->
-                dialog.dismiss()
-            }
-            .show()
+        )
     }
 
     private fun observeViewModel() {
