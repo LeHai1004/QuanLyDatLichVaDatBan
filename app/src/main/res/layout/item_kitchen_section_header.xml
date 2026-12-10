@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tvSectionTitle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/owner_kitchen_section_margin_top"
+    android:layout_marginBottom="@dimen/owner_kitchen_section_margin_bottom"
+    android:fontFamily="@font/be_vietnam_pro"
+    android:textColor="@color/booktable_orange"
+    android:textSize="@dimen/auth_button_text_size"
+    android:textStyle="bold" />

@@ -5,17 +5,21 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.ute.quanlydatban.data.model.ServiceRequest
+import com.ute.quanlydatban.data.model.ServiceRequestStatus
+import com.ute.quanlydatban.data.repository.OwnerServiceRequestRecord
 import com.ute.quanlydatban.data.repository.ServiceRequestRepository
 
 data class OwnerServiceRequestDisplay(
     val request: ServiceRequest,
+    val bookingId: String = request.bookingId,
+    val customerName: String = "",
     val tableName: String = "",
     val waitingMinutes: Long = 0,
     val tableId: String = request.tableId,
-    val floor: Long? = null
+    val floor: Long? = null,
+    val bookingTimeText: String = ""
 )
 
 class OwnerServiceRequestViewModel(
@@ -32,66 +36,48 @@ class OwnerServiceRequestViewModel(
     val errorMessage: LiveData<String?> = _errorMessage
 
     private var listenerRegistration: ListenerRegistration? = null
+    private var listeningRestaurantId: String = ""
 
     fun startListening(restaurantId: String) {
-        if (restaurantId.isBlank()) return
+        if (restaurantId.isBlank() || (listeningRestaurantId == restaurantId && listenerRegistration != null && _errorMessage.value == null)) {
+            return
+        }
+        stopListening()
+        listeningRestaurantId = restaurantId
         _isLoading.value = true
         _errorMessage.value = null
 
-        stopListening()
-        listenerRegistration = repo.listenOwnerRequests(restaurantId) { result ->
-            _isLoading.value = false
-            result.onSuccess { rawList ->
-                enrichRequests(restaurantId, rawList)
+        listenerRegistration = repo.listenActiveBookingRequests(restaurantId) { result ->
+            result.onSuccess { records ->
+                val now = System.currentTimeMillis()
+                val sorted = records.map { it.toDisplay(now) }
+                    .sortedWith(
+                        compareBy<OwnerServiceRequestDisplay> { it.request.status == ServiceRequestStatus.HANDLED }
+                            .thenByDescending { it.request.createdAt.takeIf { t -> t > 0L } ?: Long.MIN_VALUE }
+                    )
+                _errorMessage.value = null
+                _isLoading.value = false
+                _requests.value = sorted
             }.onFailure { err ->
-                Log.e("OwnerServiceReqVM", "Lỗi listenOwnerRequests: ${err.message}", err)
-                _errorMessage.value = "Không thể tải danh sách yêu cầu phục vụ."
+                Log.e(TAG, "listenActiveBookingRequests failed: ${err.message}", err)
+                _isLoading.value = false
+                _errorMessage.value = ERROR_LOAD
             }
         }
     }
 
-    private fun enrichRequests(restaurantId: String, rawList: List<ServiceRequest>) {
-        if (rawList.isEmpty()) {
-            _requests.value = emptyList()
-            return
-        }
-
-        val firestore = FirebaseFirestore.getInstance()
-        val now = System.currentTimeMillis()
-
-        firestore.collection("restaurants").document(restaurantId)
-            .collection("tables").get()
-            .addOnSuccessListener { tSnap ->
-                val tableMap = tSnap.documents.associate { doc ->
-                    doc.id to Pair(doc.getString("name") ?: doc.id, doc.getLong("floor"))
-                }
-
-                val displayList = rawList.map { req ->
-                    val table = tableMap[req.tableId]
-                    val tName = table?.first ?: req.tableId.ifEmpty { "Bàn chung" }
-                    val diffMs = (now - req.createdAt).coerceAtLeast(0L)
-                    val mins = diffMs / (60 * 1000L)
-                    OwnerServiceRequestDisplay(
-                        request = req,
-                        tableName = tName,
-                        waitingMinutes = mins,
-                        floor = table?.second
-                    )
-                }
-                _requests.value = displayList
-            }
-            .addOnFailureListener {
-                val fallbackList = rawList.map { req ->
-                    val diffMs = (now - req.createdAt).coerceAtLeast(0L)
-                    OwnerServiceRequestDisplay(
-                        request = req,
-                        tableName = req.tableId.ifEmpty { "Bàn chung" },
-                        waitingMinutes = diffMs / (60 * 1000L),
-                        floor = null
-                    )
-                }
-                _requests.value = fallbackList
-            }
+    private fun OwnerServiceRequestRecord.toDisplay(now: Long): OwnerServiceRequestDisplay {
+        val diffMs = (now - request.createdAt).coerceAtLeast(0L)
+        return OwnerServiceRequestDisplay(
+            request = request,
+            bookingId = bookingId,
+            customerName = customerName,
+            tableName = tableName,
+            waitingMinutes = diffMs / (60 * 1000L),
+            tableId = tableId,
+            floor = floor,
+            bookingTimeText = bookingTimeText
+        )
     }
 
     fun markHandled(requestId: String, onResult: (Boolean, String?) -> Unit) {
@@ -99,8 +85,8 @@ class OwnerServiceRequestViewModel(
             result.onSuccess {
                 onResult(true, null)
             }.onFailure { err ->
-                Log.e("OwnerServiceReqVM", "Lỗi markHandled: ${err.message}", err)
-                onResult(false, "Xử lý thất bại. Vui lòng thử lại.")
+                Log.e(TAG, "markHandled failed: ${err.message}", err)
+                onResult(false, ERROR_HANDLE)
             }
         }
     }
@@ -108,6 +94,7 @@ class OwnerServiceRequestViewModel(
     fun stopListening() {
         listenerRegistration?.remove()
         listenerRegistration = null
+        listeningRestaurantId = ""
     }
 
     fun clearError() {
@@ -126,5 +113,11 @@ class OwnerServiceRequestViewModel(
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             return OwnerServiceRequestViewModel(repository) as T
         }
+    }
+
+    companion object {
+        private const val TAG = "OwnerServiceReqVM"
+        const val ERROR_LOAD = "SERVICE_LOAD_FAILED"
+        const val ERROR_HANDLE = "SERVICE_HANDLE_FAILED"
     }
 }

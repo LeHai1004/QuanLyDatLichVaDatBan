@@ -48,6 +48,7 @@ class OwnerServiceRequestFragment : Fragment() {
 
         setupUI()
         observeViewModel()
+        selectTab(showHandled)
         loadRestaurantId()
     }
 
@@ -71,8 +72,8 @@ class OwnerServiceRequestFragment : Fragment() {
 
         adapter = OwnerTableGroupAdapter { row ->
             val args = Bundle().apply {
-                putString(OwnerServiceRequestDetailFragment.ARG_TABLE_ID, row.tableId)
-                putString(OwnerServiceRequestDetailFragment.ARG_TABLE_TITLE, row.title)
+                putString(OwnerServiceRequestDetailFragment.ARG_BOOKING_ID, row.bookingId)
+                putString(OwnerServiceRequestDetailFragment.ARG_BOOKING_TITLE, row.title)
             }
             findNavController().navigate(R.id.ownerServiceRequestDetailFragment, args)
         }
@@ -96,8 +97,10 @@ class OwnerServiceRequestFragment : Fragment() {
         viewModel.isLoading.observe(viewLifecycleOwner) { loading ->
             if (loading) {
                 UiStateHelper.showLoading(binding.layoutStates.root)
+                binding.rvRequests.visibility = View.GONE
+                binding.tvEmptyRequests.visibility = View.GONE
             } else {
-                UiStateHelper.hideAll(binding.layoutStates.root)
+                renderRequests(viewModel.requests.value.orEmpty())
             }
         }
 
@@ -105,7 +108,11 @@ class OwnerServiceRequestFragment : Fragment() {
 
         viewModel.errorMessage.observe(viewLifecycleOwner) { err ->
             if (!err.isNullOrBlank()) {
-                SnackbarHelper.show(binding.root, err) {
+                val message = getString(R.string.owner_service_requests_load_failed)
+                UiStateHelper.showError(binding.layoutStates.root, message)
+                binding.rvRequests.visibility = View.GONE
+                binding.tvEmptyRequests.visibility = View.GONE
+                SnackbarHelper.show(binding.root, message) {
                     if (restaurantId.isNotBlank()) viewModel.startListening(restaurantId)
                 }
                 viewModel.clearError()
@@ -114,39 +121,59 @@ class OwnerServiceRequestFragment : Fragment() {
     }
 
     private fun renderRequests(list: List<com.ute.quanlydatban.viewmodel.OwnerServiceRequestDisplay>) {
-            val selected = list.filter { (it.request.status == ServiceRequestStatus.HANDLED) == showHandled }
-            val groups = selected.groupBy { it.request.tableId }
-                .map { (tableId, items) ->
-                    val latest = items.maxByOrNull { it.request.createdAt }!!
-                    val pending = items.filter { it.request.status != ServiceRequestStatus.HANDLED }
-                    val oldestPending = pending.minOfOrNull { it.request.createdAt }
-                    val ageMinutes = oldestPending?.let { ((System.currentTimeMillis() - it).coerceAtLeast(0L) / 60_000L) } ?: 0L
-                    val floor = latest.floor
-                    val title = if (floor != null) getString(R.string.owner_service_table_title_format, latest.tableName, floor)
-                    else latest.tableName
-                    val latestType = when (latest.request.type) {
-                        ServiceRequestType.WATER -> getString(R.string.service_request_btn_water)
-                        ServiceRequestType.BILL -> getString(R.string.service_request_btn_bill)
-                        else -> getString(R.string.service_request_btn_call_staff)
-                    }
-                    val summary = if (showHandled) getString(R.string.owner_service_handled_count_format, items.size, latestType)
-                    else getString(R.string.owner_service_pending_summary_format, getString(R.string.owner_service_pending_count_format, pending.size), latestType)
-                    OwnerTableGroupRow(
-                        tableId = tableId,
-                        title = title,
-                        summary = summary,
-                        waitText = if (showHandled || oldestPending == null) getString(R.string.owner_service_wait_hidden) else formatWait(oldestPending, ageMinutes),
-                        count = if (showHandled) items.size else pending.size
+        if (viewModel.isLoading.value == true || viewModel.errorMessage.value != null) return
+        val selected = list.filter { (it.request.status == ServiceRequestStatus.HANDLED) == showHandled }
+        val groups = selected.groupBy { it.bookingId }
+            .mapNotNull { (bookingId, items) ->
+                val latest = items.maxByOrNull { it.request.createdAt } ?: return@mapNotNull null
+                val pending = items.filter { it.request.status != ServiceRequestStatus.HANDLED }
+                val oldestPending = pending.minOfOrNull { it.request.createdAt }
+                val ageMinutes = oldestPending?.let { ((System.currentTimeMillis() - it).coerceAtLeast(0L) / 60_000L) } ?: 0L
+                val customerName = latest.customerName.ifBlank {
+                    getString(R.string.owner_booking_guest_fallback, bookingId.takeLast(4))
+                }
+                val tableName = latest.tableName.ifEmpty { getString(R.string.owner_service_table_fallback) }
+                val tableLabel = latest.floor?.let { floor ->
+                    getString(R.string.owner_service_table_title_format, tableName, floor)
+                } ?: getString(R.string.owner_booking_table_only_format, tableName)
+                val subtitle = if (latest.bookingTimeText.isNotBlank()) {
+                    getString(
+                        R.string.owner_booking_meta_format,
+                        tableLabel,
+                        getString(R.string.owner_booking_time_format, latest.bookingTimeText)
                     )
+                } else {
+                    tableLabel
                 }
-                .sortedBy { row ->
-                    val tableItems = selected.filter { it.request.tableId == row.tableId && it.request.status != ServiceRequestStatus.HANDLED }
-                    tableItems.minOfOrNull { it.request.createdAt } ?: Long.MAX_VALUE
+                val latestType = when (latest.request.type) {
+                    ServiceRequestType.WATER -> getString(R.string.service_request_btn_water)
+                    ServiceRequestType.BILL -> getString(R.string.service_request_btn_bill)
+                    else -> getString(R.string.service_request_btn_call_staff)
                 }
-            adapter.submitList(groups)
-            val loading = viewModel.isLoading.value ?: false
-            binding.tvEmptyRequests.visibility = if (!loading && groups.isEmpty()) View.VISIBLE else View.GONE
-            binding.rvRequests.visibility = if (!loading && groups.isNotEmpty()) View.VISIBLE else View.GONE
+                val summary = if (showHandled) getString(R.string.owner_service_handled_count_format, items.size, latestType)
+                else getString(R.string.owner_service_pending_summary_format, getString(R.string.owner_service_pending_count_format, pending.size), latestType)
+                val sortTimestamp = if (showHandled) {
+                    items.mapNotNull { (it.request.handledAt.takeIf { t -> t > 0L } ?: it.request.createdAt).takeIf { t -> t > 0L } }
+                        .maxOrNull() ?: Long.MIN_VALUE
+                } else {
+                    pending.mapNotNull { it.request.createdAt.takeIf { t -> t > 0L } }.maxOrNull() ?: Long.MIN_VALUE
+                }
+                OwnerTableGroupRow(
+                    bookingId = bookingId,
+                    tableId = latest.tableId,
+                    title = customerName,
+                    subtitle = subtitle,
+                    summary = summary,
+                    waitText = if (showHandled || oldestPending == null) getString(R.string.owner_service_wait_hidden) else formatWait(oldestPending, ageMinutes),
+                    count = if (showHandled) items.size else pending.size
+                ) to sortTimestamp
+            }
+            .sortedByDescending { it.second }
+            .map { it.first }
+        adapter.submitList(groups)
+        binding.tvEmptyRequests.visibility = if (groups.isEmpty()) View.VISIBLE else View.GONE
+        binding.rvRequests.visibility = if (groups.isNotEmpty()) View.VISIBLE else View.GONE
+        UiStateHelper.hideAll(binding.layoutStates.root)
     }
 
     private fun formatWait(createdAt: Long, minutes: Long): String = when {

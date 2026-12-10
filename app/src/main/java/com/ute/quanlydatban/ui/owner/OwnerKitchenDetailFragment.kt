@@ -10,6 +10,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.OrderItemStatus
+import com.ute.quanlydatban.data.repository.OrderRepository
 import com.ute.quanlydatban.databinding.FragmentOwnerKitchenDetailBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
@@ -33,7 +34,7 @@ class OwnerKitchenDetailFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        binding.tvTitle.text = requireArguments().getString(ARG_TABLE_TITLE).orEmpty()
+        binding.tvTitle.text = requireArguments().getString(ARG_BOOKING_TITLE).orEmpty()
         binding.btnBack.setOnClickListener { findNavController().navigateUp() }
         adapter = OwnerKitchenAdapter { item, nextStatus ->
             viewModel.transitionStatus(item, nextStatus) { success, error ->
@@ -50,8 +51,8 @@ class OwnerKitchenDetailFragment : Fragment() {
             if (loading) UiStateHelper.showLoading(binding.layoutStates.root) else renderItems(rows)
         }
         viewModel.kitchenItems.observe(viewLifecycleOwner) { all ->
-            rows = all.filter { it.tableId == requireArguments().getString(ARG_TABLE_ID).orEmpty() }
-                .sortedByDescending { it.createdAt }
+            val bookingId = requireArguments().getString(ARG_BOOKING_ID).orEmpty()
+            rows = all.filter { it.bookingId == bookingId }
             renderItems(rows)
             if (!completedAndReturned && requireArguments().getBoolean(ARG_OPENED_FROM_ACTIVE) && rows.isNotEmpty() &&
                 rows.all { OrderItemStatus.from(it.orderItem.status) == OrderItemStatus.SERVED }
@@ -72,9 +73,21 @@ class OwnerKitchenDetailFragment : Fragment() {
 
     private fun renderItems(items: List<KitchenItemDisplay>) {
         if (viewModel.isLoading.value == true || viewModel.errorMessage.value != null) return
-        adapter.submitList(items)
-        binding.rvKitchenItems.visibility = if (items.isNotEmpty()) View.VISIBLE else View.GONE
-        binding.tvEmptyKitchen.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        val preOrderItems = items.filter { it.sourceText != OrderRepository.SOURCE_TABLE }
+        val tableOrderItems = items.filter { it.sourceText == OrderRepository.SOURCE_TABLE }
+        val detailRows = buildList {
+            if (preOrderItems.isNotEmpty()) {
+                add(KitchenDetailRow.Header(getString(R.string.owner_kitchen_section_preorder)))
+                preOrderItems.forEach { add(KitchenDetailRow.Dish(it)) }
+            }
+            if (tableOrderItems.isNotEmpty()) {
+                add(KitchenDetailRow.Header(getString(R.string.owner_kitchen_section_table)))
+                tableOrderItems.forEach { add(KitchenDetailRow.Dish(it)) }
+            }
+        }
+        adapter.submitList(detailRows)
+        binding.rvKitchenItems.visibility = if (detailRows.isNotEmpty()) View.VISIBLE else View.GONE
+        binding.tvEmptyKitchen.visibility = if (detailRows.isEmpty()) View.VISIBLE else View.GONE
         UiStateHelper.hideAll(binding.layoutStates.root)
     }
 
@@ -113,8 +126,8 @@ class OwnerKitchenDetailFragment : Fragment() {
     }
 
     companion object {
-        const val ARG_TABLE_ID = "tableId"
-        const val ARG_TABLE_TITLE = "tableTitle"
+        const val ARG_BOOKING_ID = "bookingId"
+        const val ARG_BOOKING_TITLE = "bookingTitle"
         const val ARG_OPENED_FROM_ACTIVE = "openedFromActive"
     }
 }

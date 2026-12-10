@@ -742,4 +742,6 @@
     <dimen name="home_notification_badge_size">18dp</dimen>
     <dimen name="home_notification_badge_padding">4dp</dimen>
     <dimen name="home_notification_badge_text_size">10sp</dimen>
+    <dimen name="owner_kitchen_section_margin_top">12dp</dimen>
+    <dimen name="owner_kitchen_section_margin_bottom">8dp</dimen>
 </resources>

@@ -6,8 +6,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ute.quanlydatban.databinding.ItemOwnerTableGroupBinding
 
 data class OwnerTableGroupRow(
+    val bookingId: String,
     val tableId: String,
     val title: String,
+    val subtitle: String = "",
     val summary: String,
     val waitText: String,
     val count: Int
@@ -34,6 +36,8 @@ class OwnerTableGroupAdapter(
     inner class GroupHolder(private val binding: ItemOwnerTableGroupBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(row: OwnerTableGroupRow) {
             binding.tvGroupTable.text = row.title
+            binding.tvGroupMeta.text = row.subtitle
+            binding.tvGroupMeta.visibility = if (row.subtitle.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
             binding.tvGroupSummary.text = row.summary
             binding.tvGroupWait.text = row.waitText
             binding.tvGroupWait.visibility = if (row.waitText.isBlank()) android.view.View.GONE else android.view.View.VISIBLE

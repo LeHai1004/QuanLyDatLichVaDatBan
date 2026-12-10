@@ -40,8 +40,8 @@ class OwnerKitchenFragment : Fragment() {
             findNavController().navigate(
                 R.id.ownerKitchenDetailFragment,
                 Bundle().apply {
-                    putString(OwnerKitchenDetailFragment.ARG_TABLE_ID, row.tableId)
-                    putString(OwnerKitchenDetailFragment.ARG_TABLE_TITLE, row.title)
+                    putString(OwnerKitchenDetailFragment.ARG_BOOKING_ID, row.bookingId)
+                    putString(OwnerKitchenDetailFragment.ARG_BOOKING_TITLE, row.title)
                     putBoolean(OwnerKitchenDetailFragment.ARG_OPENED_FROM_ACTIVE, selectedTab == OwnerKitchenViewModel.TAB_ACTIVE)
                 }
             )
@@ -53,7 +53,7 @@ class OwnerKitchenFragment : Fragment() {
         binding.tvTabDone.setOnClickListener { selectTab(OwnerKitchenViewModel.TAB_DONE) }
         binding.layoutStates.btnRetry.setOnClickListener { loadRestaurantId() }
         observeViewModel()
-        selectTab(OwnerKitchenViewModel.TAB_ACTIVE)
+        selectTab(selectedTab)
         loadRestaurantId()
     }
 
@@ -87,9 +87,9 @@ class OwnerKitchenFragment : Fragment() {
 
     private fun renderGroups(items: List<KitchenItemDisplay>) {
         if (viewModel.isLoading.value == true || viewModel.errorMessage.value != null) return
-        val groups = items.groupBy { it.tableId }
-            .mapNotNull { (tableId, tableItems) ->
-                val activeItems = tableItems.filter { OrderItemStatus.from(it.orderItem.status) != OrderItemStatus.SERVED }
+        val groups = items.groupBy { it.bookingId }
+            .mapNotNull { (bookingId, bookingItems) ->
+                val activeItems = bookingItems.filter { OrderItemStatus.from(it.orderItem.status) != OrderItemStatus.SERVED }
                 val isDone = activeItems.isEmpty()
                 if ((selectedTab == OwnerKitchenViewModel.TAB_DONE) != isDone) return@mapNotNull null
                 val unfinishedCount = activeItems.size
@@ -98,23 +98,41 @@ class OwnerKitchenFragment : Fragment() {
                     status == OrderItemStatus.WAITING || status == OrderItemStatus.COOKING
                 }
                 val oldest = activeItems.mapNotNull { it.createdAt.takeIf { timestamp -> timestamp > 0L } }.minOrNull()
-                val title = tableItems.firstOrNull()?.let { item ->
-                    getString(R.string.owner_service_table_title_format, item.tableName, item.floor ?: 1L)
-                } ?: return@mapNotNull null
+                val firstItem = bookingItems.firstOrNull() ?: return@mapNotNull null
+                val customerName = firstItem.customerName.ifBlank {
+                    getString(R.string.owner_booking_guest_fallback, bookingId.takeLast(4))
+                }
+                val tableLabel = firstItem.floor?.let { floor ->
+                    getString(R.string.owner_service_table_title_format, firstItem.tableName, floor)
+                } ?: getString(R.string.owner_booking_table_only_format, firstItem.tableName)
+                val subtitle = if (firstItem.bookingTimeText.isNotBlank()) {
+                    getString(
+                        R.string.owner_booking_meta_format,
+                        tableLabel,
+                        getString(R.string.owner_booking_time_format, firstItem.bookingTimeText)
+                    )
+                } else {
+                    tableLabel
+                }
                 val waitText = oldest?.let(::formatWait).orEmpty()
+                val sortTimestamp = if (selectedTab == OwnerKitchenViewModel.TAB_DONE) {
+                    bookingItems.mapNotNull { it.createdAt.takeIf { timestamp -> timestamp > 0L } }.maxOrNull() ?: Long.MIN_VALUE
+                } else {
+                    activeItems.mapNotNull { it.createdAt.takeIf { timestamp -> timestamp > 0L } }.maxOrNull() ?: Long.MIN_VALUE
+                }
                 OwnerTableGroupRow(
-                    tableId = tableId,
-                    title = title,
+                    bookingId = bookingId,
+                    tableId = firstItem.tableId,
+                    title = customerName,
+                    subtitle = subtitle,
                     summary = getString(R.string.owner_kitchen_waiting_count, waitingCount),
                     waitText = if (selectedTab == OwnerKitchenViewModel.TAB_DONE || waitText.isBlank()) ""
                     else getString(R.string.owner_kitchen_wait_longest, waitText),
                     count = unfinishedCount
-                )
+                ) to sortTimestamp
             }
-            .sortedBy { row ->
-                val itemsOnTable = items.filter { it.tableId == row.tableId && OrderItemStatus.from(it.orderItem.status) != OrderItemStatus.SERVED }
-                itemsOnTable.mapNotNull { it.createdAt.takeIf { timestamp -> timestamp > 0L } }.minOrNull() ?: Long.MAX_VALUE
-            }
+            .sortedByDescending { it.second }
+            .map { it.first }
         adapter.submitList(groups)
         binding.rvKitchen.visibility = if (groups.isNotEmpty()) View.VISIBLE else View.GONE
         binding.tvEmptyKitchen.visibility = if (groups.isEmpty()) View.VISIBLE else View.GONE

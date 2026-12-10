@@ -49,7 +49,10 @@ class OwnerServiceRequestAdapter(
             val context = binding.root.context
             val req = item.request
 
-            binding.tvTableName.text = item.tableName.ifEmpty { "Bàn chung" }
+            val tableName = item.tableName.ifEmpty { context.getString(R.string.owner_service_table_fallback) }
+            binding.tvTableName.text = item.floor?.let { floor ->
+                context.getString(R.string.owner_service_table_title_format, tableName, floor)
+            } ?: tableName
             val ageMinutes = ((System.currentTimeMillis() - req.createdAt).coerceAtLeast(0L)) / 60_000L
             binding.tvSentAt.text = context.getString(
                 R.string.owner_service_sent_at_format,
