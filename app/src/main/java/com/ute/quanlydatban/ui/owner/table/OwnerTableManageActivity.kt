@@ -2,7 +2,6 @@ package com.ute.quanlydatban.ui.owner.table
 
 import android.os.Bundle
 import android.view.View
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
@@ -11,6 +10,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.databinding.ActivityOwnerTableManageBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.OwnerTableManageViewModel
 
@@ -42,8 +42,9 @@ class OwnerTableManageActivity : AppCompatActivity() {
         val defaultFloor = intent.getLongExtra(EXTRA_DEFAULT_FLOOR, 1L)
 
         if (restaurantId.isBlank()) {
-            Toast.makeText(this, "Thiếu thông tin nhà hàng", Toast.LENGTH_SHORT).show()
-            finish()
+            AppDialog.error(this, message = getString(R.string.owner_table_missing_restaurant_id)) {
+                finish()
+            }
             return
         }
 
@@ -133,15 +134,17 @@ class OwnerTableManageActivity : AppCompatActivity() {
 
         viewModel.saveSuccess.observe(this) { success ->
             if (success) {
-                Toast.makeText(this, getString(R.string.owner_table_save_success), Toast.LENGTH_SHORT).show()
-                finish()
+                binding.btnSave.isEnabled = false
+                SnackbarHelper.showSuccess(binding.root, getString(R.string.owner_table_save_success))
+                binding.root.postDelayed({ if (!isFinishing) finish() }, 900)
             }
         }
 
         viewModel.deleteSuccess.observe(this) { success ->
             if (success) {
-                Toast.makeText(this, getString(R.string.owner_table_delete_success), Toast.LENGTH_SHORT).show()
-                finish()
+                binding.btnDelete.isEnabled = false
+                SnackbarHelper.showSuccess(binding.root, getString(R.string.owner_table_delete_success))
+                binding.root.postDelayed({ if (!isFinishing) finish() }, 900)
             }
         }
     }

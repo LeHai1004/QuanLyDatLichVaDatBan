@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.databinding.ActivityReviewBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.ReviewViewModel
 
@@ -52,8 +53,9 @@ class ReviewActivity : AppCompatActivity() {
         val time = intent.getStringExtra(EXTRA_BOOKING_TIME).orEmpty()
 
         if (bookingId.isBlank()) {
-            Toast.makeText(this, "Không tìm thấy mã đặt bàn để đánh giá", Toast.LENGTH_SHORT).show()
-            finish()
+            AppDialog.error(this, message = getString(R.string.review_missing_booking_id)) {
+                finish()
+            }
             return
         }
 
@@ -155,8 +157,9 @@ class ReviewActivity : AppCompatActivity() {
 
         viewModel.submitSuccess.observe(this) { success ->
             if (success) {
-                Toast.makeText(this, getString(R.string.review_success), Toast.LENGTH_SHORT).show()
-                finish()
+                binding.btnSubmitReview.isEnabled = false
+                SnackbarHelper.showSuccess(binding.root, getString(R.string.review_success))
+                binding.root.postDelayed({ if (!isFinishing) finish() }, 900)
             }
         }
     }

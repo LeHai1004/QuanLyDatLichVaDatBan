@@ -2,8 +2,47 @@
     <!-- Base application theme. -->
     <style name="Base.Theme.QuanLyDatBan" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/booktable_orange</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.BookTable.AlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.BookTable.AlertDialog</item>
     </style>
 
     <style name="Theme.QuanLyDatBan" parent="Base.Theme.QuanLyDatBan" />
+
+    <style name="ThemeOverlay.BookTable.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorPrimary">@color/booktable_orange</item>
+        <item name="colorSurface">@color/booktable_surface</item>
+        <item name="colorOnSurface">@color/booktable_dark</item>
+        <item name="alertDialogStyle">@style/Widget.BookTable.AlertDialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.BookTable.DialogTitle</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.BookTable.DialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.BookTable.DialogButton.Muted</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.BookTable.DialogButton</item>
+    </style>
+
+    <style name="Widget.BookTable.AlertDialog" parent="MaterialAlertDialog.Material3">
+        <item name="shapeAppearance">@style/ShapeAppearance.BookTable.Dialog</item>
+    </style>
+
+    <style name="ShapeAppearance.BookTable.Dialog" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/app_dialog_corner_radius</item>
+    </style>
+
+    <style name="TextAppearance.BookTable.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:textColor">@color/booktable_dark</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.BookTable.DialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:textColor">@color/booktable_orange</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.BookTable.DialogButton.Muted" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:textColor">@color/booktable_muted</item>
+    </style>
 </resources>

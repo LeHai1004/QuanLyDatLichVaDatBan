@@ -283,11 +283,7 @@ class HistoryFragment : Fragment() {
                 }
 
                 if (rebook.droppedItemCount > 0 || rebook.hasPriceChanges) {
-                    android.widget.Toast.makeText(
-                        requireContext(),
-                        getString(R.string.history_rebook_items_changed),
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
+                    SnackbarHelper.show(binding.root, getString(R.string.history_rebook_items_changed))
                 }
 
                 val res = rebook.restaurant

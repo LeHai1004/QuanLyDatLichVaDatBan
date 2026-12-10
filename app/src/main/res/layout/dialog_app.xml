@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:cardBackgroundColor="@color/booktable_surface"
+    app:cardCornerRadius="@dimen/app_dialog_corner_radius"
+    app:cardElevation="6dp"
+    app:strokeWidth="0dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="@dimen/app_dialog_padding">
+
+        <FrameLayout
+            android:id="@+id/flIconContainer"
+            android:layout_width="@dimen/app_dialog_icon_container_size"
+            android:layout_height="@dimen/app_dialog_icon_container_size"
+            android:background="@drawable/bg_dialog_circle">
+
+            <ImageView
+                android:id="@+id/ivDialogIcon"
+                android:layout_width="@dimen/app_dialog_icon_size"
+                android:layout_height="@dimen/app_dialog_icon_size"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                tools:src="@drawable/ic_confirm_check" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tvDialogTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:gravity="center"
+            android:textColor="@color/booktable_dark"
+            android:textSize="@dimen/detail_section_title_size"
+            android:textStyle="bold"
+            tools:text="Thành công" />
+
+        <TextView
+            android:id="@+id/tvDialogMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/auth_body_text_size"
+            tools:text="Thao tác đã hoàn tất." />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilDialogInput"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:visibility="gone"
+            app:boxCornerRadiusBottomEnd="@dimen/app_dialog_button_radius"
+            app:boxCornerRadiusBottomStart="@dimen/app_dialog_button_radius"
+            app:boxCornerRadiusTopEnd="@dimen/app_dialog_button_radius"
+            app:boxCornerRadiusTopStart="@dimen/app_dialog_button_radius"
+            app:boxStrokeColor="@color/booktable_orange">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etDialogInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:inputType="text"
+                android:maxLines="1"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/auth_body_text_size" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDialogNegative"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/app_dialog_button_height"
+                android:layout_marginEnd="@dimen/app_dialog_button_gap"
+                android:layout_weight="1"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:textColor="@color/booktable_muted"
+                android:textSize="@dimen/auth_body_text_size"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:cornerRadius="@dimen/app_dialog_button_radius"
+                app:strokeColor="@color/booktable_border"
+                tools:text="Hủy"
+                tools:visibility="visible" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDialogPositive"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/app_dialog_button_height"
+                android:layout_weight="1"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:textColor="@color/booktable_surface"
+                android:textSize="@dimen/auth_body_text_size"
+                android:textStyle="bold"
+                app:backgroundTint="@color/booktable_orange"
+                app:cornerRadius="@dimen/app_dialog_button_radius"
+                tools:text="Đã hiểu" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

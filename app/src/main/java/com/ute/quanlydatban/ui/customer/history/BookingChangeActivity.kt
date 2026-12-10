@@ -4,7 +4,6 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Bundle
 import android.view.View
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
@@ -16,6 +15,7 @@ import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.ActivityBookingChangeBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.BookingChangeViewModel
 import java.text.SimpleDateFormat
@@ -46,8 +46,9 @@ class BookingChangeActivity : AppCompatActivity() {
 
         val bookingId = intent.getStringExtra(EXTRA_BOOKING_ID).orEmpty()
         if (bookingId.isBlank()) {
-            Toast.makeText(this, "Không tìm thấy mã đơn đặt bàn", Toast.LENGTH_SHORT).show()
-            finish()
+            AppDialog.error(this, message = getString(R.string.booking_change_missing_id)) {
+                finish()
+            }
             return
         }
 
@@ -164,15 +165,17 @@ class BookingChangeActivity : AppCompatActivity() {
 
         viewModel.changeSuccess.observe(this) { success ->
             if (success) {
-                Toast.makeText(this, getString(R.string.booking_change_success), Toast.LENGTH_SHORT).show()
-                finish()
+                AppDialog.success(this, message = getString(R.string.booking_change_success)) {
+                    finish()
+                }
             }
         }
 
         viewModel.cancelSuccess.observe(this) { success ->
             if (success) {
-                Toast.makeText(this, getString(R.string.booking_cancel_success), Toast.LENGTH_SHORT).show()
-                finish()
+                AppDialog.success(this, message = getString(R.string.booking_cancel_success)) {
+                    finish()
+                }
             }
         }
     }
