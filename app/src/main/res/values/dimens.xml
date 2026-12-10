@@ -751,4 +751,6 @@
     <dimen name="service_request_subtext_size">11sp</dimen>
     <dimen name="table_order_track_button_size">40dp</dimen>
     <dimen name="table_order_badge_size">18dp</dimen>
+    <dimen name="booking_time_chip_icon_padding">6dp</dimen>
+    <dimen name="booking_time_chip_icon_size">14dp</dimen>
 </resources>
