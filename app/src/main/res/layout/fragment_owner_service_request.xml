@@ -82,7 +82,7 @@
         android:id="@+id/tvEmptyRequests"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/owner_service_empty"
+        android:text="@string/owner_active_bookings_empty"
         android:textColor="@color/booktable_dark"
         android:textSize="@dimen/state_empty_text_size"
         android:textStyle="bold"

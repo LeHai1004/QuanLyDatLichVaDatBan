@@ -81,7 +81,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="@font/be_vietnam_pro"
-        android:text="@string/owner_kitchen_empty_simple"
+        android:text="@string/owner_active_bookings_empty"
         android:textColor="@color/booktable_dark"
         android:textSize="@dimen/state_empty_text_size"
         android:textStyle="bold"

@@ -15,10 +15,13 @@ import com.ute.quanlydatban.data.repository.OrderRepository
 
 data class KitchenItemDisplay(
     val orderItem: OrderItem,
+    val bookingId: String = orderItem.bookingId,
+    val customerName: String = "",
     val tableName: String = "",
     val sourceText: String = "",
     val tableId: String = "",
     val floor: Long? = null,
+    val bookingTimeText: String = "",
     val createdAt: Long = 0L
 )
 
@@ -49,13 +52,18 @@ class OwnerKitchenViewModel(
         _errorMessage.value = null
         listenerRegistration = kitchenRepository.listenRestaurantItems(restaurantId) { result ->
             result.onSuccess { records ->
-                _kitchenItems.postValue(records.map { it.toDisplayItem() })
-                _isLoading.postValue(false)
-                _errorMessage.postValue(null)
+                val sorted = records.map { it.toDisplayItem() }
+                    .sortedWith(
+                        compareBy<KitchenItemDisplay> { OrderItemStatus.from(it.orderItem.status) == OrderItemStatus.SERVED }
+                            .thenByDescending { it.createdAt.takeIf { t -> t > 0L } ?: Long.MIN_VALUE }
+                    )
+                _errorMessage.value = null
+                _isLoading.value = false
+                _kitchenItems.value = sorted
             }.onFailure { error ->
                 Log.e(TAG, "Kitchen snapshot failed", error)
-                _isLoading.postValue(false)
-                _errorMessage.postValue(ERROR_LOAD)
+                _isLoading.value = false
+                _errorMessage.value = ERROR_LOAD
             }
         }
     }
@@ -66,10 +74,13 @@ class OwnerKitchenViewModel(
 
     private fun KitchenOrderRecord.toDisplayItem() = KitchenItemDisplay(
         orderItem = orderItem,
+        bookingId = bookingId,
+        customerName = customerName,
         tableName = tableName,
         sourceText = orderItem.source,
         tableId = tableId,
         floor = floor,
+        bookingTimeText = bookingTimeText,
         createdAt = createdAt
     )
 

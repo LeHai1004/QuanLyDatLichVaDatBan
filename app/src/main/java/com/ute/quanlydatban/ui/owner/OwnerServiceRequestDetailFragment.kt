@@ -32,11 +32,11 @@ class OwnerServiceRequestDetailFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        binding.tvTitle.text = requireArguments().getString(ARG_TABLE_TITLE).orEmpty()
+        binding.tvTitle.text = requireArguments().getString(ARG_BOOKING_TITLE).orEmpty()
         binding.btnBack.setOnClickListener { findNavController().navigateUp() }
         adapter = OwnerServiceRequestAdapter { item ->
-            viewModel.markHandled(item.request.id) { success, error ->
-                if (!success) SnackbarHelper.show(binding.root, error ?: getString(R.string.owner_service_handle_failed))
+            viewModel.markHandled(item.request.id) { success, _ ->
+                if (!success) SnackbarHelper.show(binding.root, getString(R.string.owner_service_handle_failed))
             }
         }
         binding.rvRequests.layoutManager = LinearLayoutManager(requireContext())
@@ -49,9 +49,8 @@ class OwnerServiceRequestDetailFragment : Fragment() {
             if (loading) UiStateHelper.showLoading(binding.layoutStates.root) else UiStateHelper.hideAll(binding.layoutStates.root)
         }
         viewModel.requests.observe(viewLifecycleOwner) { all ->
-            val tableId = requireArguments().getString(ARG_TABLE_ID).orEmpty()
-            val rows = all.filter { it.request.tableId == tableId }
-                .sortedByDescending { it.request.createdAt }
+            val bookingId = requireArguments().getString(ARG_BOOKING_ID).orEmpty()
+            val rows = all.filter { it.bookingId == bookingId }
             val pending = rows.filter { it.request.status != ServiceRequestStatus.HANDLED }
             if (pending.isNotEmpty()) hasPendingItems = true
             if (hasPendingItems && pending.isEmpty() && !viewModel.isLoading.value.orFalse()) {
@@ -66,7 +65,7 @@ class OwnerServiceRequestDetailFragment : Fragment() {
         }
         viewModel.errorMessage.observe(viewLifecycleOwner) { message ->
             if (!message.isNullOrBlank()) {
-                SnackbarHelper.show(binding.root, message)
+                SnackbarHelper.show(binding.root, getString(R.string.owner_service_requests_load_failed))
                 viewModel.clearError()
             }
         }
@@ -102,7 +101,7 @@ class OwnerServiceRequestDetailFragment : Fragment() {
     private fun Boolean?.orFalse() = this ?: false
 
     companion object {
-        const val ARG_TABLE_ID = "tableId"
-        const val ARG_TABLE_TITLE = "tableTitle"
+        const val ARG_BOOKING_ID = "bookingId"
+        const val ARG_BOOKING_TITLE = "bookingTitle"
     }
 }

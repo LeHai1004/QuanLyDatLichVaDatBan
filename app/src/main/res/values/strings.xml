@@ -1259,4 +1259,16 @@
     <string name="customer_notification_badge_error">Không thể cập nhật số thông báo chưa đọc.</string>
     <string name="history_status_overdue">Quá giờ</string>
     <string name="owner_booking_error_past_time">Lịch hẹn đã quá giờ, không thể xác nhận</string>
+    <string name="owner_active_bookings_empty">Chưa có lượt nào đang phục vụ</string>
+    <string name="owner_booking_guest_fallback">Khách #%1$s</string>
+    <string name="owner_booking_guest_walkin">Khách vãng lai</string>
+    <string name="owner_booking_meta_format">%1$s · %2$s</string>
+    <string name="owner_booking_time_format">Đến lúc %1$s</string>
+    <string name="owner_booking_table_only_format">Bàn %1$s</string>
+    <string name="owner_kitchen_section_preorder">Đặt trước</string>
+    <string name="owner_kitchen_section_table">Gọi thêm tại bàn</string>
+    <string name="owner_kitchen_item_sent_time_format">Gửi lúc %1$s</string>
+    <string name="owner_kitchen_item_time_pattern">HH:mm</string>
+    <string name="owner_service_table_fallback">Bàn chung</string>
+    <string name="owner_service_requests_load_failed">Không thể tải danh sách yêu cầu phục vụ.</string>
 </resources>
