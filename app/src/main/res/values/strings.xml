@@ -1301,4 +1301,8 @@
     <string name="table_order_empty_selection">Vui lòng chọn ít nhất 1 món ăn.</string>
     <string name="table_order_invalid_selection">Vui lòng chọn ít nhất 1 món ăn hợp lệ.</string>
     <string name="table_order_submit_failed">Gửi order thất bại. Vui lòng thử lại.</string>
+    <string name="booking_time_other">Giờ khác</string>
+    <string name="booking_custom_time_picker_title">Chọn giờ đặt bàn</string>
+    <string name="booking_error_min_lead_time">Giờ đặt phải sau giờ hiện tại ít nhất 30 phút</string>
+    <string name="booking_error_outside_hours_format">Quán mở cửa từ %1$s đến %2$s</string>
 </resources>

@@ -8,10 +8,13 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.FragmentBookingBinding
@@ -20,6 +23,7 @@ import com.ute.quanlydatban.viewmodel.BookingViewModel
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
 class BookingFragment : Fragment() {
 
@@ -92,10 +96,11 @@ class BookingFragment : Fragment() {
         val container = binding.llDateOptions
         container.removeAllViews()
 
-        val calendar = Calendar.getInstance()
-        val fullDateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-        val dayNumFormat = SimpleDateFormat("dd", Locale.getDefault())
-        val monthYearFormat = SimpleDateFormat("'Tháng' MM, yyyy", Locale("vi", "VN"))
+        val vnTimeZone = TimeZone.getTimeZone("Asia/Ho_Chi_Minh")
+        val calendar = Calendar.getInstance(vnTimeZone)
+        val fullDateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).apply { timeZone = vnTimeZone }
+        val dayNumFormat = SimpleDateFormat("dd", Locale.getDefault()).apply { timeZone = vnTimeZone }
+        val monthYearFormat = SimpleDateFormat("'Tháng' MM, yyyy", Locale("vi", "VN")).apply { timeZone = vnTimeZone }
 
         binding.tvMonthYear.text = monthYearFormat.format(calendar.time)
 
@@ -221,14 +226,57 @@ class BookingFragment : Fragment() {
             timeViews.add(timeStr to chip)
         }
 
-        // Mặc định chọn 18:30 như Figma nếu chưa chọn
+        val clockIconSize = resources.getDimensionPixelSize(R.dimen.booking_time_chip_icon_size)
+        val clockDrawable = ContextCompat.getDrawable(requireContext(), R.drawable.ic_clock)?.mutate()?.apply {
+            setBounds(0, 0, clockIconSize, clockIconSize)
+        }
+        val customTimeChip = TextView(requireContext()).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                resources.getDimensionPixelSize(R.dimen.booking_chip_height)
+            )
+            text = getString(R.string.booking_time_other)
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setPadding(
+                resources.getDimensionPixelSize(R.dimen.booking_chip_padding_h),
+                0,
+                resources.getDimensionPixelSize(R.dimen.booking_chip_padding_h),
+                0
+            )
+            compoundDrawablePadding = resources.getDimensionPixelSize(R.dimen.booking_time_chip_icon_padding)
+            setCompoundDrawables(clockDrawable, null, null, null)
+            setBackgroundResource(R.drawable.bg_booking_chip_normal)
+            setTextColor(ContextCompat.getColor(requireContext(), R.color.booktable_muted))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                openCustomTimePicker()
+            }
+        }
+        container.addView(customTimeChip)
+
         if (viewModel.selectedTime.value == null) {
-            viewModel.setTime("18:30")
+            val date = viewModel.selectedDate.value
+            val defaultTime = if (viewModel.validateTimeSelection(date, "18:30") == null) {
+                "18:30"
+            } else {
+                timeSlots.firstOrNull { viewModel.validateTimeSelection(date, it) == null }.orEmpty()
+            }
+            viewModel.setTime(defaultTime)
         }
 
-        viewModel.selectedTime.observe(viewLifecycleOwner) { selected ->
+        fun updateChips() {
+            val selected = viewModel.selectedTime.value.orEmpty()
+            val date = viewModel.selectedDate.value
+            val res = viewModel.restaurant.value
+
             timeViews.forEach { (timeStr, chip) ->
-                val isSelected = timeStr == selected
+                val isValid = viewModel.validateTimeSelection(date, timeStr, res) == null
+                val isSelected = isValid && timeStr == selected
+                chip.isEnabled = isValid
+                chip.isClickable = isValid
+                chip.alpha = if (isValid) 1.0f else 0.4f
                 if (isSelected) {
                     chip.setBackgroundResource(R.drawable.bg_booking_chip_selected)
                     chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.white))
@@ -239,7 +287,72 @@ class BookingFragment : Fragment() {
                     chip.paint.isFakeBoldText = false
                 }
             }
+
+            val isCustomSelected = selected.isNotBlank() &&
+                selected !in timeSlots &&
+                viewModel.validateTimeSelection(date, selected, res) == null
+            customTimeChip.text = if (isCustomSelected) selected else getString(R.string.booking_time_other)
+            val customTextColor = ContextCompat.getColor(
+                requireContext(),
+                if (isCustomSelected) R.color.white else R.color.booktable_muted
+            )
+            customTimeChip.setBackgroundResource(
+                if (isCustomSelected) R.drawable.bg_booking_chip_selected else R.drawable.bg_booking_chip_normal
+            )
+            customTimeChip.setTextColor(customTextColor)
+            customTimeChip.paint.isFakeBoldText = isCustomSelected
+            clockDrawable?.let { DrawableCompat.setTint(it, customTextColor) }
+
+            val targetChip = timeViews.firstOrNull { it.first == selected }?.second
+                ?: if (isCustomSelected) customTimeChip else null
+            targetChip?.post {
+                if (_binding == null) return@post
+                val scrollX = (targetChip.left - (binding.hsvTimeOptions.width - targetChip.width) / 2)
+                    .coerceAtLeast(0)
+                binding.hsvTimeOptions.smoothScrollTo(scrollX, 0)
+            }
+            updateContinueButtonState()
         }
+
+        viewModel.selectedTime.observe(viewLifecycleOwner) { updateChips() }
+        viewModel.selectedDate.observe(viewLifecycleOwner) { updateChips() }
+        viewModel.restaurant.observe(viewLifecycleOwner) { updateChips() }
+    }
+
+    private fun openCustomTimePicker() {
+        val current = viewModel.selectedTime.value.orEmpty()
+        val parts = current.split(":")
+        val initialHour = parts.getOrNull(0)?.toIntOrNull()?.takeIf { it in 0..23 } ?: 19
+        val initialMinute = parts.getOrNull(1)?.toIntOrNull()?.takeIf { it in 0..59 } ?: 0
+
+        val picker = MaterialTimePicker.Builder()
+            .setTimeFormat(TimeFormat.CLOCK_24H)
+            .setInputMode(MaterialTimePicker.INPUT_MODE_CLOCK)
+            .setHour(initialHour)
+            .setMinute(initialMinute)
+            .setTitleText(R.string.booking_custom_time_picker_title)
+            .build()
+
+        picker.addOnPositiveButtonClickListener {
+            val pickedTime = String.format(Locale.ROOT, "%02d:%02d", picker.hour, picker.minute)
+            val error = viewModel.validateTimeSelection(viewModel.selectedDate.value, pickedTime)
+            if (error != null) {
+                SnackbarHelper.show(binding.root, bookingErrorMessage(error))
+            } else {
+                viewModel.setTime(pickedTime)
+            }
+        }
+        picker.show(childFragmentManager, TAG_TIME_PICKER)
+    }
+
+    private fun updateContinueButtonState() {
+        val date = viewModel.selectedDate.value
+        val time = viewModel.selectedTime.value
+        val valid = !date.isNullOrBlank() &&
+            !time.isNullOrBlank() &&
+            viewModel.validateTimeSelection(date, time) == null
+        binding.btnContinue.isEnabled = valid
+        binding.btnContinue.alpha = if (valid) 1.0f else 0.5f
     }
 
     private fun setupGuestOptions() {
@@ -341,6 +454,16 @@ class BookingFragment : Fragment() {
 
     private fun bookingErrorMessage(error: String): String = when (error) {
         BookingViewModel.ERROR_NO_DATE -> getString(R.string.booking_error_no_date)
+        BookingViewModel.ERROR_NO_TIME -> getString(R.string.booking_error_no_time)
+        BookingViewModel.ERROR_MIN_LEAD_TIME -> getString(R.string.booking_error_min_lead_time)
+        BookingViewModel.ERROR_OUTSIDE_HOURS -> {
+            val res = viewModel.restaurant.value
+            getString(
+                R.string.booking_error_outside_hours_format,
+                res?.openTime.orEmpty(),
+                res?.closeTime.orEmpty()
+            )
+        }
         BookingViewModel.ERROR_SELECTED_TIME_PASSED ->
             getString(R.string.booking_error_selected_time_passed)
         BookingRepository.ERROR_INVALID_SCHEDULE -> getString(R.string.booking_error_invalid_schedule)
@@ -354,5 +477,9 @@ class BookingFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val TAG_TIME_PICKER = "booking_custom_time_picker"
     }
 }

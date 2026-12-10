@@ -11,10 +11,8 @@ import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.data.repository.BookingRepository
-import java.text.SimpleDateFormat
-import java.util.Calendar
+import com.ute.quanlydatban.util.parseBookingDateTimeMillis
 import java.util.Locale
-import java.util.TimeZone
 
 class BookingViewModel(
     private val bookingRepository: BookingRepository = BookingRepository()
@@ -22,7 +20,11 @@ class BookingViewModel(
 
     companion object {
         const val ERROR_NO_DATE = "BOOKING_NO_DATE"
+        const val ERROR_NO_TIME = "BOOKING_NO_TIME"
         const val ERROR_SELECTED_TIME_PASSED = "BOOKING_SELECTED_TIME_PASSED"
+        const val ERROR_MIN_LEAD_TIME = "BOOKING_MIN_LEAD_TIME"
+        const val ERROR_OUTSIDE_HOURS = "BOOKING_OUTSIDE_HOURS"
+        private const val MIN_LEAD_TIME_MINUTES = 30
     }
 
     private val _restaurant = MutableLiveData<Restaurant?>()
@@ -90,6 +92,10 @@ class BookingViewModel(
             result.onSuccess { res ->
                 if (res != null) {
                     _restaurant.value = res
+                    val currentTime = _selectedTime.value
+                    if (!currentTime.isNullOrBlank() && validateTimeSelection(_selectedDate.value, currentTime, res) != null) {
+                        _selectedTime.value = ""
+                    }
                 }
             }.onFailure { error ->
                 Log.e("BookingViewModel", "Lỗi getRestaurant: ${error.message}", error)
@@ -99,6 +105,10 @@ class BookingViewModel(
 
     fun setDate(dateStr: String) {
         _selectedDate.value = dateStr
+        val currentTime = _selectedTime.value
+        if (!currentTime.isNullOrBlank() && validateTimeSelection(dateStr, currentTime) != null) {
+            _selectedTime.value = ""
+        }
         val resId = _restaurant.value?.id.orEmpty()
         if (resId.isNotBlank() && tablesListener != null) {
             startListeningTables(resId)
@@ -147,51 +157,47 @@ class BookingViewModel(
         return true
     }
 
-    // Kiểm tra tính hợp lệ của Bước 1 (ngày, giờ, mở cửa)
-    fun validateStep1(): Boolean {
-        val date = _selectedDate.value
-        val time = _selectedTime.value
-        val res = _restaurant.value
+    fun validateTimeSelection(
+        dateStr: String?,
+        timeStr: String?,
+        res: Restaurant? = _restaurant.value
+    ): String? {
+        if (dateStr.isNullOrBlank()) return ERROR_NO_DATE
+        if (timeStr.isNullOrBlank()) return ERROR_NO_TIME
 
-        if (date.isNullOrBlank()) {
-            _errorMessage.value = ERROR_NO_DATE
-            return false
-        }
+        val selectedMinutes = parseTimeToMinutes(timeStr) ?: return ERROR_NO_TIME
 
-        if (time.isNullOrBlank()) {
-            _errorMessage.value = "Vui lòng chọn giờ đặt bàn."
-            return false
-        }
-
-        // Kiểm tra thời gian không được ở quá khứ
-        try {
-            val format = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).apply {
-                timeZone = TimeZone.getTimeZone("Asia/Ho_Chi_Minh")
-                isLenient = false
-            }
-            val selectedDateTime = format.parse("$date $time") ?: return false
-            if (selectedDateTime.time <= System.currentTimeMillis()) {
-                _errorMessage.value = ERROR_SELECTED_TIME_PASSED
-                return false
-            }
-        } catch (e: Exception) {
-            Log.e("BookingViewModel", "Lỗi parse ngày giờ: ${e.message}")
-        }
-
-        // Kiểm tra giờ mở cửa
         if (res != null && res.openTime.isNotBlank() && res.closeTime.isNotBlank()) {
-            val selectedMinutes = parseTimeToMinutes(time)
             val openMinutes = parseTimeToMinutes(res.openTime)
             val closeMinutes = parseTimeToMinutes(res.closeTime)
-
-            if (selectedMinutes != null && openMinutes != null && closeMinutes != null) {
-                if (selectedMinutes < openMinutes || selectedMinutes > closeMinutes) {
-                    _errorMessage.value = "Giờ bạn chọn ($time) nằm ngoài giờ mở cửa của quán (${res.openTime} - ${res.closeTime})."
-                    return false
+            if (openMinutes != null && closeMinutes != null) {
+                val isWithinHours = if (closeMinutes <= openMinutes) {
+                    selectedMinutes >= openMinutes || selectedMinutes <= closeMinutes
+                } else {
+                    selectedMinutes in openMinutes..closeMinutes
+                }
+                if (!isWithinHours) {
+                    return ERROR_OUTSIDE_HOURS
                 }
             }
         }
 
+        val scheduledMillis = parseBookingDateTimeMillis(dateStr, timeStr) ?: return ERROR_NO_TIME
+        val minAllowedMillis = System.currentTimeMillis() + MIN_LEAD_TIME_MINUTES * 60_000L
+        if (scheduledMillis < minAllowedMillis) {
+            return ERROR_MIN_LEAD_TIME
+        }
+
+        return null
+    }
+
+    // Kiểm tra tính hợp lệ của Bước 1 (ngày, giờ, mở cửa)
+    fun validateStep1(): Boolean {
+        val error = validateTimeSelection(_selectedDate.value, _selectedTime.value)
+        if (error != null) {
+            _errorMessage.value = error
+            return false
+        }
         return true
     }
 
@@ -200,6 +206,7 @@ class BookingViewModel(
         if (parts.size != 2) return null
         val h = parts[0].toIntOrNull() ?: return null
         val m = parts[1].toIntOrNull() ?: return null
+        if (h !in 0..23 || m !in 0..59) return null
         return h * 60 + m
     }
 
