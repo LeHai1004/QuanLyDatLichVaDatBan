@@ -58,8 +58,8 @@ class CustomerServiceRequestViewModel(
                     succeeded = true,
                     messageRes = when (type) {
                         ServiceRequestType.BILL -> R.string.service_request_success_bill
-                        ServiceRequestType.WATER -> R.string.service_request_success_water
-                        else -> R.string.service_request_success_service
+                        ServiceRequestType.WATER -> R.string.service_request_success_water_short
+                        else -> R.string.service_request_success_call_short
                     }
                 )
             }.onFailure { err ->

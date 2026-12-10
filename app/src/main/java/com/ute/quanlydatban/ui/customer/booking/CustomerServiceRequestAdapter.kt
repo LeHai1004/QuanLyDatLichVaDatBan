@@ -61,7 +61,7 @@ class CustomerServiceRequestAdapter : RecyclerView.Adapter<CustomerServiceReques
                 binding.tvStatus.setBackgroundColor(ContextCompat.getColor(context, R.color.order_status_served_bg))
                 binding.tvStatus.setTextColor(ContextCompat.getColor(context, R.color.order_status_served_text))
             } else {
-                binding.tvStatus.text = context.getString(R.string.service_request_pending_waiting)
+                binding.tvStatus.text = context.getString(R.string.service_request_status_sent)
                 binding.tvStatus.setBackgroundColor(ContextCompat.getColor(context, R.color.order_status_cooking_bg))
                 binding.tvStatus.setTextColor(ContextCompat.getColor(context, R.color.order_status_cooking_text))
             }

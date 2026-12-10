@@ -228,5 +228,69 @@
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/btnTrackOrder"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/table_actions_action_card_height"
+            android:layout_marginTop="@dimen/table_actions_card_gap"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            app:cardBackgroundColor="@color/booktable_surface"
+            app:cardCornerRadius="@dimen/table_actions_card_radius"
+            app:cardElevation="@dimen/table_actions_card_elevation"
+            app:strokeColor="@color/booktable_border"
+            app:strokeWidth="@dimen/table_actions_action_stroke_width">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/table_actions_action_padding_horizontal">
+
+                <ImageView
+                    android:layout_width="@dimen/table_actions_icon_size"
+                    android:layout_height="@dimen/table_actions_icon_size"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_nav_owner_menu"
+                    app:tint="@color/booktable_orange" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/table_actions_text_gap"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/table_actions_track_title"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/table_actions_title_text_size"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvTrackOrderSubtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:text="@string/table_actions_track_empty"
+                        android:textColor="@color/booktable_muted"
+                        android:textSize="@dimen/table_actions_subtitle_text_size" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="@dimen/table_actions_arrow_size"
+                    android:layout_height="@dimen/table_actions_arrow_size"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_auth_back"
+                    android:rotation="180"
+                    app:tint="@color/booktable_muted" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </LinearLayout>

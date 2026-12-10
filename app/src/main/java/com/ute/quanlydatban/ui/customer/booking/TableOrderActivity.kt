@@ -9,7 +9,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.firebase.firestore.ListenerRegistration
 import com.ute.quanlydatban.R
+import com.ute.quanlydatban.data.model.OrderItemStatus
+import com.ute.quanlydatban.data.repository.OrderRepository
 import com.ute.quanlydatban.databinding.ActivityTableOrderBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
@@ -29,6 +32,8 @@ class TableOrderActivity : AppCompatActivity() {
     private var bookingId: String = ""
     private var restaurantId: String = ""
     private var tableId: String = ""
+    private var orderItemsListener: ListenerRegistration? = null
+    private val orderRepository = OrderRepository()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,6 +70,14 @@ class TableOrderActivity : AppCompatActivity() {
     private fun setupUI() {
         binding.btnBack.setOnClickListener {
             finish()
+        }
+
+        binding.btnTrackOrder.setOnClickListener {
+            if (bookingId.isBlank() || restaurantId.isBlank()) return@setOnClickListener
+            startActivity(Intent(this, OrderTrackingActivity::class.java).apply {
+                putExtra(OrderTrackingActivity.EXTRA_BOOKING_ID, bookingId)
+                putExtra(OrderTrackingActivity.EXTRA_RESTAURANT_ID, restaurantId)
+            })
         }
 
         adapter = TableOrderAdapter { menuItem, delta ->
@@ -130,6 +143,32 @@ class TableOrderActivity : AppCompatActivity() {
                 viewModel.clearMessages()
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (bookingId.isNotBlank()) {
+            orderItemsListener?.remove()
+            orderItemsListener = orderRepository.listenOrderItemsForBooking(bookingId) { result ->
+                result.onSuccess { items ->
+                    val waitingCount = items.count {
+                        OrderItemStatus.from(it.status) != OrderItemStatus.SERVED
+                    }
+                    if (waitingCount > 0) {
+                        binding.tvTrackBadge.text = waitingCount.toString()
+                        binding.tvTrackBadge.visibility = View.VISIBLE
+                    } else {
+                        binding.tvTrackBadge.visibility = View.GONE
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        orderItemsListener?.remove()
+        orderItemsListener = null
+        super.onStop()
     }
 
     companion object {

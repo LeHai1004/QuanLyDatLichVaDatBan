@@ -34,47 +34,104 @@
         android:layout_marginTop="16dp"
         android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRequestCall"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:fontFamily="@font/be_vietnam_pro"
-            android:text="@string/service_request_button_call_short"
-            android:textColor="@color/booktable_orange"
-            android:textSize="@dimen/service_request_button_text_size"
-            app:cornerRadius="10dp"
-            app:strokeColor="@color/booktable_orange" />
+            android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRequestWater"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRequestCall"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:maxLines="1"
+                android:text="@string/service_request_btn_call_staff"
+                android:textColor="@color/booktable_orange"
+                android:textSize="@dimen/service_request_button_text_size"
+                app:cornerRadius="10dp"
+                app:strokeColor="@color/booktable_orange" />
+
+            <TextView
+                android:id="@+id/tvCallSubtext"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:gravity="center"
+                android:text="@string/service_request_pending_waiting"
+                android:textColor="@color/booktable_muted"
+                android:textSize="@dimen/service_request_subtext_size"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
             android:layout_marginHorizontal="4dp"
             android:layout_weight="1"
-            android:fontFamily="@font/be_vietnam_pro"
-            android:text="@string/service_request_button_water_short"
-            android:textColor="@color/booktable_orange"
-            android:textSize="@dimen/service_request_button_text_size"
-            app:cornerRadius="10dp"
-            app:strokeColor="@color/booktable_orange" />
+            android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRequestBill"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRequestWater"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:maxLines="1"
+                android:text="@string/service_request_btn_water"
+                android:textColor="@color/booktable_orange"
+                android:textSize="@dimen/service_request_button_text_size"
+                app:cornerRadius="10dp"
+                app:strokeColor="@color/booktable_orange" />
+
+            <TextView
+                android:id="@+id/tvWaterSubtext"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:gravity="center"
+                android:text="@string/service_request_pending_waiting"
+                android:textColor="@color/booktable_muted"
+                android:textSize="@dimen/service_request_subtext_size"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:layout_weight="1"
-            android:fontFamily="@font/be_vietnam_pro"
-            android:text="@string/service_request_btn_bill"
-            android:textColor="@color/booktable_orange"
-            android:textSize="@dimen/service_request_button_text_size"
-            app:cornerRadius="10dp"
-            app:strokeColor="@color/booktable_orange" />
+            android:orientation="vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRequestBill"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:maxLines="1"
+                android:text="@string/service_request_btn_bill"
+                android:textColor="@color/booktable_orange"
+                android:textSize="@dimen/service_request_button_text_size"
+                app:cornerRadius="10dp"
+                app:strokeColor="@color/booktable_orange" />
+
+            <TextView
+                android:id="@+id/tvBillSubtext"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:gravity="center"
+                android:text="@string/service_request_pending_waiting"
+                android:textColor="@color/booktable_muted"
+                android:textSize="@dimen/service_request_subtext_size"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 
     <View
@@ -88,7 +145,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="@font/be_vietnam_pro"
-        android:text="Lịch sử yêu cầu đã gửi"
+        android:text="@string/service_request_history_title"
         android:textColor="@color/booktable_dark"
         android:textSize="@dimen/auth_body_text_size"
         android:textStyle="bold" />

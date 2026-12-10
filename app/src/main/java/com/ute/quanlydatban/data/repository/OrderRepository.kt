@@ -228,9 +228,18 @@ class OrderRepository(
         bookingId: String,
         onChange: (Result<List<OrderItem>>) -> Unit
     ): com.google.firebase.firestore.ListenerRegistration {
+        return listenOrderItemsWithTimeForBooking(bookingId) { result ->
+            onChange(result.map { list -> list.map { it.first } })
+        }
+    }
+
+    fun listenOrderItemsWithTimeForBooking(
+        bookingId: String,
+        onChange: (Result<List<Pair<OrderItem, Long>>>) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration {
         if (bookingId.isBlank()) {
             onChange(Result.success(emptyList()))
-            return collection.whereEqualTo("bookingId", "__NONE__").addSnapshotListener { _, _ -> }
+            return com.google.firebase.firestore.ListenerRegistration { }
         }
 
         return collection.whereEqualTo("bookingId", bookingId)
@@ -243,8 +252,9 @@ class OrderRepository(
                     snap != null -> {
                         val list = snap.documents.mapNotNull { doc ->
                             try {
-                                val obj = doc.toObject(OrderItem::class.java)
-                                obj?.copy(id = doc.id)
+                                val obj = doc.toObject(OrderItem::class.java)?.copy(id = doc.id)
+                                val createdAt = doc.getLong("createdAt") ?: 0L
+                                obj?.let { it to createdAt }
                             } catch (_: Exception) {
                                 null
                             }
