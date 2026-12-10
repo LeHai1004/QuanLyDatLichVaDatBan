@@ -1,5 +1,6 @@
 package com.ute.quanlydatban.ui.customer.booking
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -7,9 +8,12 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.ListenerRegistration
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.Booking
 import com.ute.quanlydatban.data.model.BookingStatus
+import com.ute.quanlydatban.data.model.OrderItemStatus
+import com.ute.quanlydatban.data.repository.OrderRepository
 import com.ute.quanlydatban.databinding.ActivityTableQrScanBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.CheckInViewModel
@@ -21,6 +25,8 @@ class TableQRScanActivity : AppCompatActivity() {
     private var restaurantId: String = ""
     private var activeBooking: Booking? = null
     private var invalidBookingHandled = false
+    private var orderItemsListener: ListenerRegistration? = null
+    private val orderRepository = OrderRepository()
 
     private val checkInViewModel by lazy {
         ViewModelProvider(this, CheckInViewModel.Factory())[CheckInViewModel::class.java]
@@ -63,6 +69,14 @@ class TableQRScanActivity : AppCompatActivity() {
                 ?: return@setOnClickListener
             CustomerServiceRequestBottomSheet.newInstance(booking.id, booking.restaurantId)
                 .show(supportFragmentManager, SERVICE_REQUEST_SHEET_TAG)
+        }
+        binding.btnTrackOrder.setOnClickListener {
+            val booking = activeBooking?.takeIf { BookingStatus.from(it.status) == BookingStatus.SERVING }
+                ?: return@setOnClickListener
+            startActivity(Intent(this, OrderTrackingActivity::class.java).apply {
+                putExtra(OrderTrackingActivity.EXTRA_BOOKING_ID, booking.id)
+                putExtra(OrderTrackingActivity.EXTRA_RESTAURANT_ID, booking.restaurantId)
+            })
         }
     }
 
@@ -107,6 +121,31 @@ class TableQRScanActivity : AppCompatActivity() {
         invalidBookingHandled = true
         SnackbarHelper.show(binding.root, getString(R.string.table_qr_scan_no_active_booking))
         finish()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (bookingId.isNotBlank()) {
+            orderItemsListener?.remove()
+            orderItemsListener = orderRepository.listenOrderItemsForBooking(bookingId) { result ->
+                result.onSuccess { items ->
+                    val waitingCount = items.count {
+                        OrderItemStatus.from(it.status) != OrderItemStatus.SERVED
+                    }
+                    binding.tvTrackOrderSubtitle.text = if (waitingCount > 0) {
+                        getString(R.string.table_actions_track_waiting_format, waitingCount)
+                    } else {
+                        getString(R.string.table_actions_track_empty)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        orderItemsListener?.remove()
+        orderItemsListener = null
+        super.onStop()
     }
 
     private fun openTableOrder(booking: Booking) {

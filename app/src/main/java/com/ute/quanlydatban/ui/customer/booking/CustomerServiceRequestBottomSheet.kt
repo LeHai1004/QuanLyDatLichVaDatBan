@@ -110,7 +110,7 @@ class CustomerServiceRequestBottomSheet : BottomSheetDialogFragment() {
             return
         }
         sendingTypes += type
-        renderButton(button, type)
+        renderButton(button, subtextFor(type), type)
         viewModel.sendRequest(booking, type)
     }
 
@@ -127,28 +127,40 @@ class CustomerServiceRequestBottomSheet : BottomSheetDialogFragment() {
             if (result != null) {
                 sendingTypes.remove(result.type)
                 if (result.succeeded) pendingTypes.add(result.type)
-                renderButton(buttonFor(result.type), result.type)
+                renderButton(buttonFor(result.type), subtextFor(result.type), result.type)
                 showSnackbar(getString(result.messageRes))
                 viewModel.clearRequestResult()
             }
         }
     }
 
-    private fun renderButton(button: com.google.android.material.button.MaterialButton, type: String) {
-        button.isEnabled = bookingReady && type !in sendingTypes
-        button.text = when {
-            type in sendingTypes -> getString(R.string.service_request_button_sending)
-            type in pendingTypes -> getString(R.string.service_request_button_pending_short)
-            type == ServiceRequestType.WATER -> getString(R.string.service_request_button_water_short)
-            type == ServiceRequestType.BILL -> getString(R.string.service_request_btn_bill)
-            else -> getString(R.string.service_request_button_call_short)
+    private fun renderButton(
+        button: com.google.android.material.button.MaterialButton,
+        subtext: View,
+        type: String
+    ) {
+        val isPending = type in pendingTypes
+        val isSending = type in sendingTypes
+        button.isEnabled = bookingReady && !isSending && !isPending
+        button.alpha = if (button.isEnabled) 1.0f else 0.5f
+        button.text = when (type) {
+            ServiceRequestType.WATER -> getString(R.string.service_request_btn_water)
+            ServiceRequestType.BILL -> getString(R.string.service_request_btn_bill)
+            else -> getString(R.string.service_request_btn_call_staff)
         }
+        subtext.visibility = if (isPending) View.VISIBLE else View.GONE
     }
 
     private fun renderAllButtons() {
-        renderButton(binding.btnRequestCall, ServiceRequestType.SERVICE)
-        renderButton(binding.btnRequestWater, ServiceRequestType.WATER)
-        renderButton(binding.btnRequestBill, ServiceRequestType.BILL)
+        renderButton(binding.btnRequestCall, binding.tvCallSubtext, ServiceRequestType.SERVICE)
+        renderButton(binding.btnRequestWater, binding.tvWaterSubtext, ServiceRequestType.WATER)
+        renderButton(binding.btnRequestBill, binding.tvBillSubtext, ServiceRequestType.BILL)
+    }
+
+    private fun subtextFor(type: String): View = when (type) {
+        ServiceRequestType.WATER -> binding.tvWaterSubtext
+        ServiceRequestType.BILL -> binding.tvBillSubtext
+        else -> binding.tvCallSubtext
     }
 
     private fun buttonFor(type: String): com.google.android.material.button.MaterialButton = when (type) {

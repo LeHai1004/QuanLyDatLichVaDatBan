@@ -26,14 +26,47 @@
 
         <TextView
             android:id="@+id/tvTitle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
+            android:layout_weight="1"
             android:fontFamily="@font/be_vietnam_pro"
             android:text="@string/table_order_title"
             android:textColor="@color/booktable_dark"
             android:textSize="@dimen/booking_title_size"
             android:textStyle="bold" />
+
+        <FrameLayout
+            android:id="@+id/flTrackOrder"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <ImageButton
+                android:id="@+id/btnTrackOrder"
+                android:layout_width="@dimen/table_order_track_button_size"
+                android:layout_height="@dimen/table_order_track_button_size"
+                android:background="@drawable/bg_booking_back_btn"
+                android:contentDescription="@string/table_order_cd_track"
+                android:src="@drawable/ic_nav_owner_menu"
+                app:tint="@color/booktable_orange" />
+
+            <TextView
+                android:id="@+id/tvTrackBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/table_order_badge_size"
+                android:layout_gravity="top|end"
+                android:background="@drawable/bg_notification_badge"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:gravity="center"
+                android:minWidth="@dimen/table_order_badge_size"
+                android:paddingHorizontal="4dp"
+                android:textColor="@color/booktable_surface"
+                android:textSize="@dimen/home_notification_badge_text_size"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="2"
+                tools:visibility="visible" />
+        </FrameLayout>
     </LinearLayout>
 
     <!-- Menu RecyclerView -->
@@ -68,7 +101,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/be_vietnam_pro"
-                android:text="Tổng tiền"
+                android:text="@string/table_order_total_label"
                 android:textColor="@color/booktable_muted"
                 android:textSize="11sp" />
 
