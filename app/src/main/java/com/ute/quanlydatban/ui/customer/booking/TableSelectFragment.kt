@@ -16,6 +16,7 @@ import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.FragmentTableSelectBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.BookingViewModel
@@ -200,29 +201,29 @@ class TableSelectFragment : Fragment() {
             }
 
             viewModel.confirmBooking { booking ->
-                // Hiện dialog Đặt bàn thành công, không cho đóng bằng bấm ra ngoài (setCancelable(false))
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(getString(R.string.booking_success_dialog_title))
-                    .setMessage(getString(R.string.booking_success_dialog_message))
-                    .setCancelable(false)
-                    .setPositiveButton(getString(R.string.booking_success_dialog_btn_confirm)) { dialog, _ ->
-                        dialog.dismiss()
-                        val bundle = Bundle().apply {
-                            putString("bookingId", booking.id)
-                            putString("restaurantId", booking.restaurantId)
-                            putString("restaurantName", viewModel.restaurant.value?.name)
-                            putString("tableName", selectedTable.name)
-                            putString("bookingDate", booking.date)
-                            putString("bookingTime", booking.time)
-                            putLong("bookingGuests", booking.guests)
-                            putLong("depositAmount", booking.depositAmount)
-                        }
-                        findNavController().navigate(
-                            R.id.action_tableSelectFragment_to_menuFragment,
-                            bundle
-                        )
+                // Hiện dialog Đặt bàn thành công, không cho đóng bằng bấm ra ngoài (cancelable = false)
+                AppDialog.success(
+                    context = requireContext(),
+                    title = getString(R.string.booking_success_dialog_title),
+                    message = getString(R.string.booking_success_dialog_message),
+                    buttonText = getString(R.string.booking_success_dialog_btn_confirm),
+                    cancelable = false
+                ) {
+                    val bundle = Bundle().apply {
+                        putString("bookingId", booking.id)
+                        putString("restaurantId", booking.restaurantId)
+                        putString("restaurantName", viewModel.restaurant.value?.name)
+                        putString("tableName", selectedTable.name)
+                        putString("bookingDate", booking.date)
+                        putString("bookingTime", booking.time)
+                        putLong("bookingGuests", booking.guests)
+                        putLong("depositAmount", booking.depositAmount)
                     }
-                    .show()
+                    findNavController().navigate(
+                        R.id.action_tableSelectFragment_to_menuFragment,
+                        bundle
+                    )
+                }
             }
         }
     }

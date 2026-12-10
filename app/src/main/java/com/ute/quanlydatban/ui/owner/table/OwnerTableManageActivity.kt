@@ -169,13 +169,14 @@ class OwnerTableManageActivity : AppCompatActivity() {
 
     private fun showDeleteConfirmationDialog() {
         val tableName = binding.etTableName.text?.toString().orEmpty().ifBlank { "bàn này" }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.owner_table_manage_dialog_delete_title)
-            .setMessage(getString(R.string.owner_table_manage_dialog_delete_msg, tableName))
-            .setPositiveButton(R.string.owner_table_manage_dialog_delete_confirm) { _, _ ->
-                viewModel.deleteTable()
-            }
-            .setNegativeButton(R.string.owner_table_manage_dialog_delete_cancel, null)
-            .show()
+        AppDialog.confirm(
+            context = this,
+            title = getString(R.string.owner_table_manage_dialog_delete_title),
+            message = getString(R.string.owner_table_manage_dialog_delete_msg, tableName),
+            positiveText = getString(R.string.owner_table_manage_dialog_delete_confirm),
+            negativeText = getString(R.string.owner_table_manage_dialog_delete_cancel),
+            destructive = true,
+            onPositive = { viewModel.deleteTable() }
+        )
     }
 }

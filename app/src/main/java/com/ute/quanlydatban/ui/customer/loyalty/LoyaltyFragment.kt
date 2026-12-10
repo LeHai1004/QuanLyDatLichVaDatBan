@@ -14,6 +14,7 @@ import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.repository.LoyaltyRepository
 import com.ute.quanlydatban.data.model.Voucher
 import com.ute.quanlydatban.databinding.FragmentLoyaltyBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.LoyaltyViewModel
@@ -203,10 +204,14 @@ class LoyaltyFragment : Fragment() {
             voucher.pointsCost,
             voucher.code.ifBlank { voucher.id }
         )
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.loyalty_dialog_redeem_title)
-            .setMessage(message)
-            .setPositiveButton(R.string.loyalty_dialog_redeem_confirm) { _, _ ->
+        AppDialog.confirm(
+            context = requireContext(),
+            title = getString(R.string.loyalty_dialog_redeem_title),
+            message = message,
+            positiveText = getString(R.string.loyalty_dialog_redeem_confirm),
+            negativeText = getString(R.string.loyalty_dialog_redeem_cancel),
+            destructive = false,
+            onPositive = {
                 viewModel.redeemVoucher(voucher) { success, errMsg ->
                     if (success) {
                         SnackbarHelper.show(binding.root, getString(R.string.loyalty_redeem_success))
@@ -215,16 +220,16 @@ class LoyaltyFragment : Fragment() {
                     }
                 }
             }
-            .setNegativeButton(R.string.loyalty_dialog_redeem_cancel, null)
-            .show()
+        )
     }
 
     private fun showPolicyDialog() {
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.loyalty_policy_title)
-            .setMessage(R.string.loyalty_policy_desc)
-            .setPositiveButton(R.string.snackbar_action_close, null)
-            .show()
+        AppDialog.info(
+            context = requireContext(),
+            title = getString(R.string.loyalty_policy_title),
+            message = getString(R.string.loyalty_policy_desc),
+            positiveText = getString(R.string.snackbar_action_close)
+        )
     }
 
     private fun loyaltyErrorMessage(error: String?): String {

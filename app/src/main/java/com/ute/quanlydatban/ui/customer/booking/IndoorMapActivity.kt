@@ -16,6 +16,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.databinding.ActivityIndoorMapBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.IndoorMapViewModel
 
@@ -80,35 +81,17 @@ class IndoorMapActivity : AppCompatActivity() {
     }
 
     private fun showUpdateLocationDialog() {
-        val container = FrameLayout(this)
-        val padding = (20 * resources.displayMetrics.density).toInt()
-        val editText = EditText(this).apply {
-            hint = getString(R.string.indoor_map_dialog_manual_hint)
-            setSingleLine(true)
-        }
-        val params = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            setMargins(padding, padding / 2, padding, padding / 2)
-        }
-        container.addView(editText, params)
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.indoor_map_dialog_manual_title)
-            .setMessage(R.string.indoor_map_dialog_manual_message)
-            .setView(container)
-            .setPositiveButton(R.string.indoor_map_dialog_manual_confirm) { dialog, _ ->
-                val code = editText.text.toString().trim()
-                if (code.isNotEmpty()) {
-                    viewModel.updateLocationByQr(code)
-                }
-                dialog.dismiss()
+        AppDialog.input(
+            context = this,
+            title = getString(R.string.indoor_map_dialog_manual_title),
+            message = getString(R.string.indoor_map_dialog_manual_message),
+            hint = getString(R.string.indoor_map_dialog_manual_hint),
+            positiveText = getString(R.string.indoor_map_dialog_manual_confirm),
+            negativeText = getString(R.string.indoor_map_dialog_manual_cancel),
+            onSubmit = { code ->
+                viewModel.updateLocationByQr(code)
             }
-            .setNegativeButton(R.string.indoor_map_dialog_manual_cancel) { dialog, _ ->
-                dialog.dismiss()
-            }
-            .show()
+        )
     }
 
     private fun observeViewModel() {

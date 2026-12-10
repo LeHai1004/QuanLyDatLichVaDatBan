@@ -290,13 +290,14 @@ class BookingChangeActivity : AppCompatActivity() {
     }
 
     private fun showCancelConfirmationDialog() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.booking_change_dialog_cancel_title)
-            .setMessage(R.string.booking_change_dialog_cancel_msg)
-            .setPositiveButton(R.string.booking_change_dialog_cancel_positive) { _, _ ->
-                viewModel.submitCancel()
-            }
-            .setNegativeButton(R.string.booking_change_dialog_cancel_negative, null)
-            .show()
+        AppDialog.confirm(
+            context = this,
+            title = getString(R.string.booking_change_dialog_cancel_title),
+            message = getString(R.string.booking_change_dialog_cancel_msg),
+            positiveText = getString(R.string.booking_change_dialog_cancel_positive),
+            negativeText = getString(R.string.booking_change_dialog_cancel_negative),
+            destructive = true,
+            onPositive = { viewModel.submitCancel() }
+        )
     }
 }

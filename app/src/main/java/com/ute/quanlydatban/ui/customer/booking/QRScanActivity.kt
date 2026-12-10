@@ -33,6 +33,7 @@ import com.ute.quanlydatban.R
 import com.ute.quanlydatban.MainActivity
 import com.ute.quanlydatban.data.repository.CheckInException
 import com.ute.quanlydatban.databinding.ActivityQrScanBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.CheckInViewModel
 import java.util.concurrent.ExecutorService
@@ -114,16 +115,19 @@ class QRScanActivity : AppCompatActivity() {
             startCamera()
         } else {
             if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.qr_scan_dialog_manual_title)
-                    .setMessage(R.string.qr_scan_permission_rationale)
-                    .setPositiveButton(R.string.qr_scan_permission_btn_grant) { _, _ ->
+                AppDialog.info(
+                    context = this,
+                    title = getString(R.string.qr_scan_dialog_manual_title),
+                    message = getString(R.string.qr_scan_permission_rationale),
+                    positiveText = getString(R.string.qr_scan_permission_btn_grant),
+                    negativeText = getString(R.string.qr_scan_btn_manual_entry),
+                    onPositive = {
                         requestPermissionLauncher.launch(Manifest.permission.CAMERA)
-                    }
-                    .setNegativeButton(R.string.qr_scan_btn_manual_entry) { _, _ ->
+                    },
+                    onNegative = {
                         showManualInputDialog()
                     }
-                    .show()
+                )
             } else {
                 requestPermissionLauncher.launch(Manifest.permission.CAMERA)
             }
@@ -198,38 +202,18 @@ class QRScanActivity : AppCompatActivity() {
         viewModel.performCheckIn(bookingId, restaurantId, rawContent)
     }
     private fun showManualInputDialog() {
-        val container = FrameLayout(this)
-        val padding = (20 * resources.displayMetrics.density).toInt()
-        val editText = EditText(this).apply {
-            hint = getString(R.string.qr_scan_dialog_manual_hint)
-            setSingleLine(true)
-        }
-        val params = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            setMargins(padding, padding / 2, padding, padding / 2)
-        }
-        container.addView(editText, params)
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.qr_scan_dialog_manual_title)
-            .setMessage(R.string.qr_scan_dialog_manual_message)
-            .setView(container)
-            .setPositiveButton(R.string.qr_scan_dialog_manual_btn_confirm) { dialog, _ ->
-                val code = editText.text.toString().trim()
-                if (code.isNotEmpty()) {
-                    isScanningActive = false
-                    handleQrDetected(code)
-                } else {
-                    SnackbarHelper.show(binding.root, getString(R.string.qr_scan_dialog_manual_empty_error))
-                }
-                dialog.dismiss()
+        AppDialog.input(
+            context = this,
+            title = getString(R.string.qr_scan_dialog_manual_title),
+            message = getString(R.string.qr_scan_dialog_manual_message),
+            hint = getString(R.string.qr_scan_dialog_manual_hint),
+            positiveText = getString(R.string.qr_scan_dialog_manual_btn_confirm),
+            negativeText = getString(R.string.qr_scan_dialog_manual_btn_cancel),
+            onSubmit = { code ->
+                isScanningActive = false
+                handleQrDetected(code)
             }
-            .setNegativeButton(R.string.qr_scan_dialog_manual_btn_cancel) { dialog, _ ->
-                dialog.dismiss()
-            }
-            .show()
+        )
     }
 
     private fun observeViewModel() {

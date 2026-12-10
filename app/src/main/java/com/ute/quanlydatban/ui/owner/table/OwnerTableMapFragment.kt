@@ -12,6 +12,7 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.databinding.FragmentOwnerTableMapBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.OwnerTableItemUiState
@@ -155,14 +156,14 @@ class OwnerTableMapFragment : Fragment() {
             ))
         }
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(getString(R.string.owner_table_dialog_title, table.name))
-            .setMessage(messageBuilder.toString())
-            .setPositiveButton(R.string.owner_table_dialog_btn_edit) { _, _ ->
-                openTableManageScreen(table.id)
-            }
-            .setNegativeButton(R.string.owner_table_dialog_btn_close, null)
-            .show()
+        AppDialog.info(
+            context = requireContext(),
+            title = getString(R.string.owner_table_dialog_title, table.name),
+            message = messageBuilder.toString(),
+            positiveText = getString(R.string.owner_table_dialog_btn_edit),
+            negativeText = getString(R.string.owner_table_dialog_btn_close),
+            onPositive = { openTableManageScreen(table.id) }
+        )
     }
 
     private fun openTableManageScreen(tableId: String?) {

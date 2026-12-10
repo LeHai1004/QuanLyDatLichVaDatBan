@@ -17,6 +17,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.model.MenuItem
 import com.ute.quanlydatban.databinding.ActivityOwnerMenuEditBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.viewmodel.MenuValidationResult
 import com.ute.quanlydatban.viewmodel.OwnerMenuViewModel
 
@@ -227,14 +228,15 @@ class OwnerMenuEditActivity : AppCompatActivity() {
 
     private fun confirmDeleteDish() {
         val dishName = binding.etDishName.text?.toString().orEmpty().ifBlank { "món này" }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.owner_menu_delete_dialog_title)
-            .setMessage(getString(R.string.owner_menu_delete_dialog_message, dishName))
-            .setPositiveButton(R.string.owner_menu_delete_dialog_confirm) { _, _ ->
-                executeDeleteDish()
-            }
-            .setNegativeButton(R.string.owner_menu_delete_dialog_cancel, null)
-            .show()
+        AppDialog.confirm(
+            context = this,
+            title = getString(R.string.owner_menu_delete_dialog_title),
+            message = getString(R.string.owner_menu_delete_dialog_message, dishName),
+            positiveText = getString(R.string.owner_menu_delete_dialog_confirm),
+            negativeText = getString(R.string.owner_menu_delete_dialog_cancel),
+            destructive = true,
+            onPositive = { executeDeleteDish() }
+        )
     }
 
     private fun executeDeleteDish() {

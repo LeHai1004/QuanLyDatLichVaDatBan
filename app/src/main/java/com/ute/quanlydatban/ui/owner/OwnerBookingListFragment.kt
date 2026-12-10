@@ -10,10 +10,10 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.FragmentOwnerBookingListBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.BookingWithDetails
@@ -120,11 +120,14 @@ class OwnerBookingListFragment : Fragment() {
     }
 
     private fun showRejectConfirmDialog(item: BookingWithDetails) {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.owner_booking_reject_dialog_title))
-            .setMessage(getString(R.string.owner_booking_reject_dialog_message))
-            .setPositiveButton(getString(R.string.owner_booking_reject_dialog_btn_confirm)) { dialog, _ ->
-                dialog.dismiss()
+        AppDialog.confirm(
+            context = requireContext(),
+            title = getString(R.string.owner_booking_reject_dialog_title),
+            message = getString(R.string.owner_booking_reject_dialog_message),
+            positiveText = getString(R.string.owner_booking_reject_dialog_btn_confirm),
+            negativeText = getString(R.string.owner_booking_reject_dialog_btn_cancel),
+            destructive = true,
+            onPositive = {
                 viewModel.rejectBooking(item.booking.id) { success ->
                     if (success) {
                         viewModel.restaurant.value?.id?.let(viewModel::loadBookingsForRestaurant)
@@ -132,10 +135,7 @@ class OwnerBookingListFragment : Fragment() {
                     }
                 }
             }
-            .setNegativeButton(getString(R.string.owner_booking_reject_dialog_btn_cancel)) { dialog, _ ->
-                dialog.dismiss()
-            }
-            .show()
+        )
     }
 
     private fun setupRetryButton() {
