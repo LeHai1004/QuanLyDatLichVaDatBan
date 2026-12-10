@@ -186,4 +186,9 @@
     <color name="notification_badge_background">#E8622C</color>
     <color name="order_status_ready_bg">#E0F2FE</color>
     <color name="order_status_ready_text">#0284C7</color>
+    <color name="app_dialog_destructive">#D64545</color>
+    <color name="app_dialog_destructive_bg">#FDECEC</color>
+    <color name="app_dialog_warning_bg">#FEF3C7</color>
+    <color name="app_dialog_warning">#D97706</color>
+    <color name="app_snackbar_bg">#2B2B2B</color>
 </resources>

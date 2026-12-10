@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.EditText
-import android.widget.Toast
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.snackbar.Snackbar
@@ -28,6 +27,7 @@ import com.ute.quanlydatban.data.repository.OrderRepository
 import com.ute.quanlydatban.databinding.ActivityInviteFriendsBinding
 import com.ute.quanlydatban.databinding.SheetInviteMenuBinding
 import com.ute.quanlydatban.ui.auth.LoginActivity
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.formatMoney
 import com.ute.quanlydatban.viewmodel.InviteFriendsViewModel
@@ -128,7 +128,7 @@ class InviteFriendsActivity : AppCompatActivity() {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("BookTable Invite Code", code)
                 clipboard.setPrimaryClip(clip)
-                Toast.makeText(this, getString(R.string.invite_friends_copied_toast), Toast.LENGTH_SHORT).show()
+                SnackbarHelper.showSuccess(binding.root, getString(R.string.invite_friends_copied_toast))
             }
         }
 
@@ -190,7 +190,7 @@ class InviteFriendsActivity : AppCompatActivity() {
                 .putString(KEY_PENDING_CODE, code)
                 .apply()
 
-            Toast.makeText(this, getString(R.string.invite_join_error_not_logged_in), Toast.LENGTH_LONG).show()
+            SnackbarHelper.showError(binding.root, getString(R.string.invite_join_error_not_logged_in))
             startActivity(Intent(this, LoginActivity::class.java))
             return
         }
@@ -252,10 +252,10 @@ class InviteFriendsActivity : AppCompatActivity() {
                     viewModel.acceptInvite(booking) { success, err ->
                         binding.llLoadingState.visibility = View.GONE
                         if (success) {
-                            Toast.makeText(this, getString(R.string.invite_join_success), Toast.LENGTH_SHORT).show()
                             currentBookingId = booking.id
                             currentRestaurantId = booking.restaurantId
                             viewModel.initialize(booking.id, booking.restaurantId)
+                            AppDialog.success(this, message = getString(R.string.invite_join_success))
                         } else {
                             SnackbarHelper.show(binding.root, err ?: getString(R.string.state_error))
                         }
@@ -267,7 +267,7 @@ class InviteFriendsActivity : AppCompatActivity() {
                     } else {
                         viewModel.declineInvite(booking.id) { success, _ ->
                             if (success) {
-                                Toast.makeText(this, getString(R.string.invite_decline_success), Toast.LENGTH_SHORT).show()
+                                SnackbarHelper.showSuccess(binding.root, getString(R.string.invite_decline_success))
                             }
                         }
                     }

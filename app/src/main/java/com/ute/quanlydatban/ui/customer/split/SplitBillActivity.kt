@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
@@ -16,6 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.databinding.ActivitySplitBillBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.formatMoney
 import com.ute.quanlydatban.viewmodel.SplitBillViewModel
@@ -58,8 +58,9 @@ class SplitBillActivity : AppCompatActivity() {
         val totalAmount = intent.getLongExtra(EXTRA_TOTAL_AMOUNT, 0L)
 
         if (currentBookingId.isBlank()) {
-            Toast.makeText(this, "Thiếu mã đơn đặt bàn để chia hóa đơn", Toast.LENGTH_SHORT).show()
-            finish()
+            AppDialog.error(this, message = getString(R.string.split_bill_missing_booking_id)) {
+                finish()
+            }
             return
         }
 

@@ -3,7 +3,6 @@ package com.ute.quanlydatban.ui.owner.checkout
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
@@ -15,6 +14,7 @@ import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.repository.CheckoutData
 import com.ute.quanlydatban.databinding.ActivityOwnerCheckoutBinding
 import com.ute.quanlydatban.databinding.ItemCheckoutDishBinding
+import com.ute.quanlydatban.util.AppDialog
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.formatMoney
 import com.ute.quanlydatban.viewmodel.OwnerCheckoutViewModel
@@ -52,8 +52,9 @@ class OwnerCheckoutActivity : AppCompatActivity() {
 
         currentBookingId = intent.getStringExtra(EXTRA_BOOKING_ID).orEmpty()
         if (currentBookingId.isBlank()) {
-            Toast.makeText(this, "Thiếu mã đơn đặt bàn để thanh toán", Toast.LENGTH_SHORT).show()
-            finish()
+            AppDialog.error(this, message = getString(R.string.owner_checkout_missing_booking_id)) {
+                finish()
+            }
             return
         }
 
@@ -140,9 +141,10 @@ class OwnerCheckoutActivity : AppCompatActivity() {
                         paidAmount = data.finalAmount
                     ) { _ -> }
                 }
-                Toast.makeText(this, getString(R.string.owner_checkout_success), Toast.LENGTH_SHORT).show()
-                setResult(RESULT_OK)
-                finish()
+                AppDialog.success(this, message = getString(R.string.owner_checkout_success)) {
+                    setResult(RESULT_OK)
+                    finish()
+                }
             }
         }
     }
