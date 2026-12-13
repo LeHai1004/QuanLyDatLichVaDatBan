@@ -848,92 +848,98 @@ class BookingRepository(
             return
         }
 
-        val bookingRef = collection.document(bookingId)
-
-        firestore.runTransaction { transaction ->
-            val snapshot = transaction.get(bookingRef)
-            if (!snapshot.exists()) {
-                throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
+        get(bookingId) { bookingResult ->
+            bookingResult.onFailure { error ->
+                Log.e(TAG, "Lỗi đọc booking trước khi hủy: ${error.message}", error)
+                onResult(Result.failure(normalizeBookingError(error)))
             }
+            bookingResult.onSuccess { booking ->
+                if (booking == null) {
+                    onResult(Result.failure(IllegalStateException(ERROR_BOOKING_NOT_FOUND)))
+                    return@onSuccess
+                }
 
-            val booking = snapshot.toObject(Booking::class.java)
-                ?: throw IllegalStateException(ERROR_BOOKING_INVALID)
+                val currentStatus = BookingStatus.from(booking.status)
+                if (currentStatus == BookingStatus.CHECKED_IN || currentStatus == BookingStatus.SERVING) {
+                    onResult(Result.failure(IllegalStateException(ERROR_BOOKING_CANCEL_NOT_ALLOWED)))
+                    return@onSuccess
+                }
+                if (currentStatus == BookingStatus.CANCELLED ||
+                    currentStatus == BookingStatus.REJECTED ||
+                    currentStatus == BookingStatus.EXPIRED ||
+                    currentStatus == BookingStatus.NO_SHOW ||
+                    currentStatus == BookingStatus.COMPLETED
+                ) {
+                    onResult(Result.failure(IllegalStateException(ERROR_BOOKING_ALREADY_FINISHED)))
+                    return@onSuccess
+                }
+                if (isPastSchedule(booking.date, booking.time)) {
+                    onResult(Result.failure(IllegalStateException(ERROR_BOOKING_PAST_SCHEDULE)))
+                    return@onSuccess
+                }
 
-            val currentStatus = BookingStatus.from(booking.status)
-            if (currentStatus == BookingStatus.CHECKED_IN || currentStatus == BookingStatus.SERVING) {
-                throw IllegalStateException(ERROR_BOOKING_CANCEL_NOT_ALLOWED)
-            }
-            if (currentStatus == BookingStatus.CANCELLED ||
-                currentStatus == BookingStatus.REJECTED ||
-                currentStatus == BookingStatus.EXPIRED ||
-                currentStatus == BookingStatus.NO_SHOW ||
-                currentStatus == BookingStatus.COMPLETED
-            ) {
-                throw IllegalStateException(ERROR_BOOKING_ALREADY_FINISHED)
-            }
+                updateBookingStatus(bookingId, BookingStatus.CANCELLED) { statusResult ->
+                    statusResult.onFailure { error ->
+                        onResult(Result.failure(error))
+                    }
+                    statusResult.onSuccess {
+                        val refundPaymentId = "PAY_${bookingId}_REFUND"
+                        val refundPayment = Payment(
+                            id = refundPaymentId,
+                            bookingId = bookingId,
+                            userId = booking.userId,
+                            type = "refund",
+                            amount = booking.depositAmount,
+                            method = "vietqr",
+                            status = "completed",
+                            paidAt = System.currentTimeMillis()
+                        )
 
-            // Kiểm tra xem đơn đã qua thời gian hẹn chưa
-            if (isPastSchedule(booking.date, booking.time)) {
-                throw IllegalStateException(ERROR_BOOKING_PAST_SCHEDULE)
-            }
-
-            // 1. Cập nhật trạng thái booking thành CANCELLED
-            transaction.update(bookingRef, "status", BookingStatus.CANCELLED.name)
-
-            // 2. Trả bàn về available và xóa slot khóa
-            if (booking.restaurantId.isNotBlank() && booking.tableId.isNotBlank()) {
-                val tableRef = firestore.collection("restaurants").document(booking.restaurantId)
-                    .collection("tables").document(booking.tableId)
-                transaction.update(tableRef, "status", "available")
-            }
-
-            if (booking.tableId.isNotBlank() && booking.date.isNotBlank() && booking.time.isNotBlank()) {
-                val slotId = getSlotDocId(booking.tableId, booking.date, booking.time)
-                transaction.delete(firestore.collection("tableSlots").document(slotId))
-            }
-
-            // 4. Hoàn tiền cọc trong collection payments
-            val refundPaymentId = "PAY_${bookingId}_REFUND"
-            val refundRef = firestore.collection("payments").document(refundPaymentId)
-            val refundPayment = Payment(
-                id = refundPaymentId,
-                bookingId = bookingId,
-                userId = booking.userId,
-                type = "refund",
-                amount = booking.depositAmount,
-                method = "vietqr",
-                status = "completed",
-                paidAt = System.currentTimeMillis()
-            )
-            transaction.set(refundRef, refundPayment)
-            null
-        }.addOnSuccessListener {
-            // Cập nhật thêm khoản cọc gốc thành "refunded" nếu có
-            firestore.collection("payments")
-                .whereEqualTo("bookingId", bookingId)
-                .whereEqualTo("type", "deposit")
-                .get()
-                .addOnSuccessListener { paySnaps ->
-                    for (doc in paySnaps.documents) {
-                        doc.reference.update("status", "refunded")
+                        firestore.collection("payments").document(refundPaymentId)
+                            .set(refundPayment)
+                            .addOnSuccessListener {
+                                firestore.collection("payments")
+                                    .whereEqualTo("bookingId", bookingId)
+                                    .whereEqualTo("type", "deposit")
+                                    .get()
+                                    .addOnSuccessListener { paymentSnapshot ->
+                                        val updates = paymentSnapshot.documents.map {
+                                            it.reference.update("status", "refunded")
+                                        }
+                                        Tasks.whenAll(updates)
+                                            .addOnSuccessListener {
+                                                Log.i(TAG, "Khách đã hủy thành công đơn #$bookingId")
+                                                onResult(Result.success(Unit))
+                                            }
+                                            .addOnFailureListener { error ->
+                                                Log.e(TAG, "Lỗi cập nhật trạng thái hoàn cọc: ${error.message}", error)
+                                                onResult(
+                                                    Result.failure(
+                                                        IllegalStateException(ERROR_BOOKING_OPERATION_FAILED, error)
+                                                    )
+                                                )
+                                            }
+                                    }
+                                    .addOnFailureListener { error ->
+                                        Log.e(TAG, "Lỗi tìm khoản cọc cần hoàn: ${error.message}", error)
+                                        onResult(
+                                            Result.failure(
+                                                IllegalStateException(ERROR_BOOKING_OPERATION_FAILED, error)
+                                            )
+                                        )
+                                    }
+                            }
+                            .addOnFailureListener { error ->
+                                Log.e(TAG, "Lỗi ghi khoản hoàn cọc: ${error.message}", error)
+                                onResult(
+                                    Result.failure(
+                                        IllegalStateException(ERROR_BOOKING_OPERATION_FAILED, error)
+                                    )
+                                )
+                            }
                     }
                 }
-            Log.i(TAG, "Khách đã hủy thành công đơn #$bookingId")
-            ReminderScheduler.cancelReminder(bookingId)
-            VoucherRepository(firestore).releaseVoucher(bookingId) { result ->
-                if (result.isSuccess) {
-                    onResult(Result.success(Unit))
-                } else {
-                    onResult(
-                        Result.failure(
-                            IllegalStateException(ERROR_VOUCHER_RELEASE_FAILED, result.exceptionOrNull())
-                        )
-                    )
-                }
             }
-        }.addOnFailureListener { error ->
-            Log.e(TAG, "Lỗi cancelBookingByCustomer: ${error.message}", error)
-            onResult(Result.failure(normalizeBookingError(error)))
         }
     }
 
