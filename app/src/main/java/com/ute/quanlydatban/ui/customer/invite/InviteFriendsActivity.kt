@@ -1,10 +1,13 @@
 package com.ute.quanlydatban.ui.customer.invite
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.os.PersistableBundle
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.EditText
@@ -41,6 +44,7 @@ class InviteFriendsActivity : AppCompatActivity() {
         const val EXTRA_OPEN_JOIN_DIALOG = "extra_open_join_dialog"
         private const val PREFS_NAME = "booktable_invite_prefs"
         private const val KEY_PENDING_CODE = "key_pending_invite_code"
+        private const val COPY_FEEDBACK_DURATION_MS = 2_000L
 
         fun newIntent(context: Context, bookingId: String, restaurantId: String? = null): Intent {
             return Intent(context, InviteFriendsActivity::class.java).apply {
@@ -62,6 +66,7 @@ class InviteFriendsActivity : AppCompatActivity() {
     private var currentBookingId: String = ""
     private var currentRestaurantId: String = ""
     private var isProfileCodeEntry: Boolean = false
+    private var copyButtonResetRunnable: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,6 +108,11 @@ class InviteFriendsActivity : AppCompatActivity() {
         checkPendingCodeOnResume()
     }
 
+    override fun onDestroy() {
+        copyButtonResetRunnable?.let(binding.btnCopyCode::removeCallbacks)
+        super.onDestroy()
+    }
+
     private fun checkPendingCodeOnResume() {
         if (FirebaseAuth.getInstance().currentUser != null) {
             val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -124,11 +134,37 @@ class InviteFriendsActivity : AppCompatActivity() {
         // Sao chép mã
         binding.btnCopyCode.setOnClickListener {
             val code = viewModel.inviteCode.value.orEmpty()
-            if (code.isNotBlank()) {
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("BookTable Invite Code", code)
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            if (code.isBlank() || clipboard == null) {
+                showCopySnackbar(R.string.invite_friends_copy_failed)
+                return@setOnClickListener
+            }
+
+            try {
+                val clip = ClipData.newPlainText(getString(R.string.invite_friends_code_label), code)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    clip.description.extras = PersistableBundle().apply {
+                        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                    }
+                }
                 clipboard.setPrimaryClip(clip)
-                SnackbarHelper.showSuccess(binding.root, getString(R.string.invite_friends_copied_toast))
+            } catch (_: Exception) {
+                showCopySnackbar(R.string.invite_friends_copy_failed)
+                return@setOnClickListener
+            }
+
+            binding.btnCopyCode.isEnabled = false
+            binding.btnCopyCode.setText(R.string.invite_friends_btn_copied)
+            binding.btnCopyCode.icon = null
+            showCopySnackbar(R.string.invite_friends_copy_success)
+            copyButtonResetRunnable?.let(binding.btnCopyCode::removeCallbacks)
+            copyButtonResetRunnable = Runnable {
+                binding.btnCopyCode.setText(R.string.invite_friends_btn_copy)
+                binding.btnCopyCode.setIconResource(R.drawable.ic_invite_copy)
+                binding.btnCopyCode.isEnabled = true
+                copyButtonResetRunnable = null
+            }.also {
+                binding.btnCopyCode.postDelayed(it, COPY_FEEDBACK_DURATION_MS)
             }
         }
 
@@ -153,6 +189,12 @@ class InviteFriendsActivity : AppCompatActivity() {
         binding.btnAddMyDishes.setOnClickListener {
             showAddDishDialog()
         }
+    }
+
+    private fun showCopySnackbar(messageRes: Int) {
+        Snackbar.make(binding.root, getString(messageRes), Snackbar.LENGTH_SHORT)
+            .setAnchorView(binding.btnCopyCode)
+            .show()
     }
 
     private fun setupRecyclerView() {

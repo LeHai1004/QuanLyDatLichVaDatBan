@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -13,6 +14,7 @@ import com.ute.quanlydatban.R
 import com.ute.quanlydatban.databinding.FragmentOwnerDashboardBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
+import com.ute.quanlydatban.viewmodel.OwnerDashboardBadgeViewModel
 import com.ute.quanlydatban.viewmodel.OwnerDashboardViewModel
 
 class OwnerDashboardFragment : Fragment() {
@@ -23,6 +25,7 @@ class OwnerDashboardFragment : Fragment() {
     private val viewModel by lazy {
         ViewModelProvider(requireActivity(), OwnerDashboardViewModel.Factory)[OwnerDashboardViewModel::class.java]
     }
+    private lateinit var badgeViewModel: OwnerDashboardBadgeViewModel
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -35,6 +38,10 @@ class OwnerDashboardFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        badgeViewModel = ViewModelProvider(
+            requireActivity(),
+            OwnerDashboardBadgeViewModel.Factory(requireContext().applicationContext)
+        )[OwnerDashboardBadgeViewModel::class.java]
 
         setupQuickActions()
         binding.btnScanQr.setOnClickListener {
@@ -57,10 +64,12 @@ class OwnerDashboardFragment : Fragment() {
         val resId = viewModel.restaurant.value?.id
         if (!resId.isNullOrBlank()) {
             viewModel.startObserving(resId)
+            badgeViewModel.startObserving(resId)
         }
     }
 
     override fun onStop() {
+        badgeViewModel.stopObserving()
         super.onStop()
         viewModel.stopObserving()
     }
@@ -165,6 +174,7 @@ class OwnerDashboardFragment : Fragment() {
                 binding.tvRestaurantName.text = restaurant.name
                 updateOpenStatusBadge(viewModel.isOpenNow.value ?: true)
                 viewModel.startObserving(restaurant.id)
+                badgeViewModel.startObserving(restaurant.id)
             }
         }
 
@@ -177,6 +187,23 @@ class OwnerDashboardFragment : Fragment() {
             binding.tvTodayCount.text = (counts?.todayCount ?: 0L).toString()
             binding.tvServingCount.text = (counts?.servingCount ?: 0L).toString()
         }
+
+        badgeViewModel.kitchenCount.observe(viewLifecycleOwner) { count ->
+            renderBadge(binding.tvKitchenBadge, count)
+        }
+
+        badgeViewModel.serviceCount.observe(viewLifecycleOwner) { count ->
+            renderBadge(binding.tvServiceBadge, count)
+        }
+    }
+
+    private fun renderBadge(badge: TextView, count: Int) {
+        if (count <= 0) {
+            badge.visibility = View.GONE
+            return
+        }
+        badge.text = if (count > 99) getString(R.string.owner_dashboard_badge_overflow) else count.toString()
+        badge.visibility = View.VISIBLE
     }
 
     private fun updateUiState() {
@@ -241,6 +268,7 @@ class OwnerDashboardFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        badgeViewModel.stopObserving()
         super.onDestroyView()
         _binding = null
     }

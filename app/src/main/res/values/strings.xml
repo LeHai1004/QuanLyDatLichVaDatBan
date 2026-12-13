@@ -1315,4 +1315,11 @@
     <string name="split_bill_missing_booking_id">Thiếu mã đơn đặt bàn để chia hóa đơn</string>
     <string name="owner_checkout_missing_booking_id">Thiếu mã đơn đặt bàn để thanh toán</string>
     <string name="owner_table_missing_restaurant_id">Thiếu thông tin nhà hàng</string>
+    <string name="booking_error_cancel_resource_release">Đơn đã hủy nhưng bàn chưa được giải phóng. Vui lòng liên hệ hỗ trợ.</string>
+    <string name="booking_error_refund_failed">Đơn đã hủy nhưng chưa thể cập nhật khoản hoàn cọc. Vui lòng liên hệ hỗ trợ.</string>
+    <string name="booking_error_menu_navigation_failed">Không thể mở thực đơn sau khi giữ bàn. Vui lòng thử lại.</string>
+    <string name="invite_friends_copy_success">Đã sao chép mã mời</string>
+    <string name="invite_friends_copy_failed">Không sao chép được, thử lại</string>
+    <string name="invite_friends_btn_copied">✓ Đã sao chép</string>
+    <string name="owner_dashboard_badge_overflow">99+</string>
 </resources>

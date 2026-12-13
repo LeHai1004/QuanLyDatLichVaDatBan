@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.ute.quanlydatban.data.model.Booking
+import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.model.Restaurant
 import com.ute.quanlydatban.data.repository.BookingRepository
@@ -61,6 +62,8 @@ class BookingChangeViewModel(
                         _currentTable.value = tableResult.getOrNull()
                     }
                     loadRestaurantAndTables(b.restaurantId, b.tableId)
+                } else {
+                    _errorMessage.value = BookingRepository.ERROR_BOOKING_NOT_FOUND
                 }
             }.onFailure { err ->
                 _errorMessage.value = err.message ?: "Không tìm thấy thông tin đơn đặt bàn"
@@ -117,7 +120,16 @@ class BookingChangeViewModel(
     }
 
     fun submitReschedule() {
-        val current = _booking.value ?: return
+        if (_isLoading.value == true) return
+        val current = _booking.value
+        if (current == null) {
+            _errorMessage.value = BookingRepository.ERROR_BOOKING_NOT_FOUND
+            return
+        }
+        if (!canModifyBooking(current)) {
+            _errorMessage.value = BookingRepository.ERROR_BOOKING_CANNOT_MODIFY
+            return
+        }
         val newDate = _selectedDate.value.orEmpty()
         val newTime = _selectedTime.value.orEmpty()
         val table = _selectedTable.value
@@ -151,7 +163,16 @@ class BookingChangeViewModel(
     }
 
     fun submitCancel() {
-        val current = _booking.value ?: return
+        if (_isLoading.value == true) return
+        val current = _booking.value
+        if (current == null) {
+            _errorMessage.value = BookingRepository.ERROR_BOOKING_NOT_FOUND
+            return
+        }
+        if (!canModifyBooking(current)) {
+            _errorMessage.value = BookingRepository.ERROR_BOOKING_CANCEL_NOT_ALLOWED
+            return
+        }
         _isLoading.value = true
         _errorMessage.value = null
 
@@ -164,4 +185,23 @@ class BookingChangeViewModel(
             }
         }
     }
+
+    fun consumeChangeSuccess(): Boolean {
+        if (_changeSuccess.value != true) return false
+        _changeSuccess.value = false
+        return true
+    }
+
+    fun consumeCancelSuccess(): Boolean {
+        if (_cancelSuccess.value != true) return false
+        _cancelSuccess.value = false
+        return true
+    }
+
+    private fun canModifyBooking(booking: Booking): Boolean =
+        BookingStatus.from(booking.status) in setOf(
+            BookingStatus.PENDING,
+            BookingStatus.WAITING,
+            BookingStatus.CONFIRMED
+        )
 }

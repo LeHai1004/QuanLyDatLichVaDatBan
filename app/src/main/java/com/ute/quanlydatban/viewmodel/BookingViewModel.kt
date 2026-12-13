@@ -63,6 +63,8 @@ class BookingViewModel(
     private val _conflictMessage = MutableLiveData<String?>()
     val conflictMessage: LiveData<String?> = _conflictMessage
 
+    private var bookingSubmissionInProgress = false
+
     fun initRestaurant(
         restaurantId: String,
         name: String? = null,
@@ -260,6 +262,8 @@ class BookingViewModel(
 
     // Xác nhận đặt bàn (gọi Transaction Firestore)
     fun confirmBooking(onSuccess: (Booking) -> Unit) {
+        if (bookingSubmissionInProgress) return
+
         val table = _selectedTable.value
         val res = _restaurant.value
         val date = _selectedDate.value.orEmpty()
@@ -289,23 +293,47 @@ class BookingViewModel(
 
         _isLoading.value = true
         _errorMessage.value = null
+        bookingSubmissionInProgress = true
 
-        bookingRepository.createBookingWithTransaction(newBooking) { result ->
-            _isLoading.value = false
-            result.onSuccess { created ->
-                _bookingSuccess.value = created
-                onSuccess(created)
-            }.onFailure { error ->
-                Log.e("BookingViewModel", "Lỗi tạo booking: ${error.message}", error)
-                if (error.message == BookingRepository.ERROR_SLOT_CONFLICT) {
-                    _conflictMessage.value = BookingRepository.ERROR_SLOT_CONFLICT
-                    // Bỏ chọn bàn bị trùng và tải lại danh sách
-                    _selectedTable.value = null
-                    loadTables(restaurantId)
+        bookingRepository.findOwnPendingBookingForSlot(
+            userId = currentUserId,
+            restaurantId = restaurantId,
+            date = date,
+            time = time,
+            tableId = table.id
+        ) { pendingResult ->
+            pendingResult.onSuccess { pendingBooking ->
+                if (pendingBooking != null) {
+                    bookingSubmissionInProgress = false
+                    _isLoading.value = false
+                    _bookingSuccess.value = pendingBooking
+                    onSuccess(pendingBooking)
                 } else {
-                    _errorMessage.value =
-                        error.message ?: BookingRepository.ERROR_BOOKING_OPERATION_FAILED
+                    bookingRepository.createBookingWithTransaction(newBooking) { result ->
+                        bookingSubmissionInProgress = false
+                        _isLoading.value = false
+                        result.onSuccess { created ->
+                            _bookingSuccess.value = created
+                            onSuccess(created)
+                        }.onFailure { error ->
+                            Log.e("BookingViewModel", "Lỗi tạo booking: ${error.message}", error)
+                            if (error.message == BookingRepository.ERROR_SLOT_CONFLICT) {
+                                _conflictMessage.value = BookingRepository.ERROR_SLOT_CONFLICT
+                                // Bỏ chọn bàn bị trùng và tải lại danh sách
+                                _selectedTable.value = null
+                                loadTables(restaurantId)
+                            } else {
+                                _errorMessage.value =
+                                    error.message ?: BookingRepository.ERROR_BOOKING_OPERATION_FAILED
+                            }
+                        }
+                    }
                 }
+            }.onFailure { error ->
+                bookingSubmissionInProgress = false
+                _isLoading.value = false
+                Log.e("BookingViewModel", "Lỗi tìm booking đang giữ bàn: ${error.message}", error)
+                _errorMessage.value = error.message ?: BookingRepository.ERROR_BOOKING_OPERATION_FAILED
             }
         }
     }

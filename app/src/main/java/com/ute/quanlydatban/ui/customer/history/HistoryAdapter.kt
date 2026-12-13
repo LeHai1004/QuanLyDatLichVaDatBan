@@ -145,10 +145,14 @@ class HistoryAdapter(
                 when (status) {
                     BookingStatus.PENDING,
                     BookingStatus.WAITING,
-                    BookingStatus.CONFIRMED,
+                    BookingStatus.CONFIRMED -> {
+                        binding.llUpcomingActions.visibility = if (isJoinedBooking) View.GONE else View.VISIBLE
+                        binding.btnReview.visibility = View.GONE
+                        binding.btnReorder.visibility = View.GONE
+                    }
                     BookingStatus.CHECKED_IN,
                     BookingStatus.SERVING -> {
-                        binding.llUpcomingActions.visibility = if (isJoinedBooking) View.GONE else View.VISIBLE
+                        binding.llUpcomingActions.visibility = View.GONE
                         binding.btnReview.visibility = View.GONE
                         binding.btnReorder.visibility = View.GONE
                     }

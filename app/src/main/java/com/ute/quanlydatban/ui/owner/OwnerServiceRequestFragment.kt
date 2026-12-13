@@ -16,6 +16,7 @@ import com.ute.quanlydatban.data.repository.OwnerRepository
 import com.ute.quanlydatban.databinding.FragmentOwnerServiceRequestBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
+import com.ute.quanlydatban.viewmodel.OwnerDashboardBadgeViewModel
 import com.ute.quanlydatban.viewmodel.OwnerServiceRequestViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -29,6 +30,7 @@ class OwnerServiceRequestFragment : Fragment() {
     private val viewModel by lazy {
         ViewModelProvider(requireActivity(), OwnerServiceRequestViewModel.Factory())[OwnerServiceRequestViewModel::class.java]
     }
+    private lateinit var badgeViewModel: OwnerDashboardBadgeViewModel
 
     private lateinit var adapter: OwnerTableGroupAdapter
     private var restaurantId: String = ""
@@ -45,6 +47,10 @@ class OwnerServiceRequestFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        badgeViewModel = ViewModelProvider(
+            requireActivity(),
+            OwnerDashboardBadgeViewModel.Factory(requireContext().applicationContext)
+        )[OwnerDashboardBadgeViewModel::class.java]
 
         setupUI()
         observeViewModel()
@@ -57,6 +63,7 @@ class OwnerServiceRequestFragment : Fragment() {
             result.onSuccess { res ->
                 restaurantId = res.id
                 if (restaurantId.isNotBlank()) {
+                    badgeViewModel.markServiceViewed(restaurantId)
                     viewModel.startListening(restaurantId)
                 }
             }.onFailure {

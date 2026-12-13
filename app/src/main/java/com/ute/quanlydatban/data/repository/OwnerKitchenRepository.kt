@@ -19,7 +19,8 @@ data class KitchenOrderRecord(
     val tableName: String,
     val floor: Long?,
     val bookingTimeText: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val orderItemCreatedAt: Long? = null
 )
 
 class OwnerKitchenRepository(
@@ -38,7 +39,7 @@ class OwnerKitchenRepository(
         var bookingsListener: ListenerRegistration? = null
         val itemListeners = mutableListOf<ListenerRegistration>()
         val activeBookings = mutableMapOf<String, ActiveBookingMeta>()
-        val chunkedItems = mutableMapOf<Int, List<Pair<OrderItem, Long>>>()
+        val chunkedItems = mutableMapOf<Int, List<Pair<OrderItem, Long?>>>()
         val tableCache = mutableMapOf<String, Pair<String, Long?>>()
         val userCache = mutableMapOf<String, String>()
         var tablesLoaded = false
@@ -52,7 +53,7 @@ class OwnerKitchenRepository(
             }
             if (chunkedItems.size < currentChunks.size) return
 
-            val records = chunkedItems.values.flatten().mapNotNull { (item, createdAt) ->
+            val records = chunkedItems.values.flatten().mapNotNull { (item, orderItemCreatedAt) ->
                 val meta = activeBookings[item.bookingId] ?: return@mapNotNull null
                 val booking = meta.booking
                 val tableId = booking.tableId
@@ -70,7 +71,8 @@ class OwnerKitchenRepository(
                     tableName = tableName,
                     floor = floor,
                     bookingTimeText = meta.bookingTimeText,
-                    createdAt = createdAt.takeIf { it > 0L } ?: booking.createdAt
+                    createdAt = orderItemCreatedAt?.takeIf { it > 0L } ?: booking.createdAt,
+                    orderItemCreatedAt = orderItemCreatedAt?.takeIf { it > 0L }
                 )
             }.sortedByDescending { it.createdAt.takeIf { t -> t > 0L } ?: Long.MIN_VALUE }
             onResult(Result.success(records))
@@ -119,7 +121,7 @@ class OwnerKitchenRepository(
                                 chunkedItems[index] = itemsSnapshot.documents.mapNotNull { document ->
                                     runCatching {
                                         document.toObject(OrderItem::class.java)?.copy(id = document.id)?.let { item ->
-                                            item to (document.getLong(CREATED_AT_FIELD) ?: 0L)
+                                            item to document.getLong(CREATED_AT_FIELD)
                                         }
                                     }.getOrNull()
                                 }

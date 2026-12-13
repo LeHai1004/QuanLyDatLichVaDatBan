@@ -22,7 +22,8 @@ data class KitchenItemDisplay(
     val tableId: String = "",
     val floor: Long? = null,
     val bookingTimeText: String = "",
-    val createdAt: Long = 0L
+    val createdAt: Long = 0L,
+    val orderItemCreatedAt: Long? = null
 )
 
 class OwnerKitchenViewModel(
@@ -42,6 +43,7 @@ class OwnerKitchenViewModel(
 
     private var listenerRegistration: ListenerRegistration? = null
     private var listeningRestaurantId = ""
+    private var loadedRestaurantId = ""
     private var returnToDoneTab = false
 
     fun startListening(restaurantId: String) {
@@ -52,6 +54,7 @@ class OwnerKitchenViewModel(
         _errorMessage.value = null
         listenerRegistration = kitchenRepository.listenRestaurantItems(restaurantId) { result ->
             result.onSuccess { records ->
+                loadedRestaurantId = restaurantId
                 val sorted = records.map { it.toDisplayItem() }
                     .sortedWith(
                         compareBy<KitchenItemDisplay> { OrderItemStatus.from(it.orderItem.status) == OrderItemStatus.SERVED }
@@ -81,7 +84,8 @@ class OwnerKitchenViewModel(
         tableId = tableId,
         floor = floor,
         bookingTimeText = bookingTimeText,
-        createdAt = createdAt
+        createdAt = createdAt,
+        orderItemCreatedAt = orderItemCreatedAt
     )
 
     fun transitionStatus(item: KitchenItemDisplay, nextStatus: OrderItemStatus, onResult: (Boolean, String?) -> Unit) {
@@ -105,6 +109,9 @@ class OwnerKitchenViewModel(
         listenerRegistration = null
         listeningRestaurantId = ""
     }
+
+    fun hasLoadedRestaurant(restaurantId: String): Boolean =
+        loadedRestaurantId == restaurantId
 
     fun clearError() { _errorMessage.value = null }
 

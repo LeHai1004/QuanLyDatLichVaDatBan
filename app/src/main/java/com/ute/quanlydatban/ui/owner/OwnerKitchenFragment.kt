@@ -14,6 +14,7 @@ import com.ute.quanlydatban.data.model.OrderItemStatus
 import com.ute.quanlydatban.databinding.FragmentOwnerKitchenBinding
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
+import com.ute.quanlydatban.viewmodel.OwnerDashboardBadgeViewModel
 import com.ute.quanlydatban.viewmodel.KitchenItemDisplay
 import com.ute.quanlydatban.viewmodel.OwnerKitchenViewModel
 import java.text.SimpleDateFormat
@@ -26,9 +27,12 @@ class OwnerKitchenFragment : Fragment() {
     private val viewModel by lazy {
         ViewModelProvider(requireActivity(), OwnerKitchenViewModel.Factory())[OwnerKitchenViewModel::class.java]
     }
+    private lateinit var badgeViewModel: OwnerDashboardBadgeViewModel
     private lateinit var adapter: OwnerTableGroupAdapter
     private var restaurantId = ""
     private var selectedTab = OwnerKitchenViewModel.TAB_ACTIVE
+    private var hasMarkedKitchenView = false
+    private var kitchenListenerStartedForView = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentOwnerKitchenBinding.inflate(inflater, container, false)
@@ -36,6 +40,13 @@ class OwnerKitchenFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        badgeViewModel = ViewModelProvider(
+            requireActivity(),
+            OwnerDashboardBadgeViewModel.Factory(requireContext().applicationContext)
+        )[OwnerDashboardBadgeViewModel::class.java]
+        hasMarkedKitchenView = false
+        kitchenListenerStartedForView = false
         adapter = OwnerTableGroupAdapter { row ->
             findNavController().navigate(
                 R.id.ownerKitchenDetailFragment,
@@ -65,7 +76,9 @@ class OwnerKitchenFragment : Fragment() {
                     showError()
                 } else {
                     restaurantId = restaurant.id
+                    kitchenListenerStartedForView = true
                     viewModel.startListening(restaurantId)
+                    markKitchenViewedIfReady(viewModel.kitchenItems.value.orEmpty())
                 }
             }.onFailure { showError() }
         }
@@ -76,7 +89,10 @@ class OwnerKitchenFragment : Fragment() {
             if (loading) UiStateHelper.showLoading(binding.layoutStates.root)
             else renderGroups(viewModel.kitchenItems.value.orEmpty())
         }
-        viewModel.kitchenItems.observe(viewLifecycleOwner) { renderGroups(it) }
+        viewModel.kitchenItems.observe(viewLifecycleOwner) { items ->
+            markKitchenViewedIfReady(items)
+            renderGroups(items)
+        }
         viewModel.errorMessage.observe(viewLifecycleOwner) { error ->
             if (!error.isNullOrBlank()) {
                 showError()
@@ -152,6 +168,20 @@ class OwnerKitchenFragment : Fragment() {
         }
     }
 
+    private fun markKitchenViewedIfReady(items: List<KitchenItemDisplay>) {
+        if (hasMarkedKitchenView ||
+            !kitchenListenerStartedForView ||
+            restaurantId.isBlank() ||
+            !viewModel.hasLoadedRestaurant(restaurantId) ||
+            viewModel.isLoading.value == true ||
+            !viewModel.errorMessage.value.isNullOrBlank()
+        ) {
+            return
+        }
+        badgeViewModel.markKitchenViewed(restaurantId, items)
+        hasMarkedKitchenView = true
+    }
+
     private fun selectTab(tab: Int) {
         selectedTab = tab
         val active = tab == OwnerKitchenViewModel.TAB_ACTIVE
@@ -170,7 +200,11 @@ class OwnerKitchenFragment : Fragment() {
     override fun onStart() {
         super.onStart()
         if (viewModel.consumeDoneTabRequest()) selectTab(OwnerKitchenViewModel.TAB_DONE)
-        if (restaurantId.isNotBlank()) viewModel.startListening(restaurantId)
+        if (restaurantId.isNotBlank()) {
+            kitchenListenerStartedForView = true
+            viewModel.startListening(restaurantId)
+            markKitchenViewedIfReady(viewModel.kitchenItems.value.orEmpty())
+        }
     }
 
     override fun onStop() {
