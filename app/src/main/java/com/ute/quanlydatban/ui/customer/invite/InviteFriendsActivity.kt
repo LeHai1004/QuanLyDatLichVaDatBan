@@ -128,7 +128,6 @@ class InviteFriendsActivity : AppCompatActivity() {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("BookTable Invite Code", code)
                 clipboard.setPrimaryClip(clip)
-                SnackbarHelper.showSuccess(binding.root, getString(R.string.invite_friends_copied_toast))
             }
         }
 
