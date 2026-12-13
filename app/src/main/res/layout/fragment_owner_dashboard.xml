@@ -371,12 +371,33 @@
                             android:textSize="@dimen/owner_action_desc_size" />
                     </LinearLayout>
 
-                    <ImageView
-                        android:layout_width="@dimen/auth_field_icon_size"
-                        android:layout_height="@dimen/auth_field_icon_size"
-                        android:contentDescription="@string/owner_action_kitchen_title"
-                        android:src="@drawable/ic_auth_arrow"
-                        app:tint="@color/booktable_muted" />
+                    <FrameLayout
+                        android:layout_width="@dimen/owner_dashboard_badge_container_size"
+                        android:layout_height="@dimen/owner_dashboard_badge_container_size">
+
+                        <ImageView
+                            android:layout_width="@dimen/auth_field_icon_size"
+                            android:layout_height="@dimen/auth_field_icon_size"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/owner_action_kitchen_title"
+                            android:src="@drawable/ic_auth_arrow"
+                            app:tint="@color/booktable_muted" />
+
+                        <TextView
+                            android:id="@+id/tvKitchenBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/owner_dashboard_badge_size"
+                            android:layout_gravity="top|end"
+                            android:background="@drawable/bg_notification_badge"
+                            android:fontFamily="@font/be_vietnam_pro"
+                            android:gravity="center"
+                            android:minWidth="@dimen/owner_dashboard_badge_size"
+                            android:paddingHorizontal="@dimen/owner_dashboard_badge_padding"
+                            android:textColor="@color/white"
+                            android:textSize="@dimen/owner_dashboard_badge_text_size"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </FrameLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -438,12 +459,33 @@
                             android:textSize="@dimen/owner_action_desc_size" />
                     </LinearLayout>
 
-                    <ImageView
-                        android:layout_width="@dimen/auth_field_icon_size"
-                        android:layout_height="@dimen/auth_field_icon_size"
-                        android:contentDescription="@string/owner_action_service_title"
-                        android:src="@drawable/ic_auth_arrow"
-                        app:tint="@color/booktable_muted" />
+                    <FrameLayout
+                        android:layout_width="@dimen/owner_dashboard_badge_container_size"
+                        android:layout_height="@dimen/owner_dashboard_badge_container_size">
+
+                        <ImageView
+                            android:layout_width="@dimen/auth_field_icon_size"
+                            android:layout_height="@dimen/auth_field_icon_size"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/owner_action_service_title"
+                            android:src="@drawable/ic_auth_arrow"
+                            app:tint="@color/booktable_muted" />
+
+                        <TextView
+                            android:id="@+id/tvServiceBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/owner_dashboard_badge_size"
+                            android:layout_gravity="top|end"
+                            android:background="@drawable/bg_notification_badge"
+                            android:fontFamily="@font/be_vietnam_pro"
+                            android:gravity="center"
+                            android:minWidth="@dimen/owner_dashboard_badge_size"
+                            android:paddingHorizontal="@dimen/owner_dashboard_badge_padding"
+                            android:textColor="@color/white"
+                            android:textSize="@dimen/owner_dashboard_badge_text_size"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </FrameLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

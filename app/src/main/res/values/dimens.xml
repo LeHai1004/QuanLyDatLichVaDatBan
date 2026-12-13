@@ -763,4 +763,8 @@
     <dimen name="app_snackbar_radius">12dp</dimen>
     <dimen name="app_snackbar_margin">16dp</dimen>
     <dimen name="app_snackbar_icon_size">18dp</dimen>
+    <dimen name="owner_dashboard_badge_container_size">30dp</dimen>
+    <dimen name="owner_dashboard_badge_size">18dp</dimen>
+    <dimen name="owner_dashboard_badge_padding">4dp</dimen>
+    <dimen name="owner_dashboard_badge_text_size">10sp</dimen>
 </resources>

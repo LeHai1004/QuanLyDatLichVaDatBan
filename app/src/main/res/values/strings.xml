@@ -1321,4 +1321,5 @@
     <string name="invite_friends_copy_success">Đã sao chép mã mời</string>
     <string name="invite_friends_copy_failed">Không sao chép được, thử lại</string>
     <string name="invite_friends_btn_copied">✓ Đã sao chép</string>
+    <string name="owner_dashboard_badge_overflow">99+</string>
 </resources>
