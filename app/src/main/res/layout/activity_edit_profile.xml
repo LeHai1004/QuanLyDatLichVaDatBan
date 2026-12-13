@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/booktable_cream">
+
+    <LinearLayout
+        android:id="@+id/llHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/screen_padding"
+        android:paddingBottom="@dimen/profile_header_padding_bottom"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="@dimen/booking_back_btn_size"
+            android:layout_height="@dimen/booking_back_btn_size"
+            android:background="@drawable/bg_booking_back_btn"
+            android:contentDescription="@string/cd_back_button"
+            android:src="@drawable/ic_auth_back" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/profile_avatar_text_gap"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvHeaderEyebrow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/profile_edit_header_eyebrow"
+                android:textColor="@color/booktable_orange"
+                android:textSize="@dimen/profile_header_label_size" />
+
+            <TextView
+                android:id="@+id/tvTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/profile_edit_personal_title"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/profile_title_text_size"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnNotification"
+            android:layout_width="@dimen/booking_back_btn_size"
+            android:layout_height="@dimen/booking_back_btn_size"
+            android:background="@drawable/bg_booking_back_btn"
+            android:contentDescription="@string/profile_edit_cd_notification"
+            android:src="@drawable/ic_auth_bell" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/nsvProfileForm"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toTopOf="@id/llNavBottom"
+        app:layout_constraintTop_toBottomOf="@id/llHeader">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/screen_padding"
+            android:paddingTop="@dimen/profile_form_padding_top"
+            android:paddingBottom="@dimen/profile_form_padding_top">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardAvatar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/profile_avatar_card_margin_bottom"
+                app:cardBackgroundColor="@color/profile_avatar_background"
+                app:cardCornerRadius="@dimen/profile_avatar_card_radius">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/profile_avatar_card_padding">
+
+                    <FrameLayout
+                        android:id="@+id/flAvatarContainer"
+                        android:layout_width="@dimen/profile_edit_avatar_size"
+                        android:layout_height="@dimen/profile_edit_avatar_size"
+                        android:background="@drawable/bg_avatar_circle">
+
+                        <ImageView
+                            android:id="@+id/ivAvatar"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_avatar_circle"
+                            android:clipToOutline="true"
+                            android:contentDescription="@string/profile_edit_cd_camera"
+                            android:scaleType="centerCrop"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvAvatarInitial"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:fontFamily="@font/be_vietnam_pro"
+                            android:gravity="center"
+                            android:textColor="@color/booktable_orange"
+                            android:textSize="@dimen/profile_avatar_text_size"
+                            android:textStyle="bold" />
+
+                        <FrameLayout
+                            android:id="@+id/flAvatarBadge"
+                            android:layout_width="@dimen/profile_avatar_badge_size"
+                            android:layout_height="@dimen/profile_avatar_badge_size"
+                            android:layout_gravity="bottom|end"
+                            android:background="@drawable/bg_profile_avatar_badge"
+                            android:contentDescription="@string/profile_edit_cd_camera"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:id="@+id/ivAvatarCamera"
+                                android:layout_width="@dimen/profile_avatar_camera_size"
+                                android:layout_height="@dimen/profile_avatar_camera_size"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/profile_edit_cd_camera"
+                                android:src="@drawable/ic_camera_upload"
+                                app:tint="@color/booktable_surface" />
+                        </FrameLayout>
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/profile_avatar_text_gap"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvAvatarName"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/be_vietnam_pro"
+                            android:maxLines="1"
+                            android:textColor="@color/booktable_dark"
+                            android:textSize="@dimen/profile_avatar_name_size"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvChangeAvatar"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/profile_field_label_gap"
+                            android:fontFamily="@font/be_vietnam_pro"
+                            android:text="@string/profile_edit_avatar_change"
+                            android:textColor="@color/booktable_orange"
+                            android:textSize="@dimen/profile_avatar_change_size" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:id="@+id/tvNameLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/profile_edit_label_name"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/profile_field_label_size"
+                android:textStyle="bold" />
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etFullName"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/profile_field_height"
+                android:layout_marginTop="@dimen/profile_field_label_gap"
+                android:background="@drawable/bg_profile_input"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:gravity="center_vertical"
+                android:inputType="textPersonName|textCapWords"
+                android:paddingHorizontal="@dimen/profile_field_padding_horizontal"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/profile_field_text_size" />
+
+            <TextView
+                android:id="@+id/tvPhoneLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/profile_field_group_gap"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/profile_edit_label_phone"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/profile_field_label_size"
+                android:textStyle="bold" />
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etPhone"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/profile_field_height"
+                android:layout_marginTop="@dimen/profile_field_label_gap"
+                android:background="@drawable/bg_profile_input"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:gravity="center_vertical"
+                android:inputType="phone"
+                android:paddingHorizontal="@dimen/profile_field_padding_horizontal"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/profile_field_text_size" />
+
+            <TextView
+                android:id="@+id/tvEmailLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/profile_field_group_gap"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/profile_edit_label_email"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/profile_field_label_size"
+                android:textStyle="bold" />
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etEmail"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/profile_field_height"
+                android:layout_marginTop="@dimen/profile_field_label_gap"
+                android:background="@drawable/bg_profile_input"
+                android:enabled="false"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:gravity="center_vertical"
+                android:inputType="textEmailAddress"
+                android:paddingHorizontal="@dimen/profile_field_padding_horizontal"
+                android:textColor="@color/booktable_muted"
+                android:textSize="@dimen/profile_field_text_size" />
+
+            <TextView
+                android:id="@+id/tvBirthDateLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/profile_field_group_gap"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="@string/profile_edit_birth_date"
+                android:textColor="@color/booktable_dark"
+                android:textSize="@dimen/profile_field_label_size"
+                android:textStyle="bold" />
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etBirthDate"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/profile_field_height"
+                android:layout_marginTop="@dimen/profile_field_label_gap"
+                android:background="@drawable/bg_profile_input"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:gravity="center_vertical"
+                android:hint="@string/profile_edit_birth_date_hint"
+                android:inputType="date"
+                android:paddingHorizontal="@dimen/profile_field_padding_horizontal"
+                android:textColor="@color/booktable_dark"
+                android:textColorHint="@color/booktable_muted"
+                android:textSize="@dimen/profile_field_text_size" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/llNavBottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/booktable_surface"
+        android:elevation="@dimen/restaurant_card_elevation"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/screen_padding"
+        android:paddingTop="@dimen/profile_footer_padding_top"
+        android:paddingBottom="@dimen/profile_footer_padding_bottom"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/auth_button_height"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:text="@string/profile_edit_btn_save"
+            android:textColor="@color/booktable_surface"
+            android:textSize="@dimen/auth_button_text_size"
+            android:textStyle="bold"
+            app:backgroundTint="@color/booktable_orange"
+            app:cornerRadius="@dimen/auth_button_radius" />
+
+        <TextView
+            android:id="@+id/tvPrivacyNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/profile_privacy_margin_top"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:gravity="center"
+            android:text="@string/profile_edit_privacy_note"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/profile_privacy_text_size" />
+    </LinearLayout>
+
+    <include
+        android:id="@+id/layoutStates"
+        layout="@layout/layout_shared_states"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

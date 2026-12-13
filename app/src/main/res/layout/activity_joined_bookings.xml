@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/booktable_cream"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/payment_header_height"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/screen_padding">
+
+        <ImageButton
+            android:id="@+id/ivBack"
+            android:layout_width="@dimen/booking_back_btn_size"
+            android:layout_height="@dimen/booking_back_btn_size"
+            android:background="@drawable/bg_booking_back_btn"
+            android:contentDescription="@string/cd_back_button"
+            android:src="@drawable/ic_auth_back" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/screen_padding"
+            android:layout_weight="1"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:text="@string/joined_bookings_title"
+            android:textColor="@color/booktable_dark"
+            android:textSize="@dimen/booking_title_size"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnEnterInviteCode"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/joined_bookings_invite_button_height"
+        android:layout_marginHorizontal="@dimen/screen_padding"
+        android:layout_marginTop="@dimen/joined_bookings_invite_button_margin_top"
+        android:text="@string/joined_bookings_enter_code"
+        android:textAllCaps="false"
+        android:textColor="@color/booktable_orange"
+        android:textSize="@dimen/auth_button_text_size"
+        app:backgroundTint="@color/white"
+        app:cornerRadius="@dimen/voucher_btn_radius"
+        app:icon="@drawable/ic_add"
+        app:iconGravity="textStart"
+        app:iconTint="@color/booktable_orange"
+        app:strokeColor="@color/booktable_orange"
+        app:strokeWidth="1dp" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="@dimen/joined_bookings_list_margin_top">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvJoinedBookings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/joined_bookings_list_padding_bottom" />
+
+        <TextView
+            android:id="@+id/tvEmptyState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:paddingHorizontal="@dimen/screen_padding"
+            android:text="@string/joined_bookings_empty"
+            android:textColor="@color/booktable_muted"
+            android:textSize="@dimen/auth_body_text_size"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/progressLoading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:indeterminateTint="@color/booktable_orange"
+            android:visibility="gone" />
+
+    </FrameLayout>
+</LinearLayout>

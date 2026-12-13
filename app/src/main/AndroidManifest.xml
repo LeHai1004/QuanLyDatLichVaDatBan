@@ -2,7 +2,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
+
     <application
+        android:name=".BookTableApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -12,15 +24,115 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.QuanLyDatBan">
         <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:name=".SplashActivity"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.auth.LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.auth.RegisterActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.auth.ForgotPasswordActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.customer.RestaurantDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.booking.BookingActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.customer.booking.PaymentActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.booking.BookingConfirmActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.booking.BookingQRActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.owner.OwnerBookingDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.owner.OwnerPreOrderActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.booking.QRScanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.booking.CheckInSuccessActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.booking.IndoorMapPreviewActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.booking.IndoorMapActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.profile.EditProfileActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.customer.history.BookingChangeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.history.ReviewActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.owner.table.OwnerTableManageActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.owner.menu.OwnerMenuEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.owner.scan.OwnerQRScanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.owner.checkout.OwnerCheckoutActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.customer.split.SplitBillActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.customer.invite.InviteFriendsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.customer.invite.JoinedBookingsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.waitlist.WaitlistActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.customer.booking.TableQRScanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.booking.TableOrderActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.booking.OrderTrackingActivity"
+            android:exported="false" />
     </application>
 
+    <uses-permission android:name="android.permission.INTERNET" />
 </manifest>
