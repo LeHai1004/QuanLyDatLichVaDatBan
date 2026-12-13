@@ -63,6 +63,8 @@ class BookingViewModel(
     private val _conflictMessage = MutableLiveData<String?>()
     val conflictMessage: LiveData<String?> = _conflictMessage
 
+    private var bookingSubmissionInProgress = false
+
     fun initRestaurant(
         restaurantId: String,
         name: String? = null,
@@ -260,6 +262,8 @@ class BookingViewModel(
 
     // Xác nhận đặt bàn (gọi Transaction Firestore)
     fun confirmBooking(onSuccess: (Booking) -> Unit) {
+        if (bookingSubmissionInProgress) return
+
         val table = _selectedTable.value
         val res = _restaurant.value
         val date = _selectedDate.value.orEmpty()
@@ -289,6 +293,7 @@ class BookingViewModel(
 
         _isLoading.value = true
         _errorMessage.value = null
+        bookingSubmissionInProgress = true
 
         bookingRepository.findOwnPendingBookingForSlot(
             userId = currentUserId,
@@ -299,11 +304,13 @@ class BookingViewModel(
         ) { pendingResult ->
             pendingResult.onSuccess { pendingBooking ->
                 if (pendingBooking != null) {
+                    bookingSubmissionInProgress = false
                     _isLoading.value = false
                     _bookingSuccess.value = pendingBooking
                     onSuccess(pendingBooking)
                 } else {
                     bookingRepository.createBookingWithTransaction(newBooking) { result ->
+                        bookingSubmissionInProgress = false
                         _isLoading.value = false
                         result.onSuccess { created ->
                             _bookingSuccess.value = created
@@ -323,6 +330,7 @@ class BookingViewModel(
                     }
                 }
             }.onFailure { error ->
+                bookingSubmissionInProgress = false
                 _isLoading.value = false
                 Log.e("BookingViewModel", "Lỗi tìm booking đang giữ bàn: ${error.message}", error)
                 _errorMessage.value = error.message ?: BookingRepository.ERROR_BOOKING_OPERATION_FAILED

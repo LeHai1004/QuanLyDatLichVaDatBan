@@ -1,6 +1,7 @@
 package com.ute.quanlydatban.ui.customer.booking
 
 import android.os.Bundle
+import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -32,6 +33,7 @@ class TableSelectFragment : Fragment() {
 
     private lateinit var tableAdapter: TableAdapter
     private var restaurantId: String = ""
+    private var menuNavigationInProgress = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -194,6 +196,8 @@ class TableSelectFragment : Fragment() {
 
     private fun setupConfirmButton() {
         binding.btnConfirmTable.setOnClickListener {
+            if (!binding.btnConfirmTable.isEnabled) return@setOnClickListener
+
             val selectedTable = viewModel.selectedTable.value
             if (selectedTable == null) {
                 SnackbarHelper.show(binding.root, getString(R.string.booking_no_selection))
@@ -201,6 +205,19 @@ class TableSelectFragment : Fragment() {
             }
 
             viewModel.confirmBooking { booking ->
+                if (booking.id.isBlank() ||
+                    booking.restaurantId.isBlank() ||
+                    booking.tableId.isBlank() ||
+                    booking.date.isBlank() ||
+                    booking.time.isBlank()
+                ) {
+                    SnackbarHelper.show(
+                        binding.root,
+                        getString(R.string.booking_error_operation_failed)
+                    )
+                    return@confirmBooking
+                }
+
                 // Hiện dialog Đặt bàn thành công, không cho đóng bằng bấm ra ngoài (cancelable = false)
                 AppDialog.success(
                     context = requireContext(),
@@ -209,20 +226,36 @@ class TableSelectFragment : Fragment() {
                     buttonText = getString(R.string.booking_success_dialog_btn_confirm),
                     cancelable = false
                 ) {
+                    if (menuNavigationInProgress) return@success
+                    menuNavigationInProgress = true
                     val bundle = Bundle().apply {
                         putString("bookingId", booking.id)
                         putString("restaurantId", booking.restaurantId)
                         putString("restaurantName", viewModel.restaurant.value?.name)
                         putString("tableName", selectedTable.name)
+                        putString("tableId", booking.tableId)
                         putString("bookingDate", booking.date)
                         putString("bookingTime", booking.time)
                         putLong("bookingGuests", booking.guests)
                         putLong("depositAmount", booking.depositAmount)
                     }
-                    findNavController().navigate(
-                        R.id.action_tableSelectFragment_to_menuFragment,
-                        bundle
-                    )
+                    try {
+                        findNavController().navigate(R.id.menuFragment, bundle)
+                    } catch (error: IllegalArgumentException) {
+                        menuNavigationInProgress = false
+                        Log.e("TableSelectFragment", "Không thể mở MenuFragment", error)
+                        SnackbarHelper.show(
+                            binding.root,
+                            getString(R.string.booking_error_menu_navigation_failed)
+                        )
+                    } catch (error: IllegalStateException) {
+                        menuNavigationInProgress = false
+                        Log.e("TableSelectFragment", "Không thể mở MenuFragment", error)
+                        SnackbarHelper.show(
+                            binding.root,
+                            getString(R.string.booking_error_menu_navigation_failed)
+                        )
+                    }
                 }
             }
         }
@@ -236,6 +269,8 @@ class TableSelectFragment : Fragment() {
 
     private fun observeViewModel() {
         viewModel.isLoading.observe(viewLifecycleOwner) { loading ->
+            binding.btnConfirmTable.isEnabled = !loading
+            binding.btnConfirmTable.alpha = if (loading) 0.5f else 1f
             if (loading) {
                 UiStateHelper.showLoading(binding.layoutStates.root)
                 binding.nsvTableContent.visibility = View.GONE
@@ -315,5 +350,10 @@ class TableSelectFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    override fun onResume() {
+        super.onResume()
+        menuNavigationInProgress = false
     }
 }

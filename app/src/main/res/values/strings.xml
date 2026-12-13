@@ -1317,4 +1317,5 @@
     <string name="owner_table_missing_restaurant_id">Thiếu thông tin nhà hàng</string>
     <string name="booking_error_cancel_resource_release">Đơn đã hủy nhưng bàn chưa được giải phóng. Vui lòng liên hệ hỗ trợ.</string>
     <string name="booking_error_refund_failed">Đơn đã hủy nhưng chưa thể cập nhật khoản hoàn cọc. Vui lòng liên hệ hỗ trợ.</string>
+    <string name="booking_error_menu_navigation_failed">Không thể mở thực đơn sau khi giữ bàn. Vui lòng thử lại.</string>
 </resources>
