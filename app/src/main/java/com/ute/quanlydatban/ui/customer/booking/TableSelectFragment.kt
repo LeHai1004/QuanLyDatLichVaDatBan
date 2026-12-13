@@ -224,39 +224,43 @@ class TableSelectFragment : Fragment() {
                     title = getString(R.string.booking_success_dialog_title),
                     message = getString(R.string.booking_success_dialog_message),
                     buttonText = getString(R.string.booking_success_dialog_btn_confirm),
-                    cancelable = false
-                ) {
-                    if (menuNavigationInProgress) return@success
-                    menuNavigationInProgress = true
-                    val bundle = Bundle().apply {
-                        putString("bookingId", booking.id)
-                        putString("restaurantId", booking.restaurantId)
-                        putString("restaurantName", viewModel.restaurant.value?.name)
-                        putString("tableName", selectedTable.name)
-                        putString("tableId", booking.tableId)
-                        putString("bookingDate", booking.date)
-                        putString("bookingTime", booking.time)
-                        putLong("bookingGuests", booking.guests)
-                        putLong("depositAmount", booking.depositAmount)
+                    cancelable = false,
+                    onClick = {
+                        if (menuNavigationInProgress) return@success
+                        menuNavigationInProgress = true
+                        val bundle = Bundle().apply {
+                            putString("bookingId", booking.id)
+                            putString("restaurantId", booking.restaurantId)
+                            putString("restaurantName", viewModel.restaurant.value?.name)
+                            putString("tableName", selectedTable.name)
+                            putString("tableId", booking.tableId)
+                            putString("bookingDate", booking.date)
+                            putString("bookingTime", booking.time)
+                            putLong("bookingGuests", booking.guests)
+                            putLong("depositAmount", booking.depositAmount)
+                        }
+                        try {
+                            findNavController().navigate(
+                                R.id.action_tableSelectFragment_to_menuFragment,
+                                bundle
+                            )
+                        } catch (error: IllegalArgumentException) {
+                            menuNavigationInProgress = false
+                            Log.e("TableSelectFragment", "Không thể mở MenuFragment", error)
+                            SnackbarHelper.show(
+                                binding.root,
+                                getString(R.string.booking_error_menu_navigation_failed)
+                            )
+                        } catch (error: IllegalStateException) {
+                            menuNavigationInProgress = false
+                            Log.e("TableSelectFragment", "Không thể mở MenuFragment", error)
+                            SnackbarHelper.show(
+                                binding.root,
+                                getString(R.string.booking_error_menu_navigation_failed)
+                            )
+                        }
                     }
-                    try {
-                        findNavController().navigate(R.id.menuFragment, bundle)
-                    } catch (error: IllegalArgumentException) {
-                        menuNavigationInProgress = false
-                        Log.e("TableSelectFragment", "Không thể mở MenuFragment", error)
-                        SnackbarHelper.show(
-                            binding.root,
-                            getString(R.string.booking_error_menu_navigation_failed)
-                        )
-                    } catch (error: IllegalStateException) {
-                        menuNavigationInProgress = false
-                        Log.e("TableSelectFragment", "Không thể mở MenuFragment", error)
-                        SnackbarHelper.show(
-                            binding.root,
-                            getString(R.string.booking_error_menu_navigation_failed)
-                        )
-                    }
-                }
+                )
             }
         }
     }
