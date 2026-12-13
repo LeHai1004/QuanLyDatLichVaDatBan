@@ -43,6 +43,7 @@ class BookingRepository(
         const val ERROR_BOOKING_OPERATION_FAILED = "BOOKING_OPERATION_FAILED"
         const val ERROR_BOOKING_RESOURCE_RELEASE_FAILED = "BOOKING_RESOURCE_RELEASE_FAILED"
         const val ERROR_VOUCHER_RELEASE_FAILED = "VOUCHER_RELEASE_FAILED"
+        const val ERROR_BOOKING_REFUND_FAILED = "BOOKING_REFUND_FAILED"
         const val ERROR_CHECKIN_NOT_TODAY = "CHECKIN_NOT_TODAY"
         const val ERROR_CHECKIN_TOO_EARLY = "CHECKIN_TOO_EARLY"
         const val ERROR_CHECKIN_TOO_LATE = "CHECKIN_TOO_LATE"
@@ -456,7 +457,8 @@ class BookingRepository(
             ERROR_BOOKING_CANNOT_MODIFY,
             ERROR_BOOKING_PAST_SCHEDULE,
             ERROR_BOOKING_RESOURCE_RELEASE_FAILED,
-            ERROR_VOUCHER_RELEASE_FAILED
+            ERROR_VOUCHER_RELEASE_FAILED,
+            ERROR_BOOKING_REFUND_FAILED
         )
         return if (message in knownCodes ||
             message.startsWith("${ERROR_BOOKING_STATUS_CONFLICT}:")
@@ -1032,7 +1034,7 @@ class BookingRepository(
                                                 Log.e(TAG, "Lỗi cập nhật trạng thái hoàn cọc: ${error.message}", error)
                                                 onResult(
                                                     Result.failure(
-                                                        IllegalStateException(ERROR_BOOKING_OPERATION_FAILED, error)
+                                                        IllegalStateException(ERROR_BOOKING_REFUND_FAILED, error)
                                                     )
                                                 )
                                             }
@@ -1041,7 +1043,7 @@ class BookingRepository(
                                         Log.e(TAG, "Lỗi tìm khoản cọc cần hoàn: ${error.message}", error)
                                         onResult(
                                             Result.failure(
-                                                IllegalStateException(ERROR_BOOKING_OPERATION_FAILED, error)
+                                                IllegalStateException(ERROR_BOOKING_REFUND_FAILED, error)
                                             )
                                         )
                                     }
@@ -1050,7 +1052,7 @@ class BookingRepository(
                                 Log.e(TAG, "Lỗi ghi khoản hoàn cọc: ${error.message}", error)
                                 onResult(
                                     Result.failure(
-                                        IllegalStateException(ERROR_BOOKING_OPERATION_FAILED, error)
+                                        IllegalStateException(ERROR_BOOKING_REFUND_FAILED, error)
                                     )
                                 )
                             }

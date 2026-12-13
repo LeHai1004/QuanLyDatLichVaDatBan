@@ -87,7 +87,12 @@ class BookingChangeActivity : AppCompatActivity() {
 
         viewModel.errorMessage.observe(this) { error ->
             if (!error.isNullOrBlank()) {
-                if (error == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED) {
+                if (error in setOf(
+                        BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED,
+                        BookingRepository.ERROR_VOUCHER_RELEASE_FAILED,
+                        BookingRepository.ERROR_BOOKING_REFUND_FAILED
+                    )
+                ) {
                     Snackbar.make(binding.root, bookingErrorMessage(error), Snackbar.LENGTH_SHORT)
                         .addCallback(object : Snackbar.Callback() {
                             override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
@@ -205,7 +210,9 @@ class BookingChangeActivity : AppCompatActivity() {
             error == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED ->
                 R.string.booking_error_voucher_release
             error == BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED ->
-                R.string.booking_error_resource_release
+                R.string.booking_error_cancel_resource_release
+            error == BookingRepository.ERROR_BOOKING_REFUND_FAILED ->
+                R.string.booking_error_refund_failed
             error.startsWith(BookingRepository.ERROR_BOOKING_STATUS_CONFLICT) ->
                 R.string.booking_error_status_conflict
             error.matches(Regex("[A-Z0-9_:]+")) ->
