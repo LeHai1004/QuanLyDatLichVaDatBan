@@ -3,6 +3,8 @@ package com.ute.quanlydatban.data.repository
 import android.util.Log
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.ute.quanlydatban.data.model.Booking
@@ -228,43 +230,25 @@ class BookingRepository(
             return
         }
 
-        // Tự động kiểm tra các đơn PENDING quá 10 phút chưa cọc để hoàn trả bàn
-        cleanupExpiredBookings(restaurantId)
-
-        firestore.collection("restaurants").document(restaurantId)
-            .collection("tables")
-            .get()
-            .addOnSuccessListener { snapshot ->
-                val tables = snapshot.documents.mapNotNull { doc ->
-                    doc.toObject(DiningTable::class.java)?.copy(id = doc.id)
-                }
-
-                firestore.collection("tableSlots")
-                    .whereEqualTo("restaurantId", restaurantId)
-                    .whereEqualTo("date", date)
-                    .whereEqualTo("time", time)
-                    .whereEqualTo("status", "booked")
+        cleanupExpiredBookings(restaurantId) { cleanupResult ->
+            cleanupResult.onSuccess {
+                firestore.collection("restaurants").document(restaurantId)
+                    .collection("tables")
                     .get()
-                    .addOnSuccessListener { slotSnap ->
-                        val bookedTableIds = slotSnap.documents.mapNotNull { it.getString("tableId") }.toSet()
-                        val updatedTables = tables.map { table ->
-                            when {
-                                bookedTableIds.contains(table.id) -> table.copy(status = "booked")
-                                table.status == "booked" -> table.copy(status = "available")
-                                else -> table
-                            }
+                    .addOnSuccessListener { snapshot ->
+                        val tables = snapshot.documents.mapNotNull { doc ->
+                            doc.toObject(DiningTable::class.java)?.copy(id = doc.id)
                         }
-                        onResult(Result.success(updatedTables))
+                        loadAvailableTables(restaurantId, date, time, tables, onResult)
                     }
                     .addOnFailureListener { error ->
-                        Log.e(TAG, "getTables slot query failed: ${error.message}", error)
+                        Log.e(TAG, "getTables failed: ${error.message}", error)
                         onResult(Result.failure(IllegalStateException(ERROR_TABLES_LOAD_FAILED, error)))
                     }
-            }
-            .addOnFailureListener { error ->
-                Log.e(TAG, "getTables failed: ${error.message}", error)
+            }.onFailure { error ->
                 onResult(Result.failure(IllegalStateException(ERROR_TABLES_LOAD_FAILED, error)))
             }
+        }
     }
 
     fun observeTables(
@@ -283,50 +267,159 @@ class BookingRepository(
             return noOpListener()
         }
 
-        cleanupExpiredBookings(restaurantId)
-
         val tablesRef = firestore.collection("restaurants").document(restaurantId).collection("tables")
-
-        return tablesRef.addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                Log.e(TAG, "observeTables error: ${error.message}", error)
-                onError(error)
-                return@addSnapshotListener
-            }
-            if (snapshot != null) {
-                val tables = snapshot.documents.mapNotNull { doc ->
-                    doc.toObject(DiningTable::class.java)?.copy(id = doc.id)
-                }
-
-                firestore.collection("tableSlots")
-                    .whereEqualTo("restaurantId", restaurantId)
-                    .whereEqualTo("date", date)
-                    .whereEqualTo("time", time)
-                    .whereEqualTo("status", "booked")
-                    .get()
-                    .addOnSuccessListener { slotSnap ->
-                        val bookedTableIds = slotSnap.documents.mapNotNull { it.getString("tableId") }.toSet()
-                        val updatedTables = tables.map { table ->
-                            when {
-                                bookedTableIds.contains(table.id) -> table.copy(status = "booked")
-                                table.status == "booked" -> table.copy(status = "available")
-                                else -> table
-                            }
+        var removed = false
+        var tablesListener: ListenerRegistration? = null
+        cleanupExpiredBookings(restaurantId) { cleanupResult ->
+            cleanupResult.onSuccess {
+                if (!removed) {
+                    tablesListener = tablesRef.addSnapshotListener { snapshot, error ->
+                        if (error != null) {
+                            Log.e(TAG, "observeTables error: ${error.message}", error)
+                            onError(error)
+                            return@addSnapshotListener
                         }
-                        onChange(updatedTables)
+                        if (snapshot != null) {
+                            val tables = snapshot.documents.mapNotNull { doc ->
+                                doc.toObject(DiningTable::class.java)?.copy(id = doc.id)
+                            }
+                            loadAvailableTables(restaurantId, date, time, tables) { result ->
+                                result.onSuccess(onChange)
+                                    .onFailure { queryError ->
+                                        onError(queryError as? Exception ?: IllegalStateException(queryError))
+                                    }
+                            }
+                        } else {
+                            onError(IllegalStateException(ERROR_TABLES_LOAD_FAILED))
+                        }
                     }
-                    .addOnFailureListener { queryError ->
-                        Log.e(TAG, "observeTables slot query failed: ${queryError.message}", queryError)
-                        onError(queryError)
-                    }
-            } else {
-                onError(IllegalStateException(ERROR_TABLES_LOAD_FAILED))
+                }
+            }.onFailure { error ->
+                if (!removed) {
+                    onError(error as? Exception ?: IllegalStateException(error))
+                }
+            }
+        }
+
+        return object : ListenerRegistration {
+            override fun remove() {
+                removed = true
+                tablesListener?.remove()
+                tablesListener = null
             }
         }
     }
 
     private fun noOpListener(): ListenerRegistration = object : ListenerRegistration {
         override fun remove() = Unit
+    }
+
+    private fun loadAvailableTables(
+        restaurantId: String,
+        date: String,
+        time: String,
+        tables: List<DiningTable>,
+        onResult: (Result<List<DiningTable>>) -> Unit
+    ) {
+        firestore.collection("tableSlots")
+            .whereEqualTo("restaurantId", restaurantId)
+            .whereEqualTo("date", date)
+            .whereEqualTo("time", time)
+            .whereEqualTo("status", "booked")
+            .get()
+            .addOnSuccessListener { slotSnapshot ->
+                getOwnActivePendingBookings(
+                    userId = FirebaseAuth.getInstance().currentUser?.uid ?: "guest",
+                    restaurantId = restaurantId,
+                    date = date,
+                    time = time
+                ) { pendingResult ->
+                    pendingResult.onSuccess { ownBookings ->
+                        val ownBookingIds = ownBookings.map { it.id }.toSet()
+                        onResult(
+                            Result.success(applySlotAvailability(tables, slotSnapshot.documents, ownBookingIds))
+                        )
+                    }.onFailure { error ->
+                        Log.e(TAG, "loadAvailableTables pending query failed: ${error.message}", error)
+                        onResult(Result.failure(IllegalStateException(ERROR_TABLES_LOAD_FAILED, error)))
+                    }
+                }
+            }
+            .addOnFailureListener { error ->
+                Log.e(TAG, "loadAvailableTables slot query failed: ${error.message}", error)
+                onResult(Result.failure(IllegalStateException(ERROR_TABLES_LOAD_FAILED, error)))
+            }
+    }
+
+    fun findOwnPendingBookingForSlot(
+        userId: String,
+        restaurantId: String,
+        date: String,
+        time: String,
+        tableId: String,
+        onResult: (Result<Booking?>) -> Unit
+    ) {
+        getOwnActivePendingBookings(userId, restaurantId, date, time) { result ->
+            result.onSuccess { bookings ->
+                onResult(Result.success(bookings.filter { it.tableId == tableId }.maxByOrNull { it.createdAt }))
+            }.onFailure { error ->
+                onResult(Result.failure(error))
+            }
+        }
+    }
+
+    private fun getOwnActivePendingBookings(
+        userId: String,
+        restaurantId: String,
+        date: String,
+        time: String,
+        onResult: (Result<List<Booking>>) -> Unit
+    ) {
+        if (userId.isBlank()) {
+            onResult(Result.success(emptyList()))
+            return
+        }
+
+        val activeThreshold = System.currentTimeMillis() - BOOKING_HOLD_TIMEOUT_MS
+        collection.whereEqualTo("userId", userId).get()
+            .addOnSuccessListener { snapshot ->
+                val bookings = snapshot.documents.mapNotNull { doc ->
+                    doc.toObject(Booking::class.java)?.copy(id = doc.id)
+                }.filter { booking ->
+                    booking.status == BookingStatus.PENDING.name &&
+                        booking.restaurantId == restaurantId &&
+                        booking.date == date &&
+                        booking.time == time &&
+                        booking.createdAt > activeThreshold
+                }
+                onResult(Result.success(bookings))
+            }
+            .addOnFailureListener { error ->
+                Log.e(TAG, "Lỗi tải booking PENDING của khách: ${error.message}", error)
+                onResult(Result.failure(error))
+            }
+    }
+
+    private fun applySlotAvailability(
+        tables: List<DiningTable>,
+        slots: List<DocumentSnapshot>,
+        ownPendingBookingIds: Set<String>
+    ): List<DiningTable> {
+        val expiredThreshold = System.currentTimeMillis() - BOOKING_HOLD_TIMEOUT_MS
+        val bookedTableIds = slots.filter { slot ->
+            val createdAt = slot.getLong("createdAt") ?: 0L
+            val bookingId = slot.getString("bookingId")
+            (createdAt <= 0L || createdAt > expiredThreshold) &&
+                (bookingId.isNullOrBlank() || bookingId !in ownPendingBookingIds)
+        }.mapNotNull { it.getString("tableId") }.toSet()
+
+        return tables.map { table ->
+            when {
+                table.id in bookedTableIds -> table.copy(status = "booked")
+                table.status == "booked" -> table.copy(status = "available")
+                else -> table
+            }
+        }
     }
 
     private fun isValidSlotCriteria(date: String, time: String): Boolean {
@@ -349,7 +442,7 @@ class BookingRepository(
         return hour in 0..23 && minute in 0..59
     }
 
-    private fun normalizeBookingError(error: Exception): Exception {
+    private fun normalizeBookingError(error: Throwable): Exception {
         val message = error.message.orEmpty()
         val knownCodes = setOf(
             ERROR_INVALID_SCHEDULE,
@@ -368,14 +461,17 @@ class BookingRepository(
         return if (message in knownCodes ||
             message.startsWith("${ERROR_BOOKING_STATUS_CONFLICT}:")
         ) {
-            error
+            error as? Exception ?: IllegalStateException(message, error)
         } else {
             IllegalStateException(ERROR_BOOKING_OPERATION_FAILED, error)
         }
     }
 
     // Giải phóng bàn cho các đơn quá 10 phút chưa hoàn tất cọc
-    private fun cleanupExpiredBookings(restaurantId: String) {
+    private fun cleanupExpiredBookings(
+        restaurantId: String,
+        onResult: (Result<Unit>) -> Unit
+    ) {
         val now = System.currentTimeMillis()
         val expiredThreshold = now - BOOKING_HOLD_TIMEOUT_MS
 
@@ -386,22 +482,43 @@ class BookingRepository(
             .whereEqualTo("status", BookingStatus.PENDING.name)
             .get()
             .addOnSuccessListener { snapshot ->
-                for (doc in snapshot.documents) {
-                    val booking = doc.toObject(Booking::class.java) ?: continue
-                    if (booking.createdAt in 1..expiredThreshold) {
-                        // Đơn đã quá 10 phút: đổi trạng thái sang EXPIRED và trả bàn
-                        updateBookingStatus(booking.id, BookingStatus.EXPIRED) { result ->
-                            result.onSuccess {
-                                Log.i(TAG, "Đã hủy đơn hết hạn #${booking.id} và trả bàn ${booking.tableId}")
-                            }.onFailure { error ->
-                                Log.e(TAG, "Không thể dọn đơn hết hạn #${booking.id}: ${error.message}", error)
+                val expiredBookings = snapshot.documents.mapNotNull { doc ->
+                    doc.toObject(Booking::class.java)?.copy(id = doc.id)
+                }.filter { it.createdAt in 1..expiredThreshold }
+                if (expiredBookings.isEmpty()) {
+                    onResult(Result.success(Unit))
+                    return@addOnSuccessListener
+                }
+
+                val lock = Any()
+                var remaining = expiredBookings.size
+                var firstError: Exception? = null
+                expiredBookings.forEach { booking ->
+                    updateBookingStatus(booking.id, BookingStatus.EXPIRED) { result ->
+                        val failure = result.exceptionOrNull()?.let {
+                            it as? Exception ?: IllegalStateException(it)
+                        }
+                        val completedResult = synchronized(lock) {
+                            if (failure != null && firstError == null) firstError = failure
+                            remaining -= 1
+                            if (remaining == 0) {
+                                firstError?.let { Result.failure<Unit>(it) } ?: Result.success(Unit)
+                            } else {
+                                null
                             }
                         }
+                        if (result.isSuccess) {
+                            Log.i(TAG, "Đã hủy đơn hết hạn #${booking.id} và trả bàn ${booking.tableId}")
+                        } else {
+                            Log.e(TAG, "Không thể dọn đơn hết hạn #${booking.id}: ${failure?.message}", failure)
+                        }
+                        completedResult?.let(onResult)
                     }
                 }
             }
             .addOnFailureListener { error ->
                 Log.e(TAG, "Lỗi cleanupExpiredBookings: ${error.message}", error)
+                onResult(Result.failure(IllegalStateException(ERROR_TABLES_LOAD_FAILED, error)))
             }
     }
 
