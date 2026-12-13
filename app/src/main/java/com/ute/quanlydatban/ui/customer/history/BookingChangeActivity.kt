@@ -173,9 +173,15 @@ class BookingChangeActivity : AppCompatActivity() {
 
         viewModel.cancelSuccess.observe(this) { success ->
             if (success) {
-                AppDialog.success(this, message = getString(R.string.booking_cancel_success)) {
-                    finish()
-                }
+                Snackbar.make(
+                    binding.root,
+                    getString(R.string.booking_cancel_success),
+                    Snackbar.LENGTH_SHORT
+                ).addCallback(object : Snackbar.Callback() {
+                    override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                        if (!isFinishing) finish()
+                    }
+                }).show()
             }
         }
     }
