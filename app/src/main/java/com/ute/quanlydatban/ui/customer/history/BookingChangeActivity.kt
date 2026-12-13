@@ -12,6 +12,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.snackbar.Snackbar
 import com.ute.quanlydatban.R
+import com.ute.quanlydatban.data.model.BookingStatus
 import com.ute.quanlydatban.data.model.DiningTable
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.ActivityBookingChangeBinding
@@ -27,10 +28,12 @@ class BookingChangeActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_BOOKING_ID = "extra_booking_id"
         const val EXTRA_SHOW_CANCEL_DIRECT = "extra_show_cancel_direct"
+        private const val SUCCESS_CLOSE_DELAY_MS = 900L
     }
 
     private lateinit var binding: ActivityBookingChangeBinding
     private val viewModel: BookingChangeViewModel by viewModels()
+    private var successCloseScheduled = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -87,22 +90,7 @@ class BookingChangeActivity : AppCompatActivity() {
 
         viewModel.errorMessage.observe(this) { error ->
             if (!error.isNullOrBlank()) {
-                if (error in setOf(
-                        BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED,
-                        BookingRepository.ERROR_VOUCHER_RELEASE_FAILED,
-                        BookingRepository.ERROR_BOOKING_REFUND_FAILED
-                    )
-                ) {
-                    Snackbar.make(binding.root, bookingErrorMessage(error), Snackbar.LENGTH_SHORT)
-                        .addCallback(object : Snackbar.Callback() {
-                            override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
-                                if (!isFinishing) finish()
-                            }
-                        })
-                        .show()
-                } else {
-                    SnackbarHelper.show(binding.root, bookingErrorMessage(error))
-                }
+                SnackbarHelper.show(binding.root, bookingErrorMessage(error))
             }
         }
 
@@ -169,26 +157,33 @@ class BookingChangeActivity : AppCompatActivity() {
         }
 
         viewModel.changeSuccess.observe(this) { success ->
-            if (success) {
-                AppDialog.success(this, message = getString(R.string.booking_change_success)) {
-                    finish()
-                }
+            if (success && viewModel.consumeChangeSuccess()) {
+                showSuccessAndReturn(R.string.booking_change_success)
             }
         }
 
         viewModel.cancelSuccess.observe(this) { success ->
-            if (success) {
-                Snackbar.make(
-                    binding.root,
-                    getString(R.string.booking_cancel_success),
-                    Snackbar.LENGTH_SHORT
-                ).addCallback(object : Snackbar.Callback() {
-                    override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
-                        if (!isFinishing) finish()
-                    }
-                }).show()
+            if (success && viewModel.consumeCancelSuccess()) {
+                showSuccessAndReturn(R.string.booking_cancel_success)
             }
         }
+    }
+
+    private fun showSuccessAndReturn(messageRes: Int) {
+        if (successCloseScheduled) return
+        successCloseScheduled = true
+        setResult(RESULT_OK)
+        binding.btnConfirmChange.isEnabled = false
+        binding.btnCancelBooking.isEnabled = false
+        Snackbar.make(
+            binding.root,
+            getString(messageRes),
+            SUCCESS_CLOSE_DELAY_MS.toInt()
+        ).show()
+        binding.root.postDelayed(
+            { if (!isFinishing) finish() },
+            SUCCESS_CLOSE_DELAY_MS
+        )
     }
 
     private fun bookingErrorMessage(error: String): String {
@@ -201,8 +196,14 @@ class BookingChangeActivity : AppCompatActivity() {
                 R.string.booking_change_error_conflict
             error == BookingRepository.ERROR_BOOKING_CANCEL_NOT_ALLOWED ->
                 R.string.booking_error_cancel_not_allowed
-            error == BookingRepository.ERROR_BOOKING_CANNOT_MODIFY ->
-                R.string.history_cannot_modify_checked_in
+            error == BookingRepository.ERROR_BOOKING_CANNOT_MODIFY -> {
+                val status = BookingStatus.from(viewModel.booking.value?.status.orEmpty())
+                if (status == BookingStatus.CHECKED_IN || status == BookingStatus.SERVING) {
+                    R.string.history_cannot_modify_checked_in
+                } else {
+                    R.string.booking_error_already_finished
+                }
+            }
             error == BookingRepository.ERROR_BOOKING_PAST_SCHEDULE ->
                 R.string.booking_error_past_time
             error == BookingRepository.ERROR_BOOKING_ALREADY_FINISHED ->

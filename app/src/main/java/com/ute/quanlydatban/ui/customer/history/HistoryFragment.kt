@@ -1,11 +1,13 @@
 package com.ute.quanlydatban.ui.customer.history
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -31,6 +33,13 @@ class HistoryFragment : Fragment() {
 
     private val viewModel: HistoryViewModel by viewModels()
     private lateinit var adapter: HistoryAdapter
+    private val bookingChangeLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                viewModel.selectTab(HistoryViewModel.TAB_UPCOMING)
+                viewModel.loadUserBookings()
+            }
+        }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -206,11 +215,7 @@ class HistoryFragment : Fragment() {
     }
 
     private fun handleActionChangeSchedule(booking: Booking) {
-        val status = BookingStatus.from(booking.status)
-        if (status == BookingStatus.CHECKED_IN || status == BookingStatus.SERVING) {
-            SnackbarHelper.show(binding.root, getString(R.string.history_cannot_modify_checked_in))
-            return
-        }
+        if (!canModifyBooking(booking)) return
 
         if (isBookingOverdue(booking)) {
             SnackbarHelper.show(binding.root, getString(R.string.history_cannot_modify_past_time))
@@ -220,7 +225,7 @@ class HistoryFragment : Fragment() {
         val intent = Intent(requireContext(), BookingChangeActivity::class.java).apply {
             putExtra(BookingChangeActivity.EXTRA_BOOKING_ID, booking.id)
         }
-        startActivity(intent)
+        bookingChangeLauncher.launch(intent)
     }
 
     private fun handleBookingClick(booking: Booking) {
@@ -240,11 +245,7 @@ class HistoryFragment : Fragment() {
     }
 
     private fun handleActionCancelBooking(booking: Booking) {
-        val status = BookingStatus.from(booking.status)
-        if (status == BookingStatus.CHECKED_IN || status == BookingStatus.SERVING) {
-            SnackbarHelper.show(binding.root, getString(R.string.history_cannot_modify_checked_in))
-            return
-        }
+        if (!canModifyBooking(booking)) return
 
         if (isBookingOverdue(booking)) {
             SnackbarHelper.show(binding.root, getString(R.string.history_cannot_modify_past_time))
@@ -256,7 +257,27 @@ class HistoryFragment : Fragment() {
             putExtra(BookingChangeActivity.EXTRA_BOOKING_ID, booking.id)
             putExtra(BookingChangeActivity.EXTRA_SHOW_CANCEL_DIRECT, true)
         }
-        startActivity(intent)
+        bookingChangeLauncher.launch(intent)
+    }
+
+    private fun canModifyBooking(booking: Booking): Boolean {
+        val status = BookingStatus.from(booking.status)
+        if (status in setOf(
+                BookingStatus.PENDING,
+                BookingStatus.WAITING,
+                BookingStatus.CONFIRMED
+            )
+        ) {
+            return true
+        }
+
+        val messageRes = if (status == BookingStatus.CHECKED_IN || status == BookingStatus.SERVING) {
+            R.string.history_cannot_modify_checked_in
+        } else {
+            R.string.booking_error_already_finished
+        }
+        SnackbarHelper.show(binding.root, getString(messageRes))
+        return false
     }
 
     private fun handleActionReview(booking: Booking) {
