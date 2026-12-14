@@ -135,6 +135,20 @@ Nguyên tắc: trạng thái chỉ được đổi qua **một hàm duy nhất t
 
 Dữ liệu mẫu đã có sẵn trên Firestore (3 quán, mỗi quán có bàn, phòng, tầng, thực đơn, voucher).
 
+| Hạng mục | Nội dung |
+|---|---|
+| Firebase project | `BookTable` (ID: `booktable-39eaa`), gói Spark (miễn phí) |
+| Dịch vụ dùng | Authentication (email + mật khẩu), Cloud Firestore, Storage |
+| Link Console | https://console.firebase.google.com/project/booktable-39eaa |
+
+### 👨‍🏫 Dành cho giảng viên xem dữ liệu
+Email `huydophu@ute.edu.vn` đã được cấp quyền **Viewer** trên project. Cách xem:
+1. Đăng nhập Google bằng email trên, mở link Console ở bảng trên.
+2. Vào **Firestore Database → Data** để xem các collection.
+3. Vào **Authentication → Users** để xem tài khoản demo.
+
+> Chạy app **không cần** vào Console: file `app/google-services.json` đã kèm trong bản nộp.
+
 | Collection                 | Lưu gì                                                                            |
 | -------------------------- | --------------------------------------------------------------------------------- |
 | `users`                    | Tài khoản: tên, email, vai trò (customer / owner), điểm, hạng                     |
