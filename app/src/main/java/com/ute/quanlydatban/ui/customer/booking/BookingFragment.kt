@@ -18,6 +18,8 @@ import com.google.android.material.timepicker.TimeFormat
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.FragmentBookingBinding
+import com.ute.quanlydatban.util.BookingValidationError
+import com.ute.quanlydatban.util.BookingValidator
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.viewmodel.BookingViewModel
 import java.text.SimpleDateFormat
@@ -51,6 +53,7 @@ class BookingFragment : Fragment() {
         setupDateOptions()
         setupTimeOptions()
         setupGuestOptions()
+        setupValidationInputs()
         setupNoteField()
         setupContinueButton()
         observeViewModel()
@@ -391,6 +394,8 @@ class BookingFragment : Fragment() {
                 isFocusable = true
                 setOnClickListener {
                     viewModel.setGuests(count)
+                    binding.etGuestCount.setText(count.toString())
+                    binding.tilGuestCount.error = null
                 }
             }
 
@@ -414,6 +419,28 @@ class BookingFragment : Fragment() {
         }
     }
 
+    private fun setupValidationInputs() {
+        // Khởi tạo ô số khách theo lựa chọn mặc định của ViewModel để người dùng dễ sửa.
+        if (binding.etGuestCount.text.isNullOrBlank()) {
+            val initialGuests = viewModel.selectedGuests.value ?: 4L
+            binding.etGuestCount.setText(initialGuests.toString())
+        }
+
+        // Xóa lỗi ngay khi người dùng chỉnh sửa lại dữ liệu.
+        binding.etGuestCount.doAfterTextChanged {
+            binding.tilGuestCount.error = null
+        }
+        binding.etCustomerName.doAfterTextChanged {
+            binding.tilCustomerName.error = null
+        }
+        binding.etCustomerPhone.doAfterTextChanged {
+            binding.tilCustomerPhone.error = null
+        }
+        binding.etCustomerEmail.doAfterTextChanged {
+            binding.tilCustomerEmail.error = null
+        }
+    }
+
     private fun setupNoteField() {
         binding.etNote.setText(viewModel.note.value.orEmpty())
         binding.etNote.doAfterTextChanged { text ->
@@ -423,6 +450,35 @@ class BookingFragment : Fragment() {
 
     private fun setupContinueButton() {
         binding.btnContinue.setOnClickListener {
+            val res = viewModel.restaurant.value
+            val validation = BookingValidator.validate(
+                date = viewModel.selectedDate.value.orEmpty(),
+                time = viewModel.selectedTime.value.orEmpty(),
+                guestsText = binding.etGuestCount.text?.toString().orEmpty(),
+                customerName = binding.etCustomerName.text?.toString().orEmpty(),
+                customerPhone = binding.etCustomerPhone.text?.toString().orEmpty(),
+                customerEmail = binding.etCustomerEmail.text?.toString().orEmpty(),
+                openTime = res?.openTime.takeUnless { it.isNullOrBlank() } ?: BookingValidator.DEFAULT_OPEN_TIME,
+                closeTime = res?.closeTime.takeUnless { it.isNullOrBlank() } ?: BookingValidator.DEFAULT_CLOSE_TIME
+            )
+
+            // Gắn lỗi tiếng Việt trực tiếp lên từng ô nhập tương ứng.
+            binding.tilGuestCount.error = validation.guestsError?.let(::validationErrorMessage)
+            binding.tilCustomerName.error = validation.nameError?.let(::validationErrorMessage)
+            binding.tilCustomerPhone.error = validation.phoneError?.let(::validationErrorMessage)
+            binding.tilCustomerEmail.error = validation.emailError?.let(::validationErrorMessage)
+
+            if (!validation.isValid) {
+                val firstErrorMsg = validation.firstError()
+                    ?.let(::validationErrorMessage)
+                    ?: getString(R.string.booking_error_check_form)
+                SnackbarHelper.showError(binding.root, firstErrorMsg)
+                return@setOnClickListener
+            }
+
+            // Đồng bộ số khách đã kiểm tra hợp lệ trước khi tiếp tục luồng sẵn có.
+            validation.parsedGuests?.let { viewModel.setGuests(it.toLong()) }
+
             if (viewModel.validateStep1()) {
                 val restaurantId = viewModel.restaurant.value?.id.orEmpty()
                 val bundle = Bundle().apply {
@@ -434,6 +490,35 @@ class BookingFragment : Fragment() {
                 )
             }
         }
+    }
+
+    private fun validationErrorMessage(error: BookingValidationError): String = when (error) {
+        BookingValidationError.DATE_EMPTY -> getString(R.string.booking_error_no_date)
+        BookingValidationError.DATE_INVALID -> getString(R.string.booking_error_date_invalid)
+        BookingValidationError.TIME_EMPTY -> getString(R.string.booking_error_no_time)
+        BookingValidationError.TIME_INVALID -> getString(R.string.booking_error_time_invalid)
+        BookingValidationError.PAST_DATE_TIME -> getString(R.string.booking_error_past_date_time)
+        BookingValidationError.OUTSIDE_OPEN_HOURS -> {
+            val res = viewModel.restaurant.value
+            val open = res?.openTime.takeUnless { it.isNullOrBlank() } ?: BookingValidator.DEFAULT_OPEN_TIME
+            val close = res?.closeTime.takeUnless { it.isNullOrBlank() } ?: BookingValidator.DEFAULT_CLOSE_TIME
+            getString(R.string.booking_error_outside_hours_format, open, close)
+        }
+        BookingValidationError.GUESTS_EMPTY -> getString(R.string.booking_error_guests_empty)
+        BookingValidationError.GUESTS_NOT_NUMBER -> getString(R.string.booking_error_guests_not_number)
+        BookingValidationError.GUESTS_OUT_OF_RANGE -> getString(
+            R.string.booking_error_guests_range,
+            BookingValidator.MIN_GUESTS,
+            BookingValidator.MAX_GUESTS
+        )
+        BookingValidationError.NAME_EMPTY -> getString(R.string.booking_error_name_empty)
+        BookingValidationError.NAME_TOO_SHORT -> getString(
+            R.string.booking_error_name_too_short,
+            BookingValidator.MIN_NAME_LENGTH
+        )
+        BookingValidationError.PHONE_EMPTY -> getString(R.string.booking_error_phone_empty)
+        BookingValidationError.PHONE_INVALID -> getString(R.string.booking_error_phone_invalid)
+        BookingValidationError.EMAIL_INVALID -> getString(R.string.booking_error_email_invalid)
     }
 
     private fun observeViewModel() {

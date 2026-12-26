@@ -767,4 +767,11 @@
     <dimen name="owner_dashboard_badge_size">18dp</dimen>
     <dimen name="owner_dashboard_badge_padding">4dp</dimen>
     <dimen name="owner_dashboard_badge_text_size">10sp</dimen>
+
+    <!-- SV01 - Le The Duy: kiem tra hop le dat ban -->
+    <dimen name="booking_input_corner_radius">14dp</dimen>
+    <dimen name="booking_input_margin_top">10dp</dimen>
+    <dimen name="booking_input_text_size">14sp</dimen>
+    <dimen name="booking_input_stroke_width">1dp</dimen>
+    <dimen name="booking_input_stroke_focused_width">1.5dp</dimen>
 </resources>

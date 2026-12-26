@@ -251,6 +251,160 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/booking_section_gap"
                     android:orientation="horizontal" />
+
+                <!-- SV01 - Le The Duy: o nhap so khach tuy chinh -->
+                <TextView
+                    android:id="@+id/tvGuestCountLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/booking_input_margin_top"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:text="@string/booking_guest_count_label"
+                    android:textColor="@color/booktable_muted"
+                    android:textSize="@dimen/booking_time_secondary_size" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilGuestCount"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/booking_input_margin_top"
+                    android:hint="@string/booking_guest_count_hint"
+                    app:boxBackgroundColor="@color/booktable_surface"
+                    app:boxCornerRadiusBottomEnd="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusTopStart="@dimen/booking_input_corner_radius"
+                    app:boxStrokeColor="@color/booktable_orange"
+                    app:boxStrokeErrorColor="@color/booktable_error"
+                    app:boxStrokeWidth="@dimen/booking_input_stroke_width"
+                    app:boxStrokeWidthFocused="@dimen/booking_input_stroke_focused_width"
+                    app:errorEnabled="true"
+                    app:errorTextColor="@color/booktable_error"
+                    app:hintTextColor="@color/booktable_orange">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etGuestCount"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:inputType="number"
+                        android:maxLines="1"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/booking_input_text_size" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <!-- SV01 - Le The Duy: thong tin lien he -->
+            <LinearLayout
+                android:id="@+id/llContactSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/booking_content_gap"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvContactTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:text="@string/booking_section_contact"
+                    android:textColor="@color/booktable_dark"
+                    android:textSize="@dimen/booking_section_label_size"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilCustomerName"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/booking_section_gap"
+                    android:hint="@string/booking_contact_name_hint"
+                    app:boxBackgroundColor="@color/booktable_surface"
+                    app:boxCornerRadiusBottomEnd="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusTopStart="@dimen/booking_input_corner_radius"
+                    app:boxStrokeColor="@color/booktable_orange"
+                    app:boxStrokeErrorColor="@color/booktable_error"
+                    app:boxStrokeWidth="@dimen/booking_input_stroke_width"
+                    app:boxStrokeWidthFocused="@dimen/booking_input_stroke_focused_width"
+                    app:errorEnabled="true"
+                    app:errorTextColor="@color/booktable_error"
+                    app:hintTextColor="@color/booktable_orange">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etCustomerName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:inputType="textPersonName|textCapWords"
+                        android:maxLines="1"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/booking_input_text_size" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilCustomerPhone"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/booking_input_margin_top"
+                    android:hint="@string/booking_contact_phone_hint"
+                    app:boxBackgroundColor="@color/booktable_surface"
+                    app:boxCornerRadiusBottomEnd="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusTopStart="@dimen/booking_input_corner_radius"
+                    app:boxStrokeColor="@color/booktable_orange"
+                    app:boxStrokeErrorColor="@color/booktable_error"
+                    app:boxStrokeWidth="@dimen/booking_input_stroke_width"
+                    app:boxStrokeWidthFocused="@dimen/booking_input_stroke_focused_width"
+                    app:errorEnabled="true"
+                    app:errorTextColor="@color/booktable_error"
+                    app:hintTextColor="@color/booktable_orange">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etCustomerPhone"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:inputType="phone"
+                        android:maxLines="1"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/booking_input_text_size" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilCustomerEmail"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/booking_input_margin_top"
+                    android:hint="@string/booking_contact_email_hint"
+                    app:boxBackgroundColor="@color/booktable_surface"
+                    app:boxCornerRadiusBottomEnd="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/booking_input_corner_radius"
+                    app:boxCornerRadiusTopStart="@dimen/booking_input_corner_radius"
+                    app:boxStrokeColor="@color/booktable_orange"
+                    app:boxStrokeErrorColor="@color/booktable_error"
+                    app:boxStrokeWidth="@dimen/booking_input_stroke_width"
+                    app:boxStrokeWidthFocused="@dimen/booking_input_stroke_focused_width"
+                    app:errorEnabled="true"
+                    app:errorTextColor="@color/booktable_error"
+                    app:hintTextColor="@color/booktable_orange">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etCustomerEmail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:inputType="textEmailAddress"
+                        android:maxLines="1"
+                        android:textColor="@color/booktable_dark"
+                        android:textSize="@dimen/booking_input_text_size" />
+                </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
             <!-- Note -->

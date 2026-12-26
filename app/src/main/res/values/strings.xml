@@ -1322,4 +1322,24 @@
     <string name="invite_friends_copy_failed">Không sao chép được, thử lại</string>
     <string name="invite_friends_btn_copied">✓ Đã sao chép</string>
     <string name="owner_dashboard_badge_overflow">99+</string>
+
+    <!-- SV01 - Le The Duy: kiem tra hop le dat ban -->
+    <string name="booking_guest_count_label">Hoặc nhập số khách (1–20)</string>
+    <string name="booking_guest_count_hint">Ví dụ: 5</string>
+    <string name="booking_section_contact">Thông tin liên hệ</string>
+    <string name="booking_contact_name_hint">Họ và tên người đặt *</string>
+    <string name="booking_contact_phone_hint">Số điện thoại Việt Nam *</string>
+    <string name="booking_contact_email_hint">Email (không bắt buộc)</string>
+    <string name="booking_error_date_invalid">Ngày đặt không hợp lệ (định dạng dd/MM/yyyy hoặc yyyy-MM-dd).</string>
+    <string name="booking_error_time_invalid">Giờ đặt không hợp lệ (định dạng HH:mm).</string>
+    <string name="booking_error_past_date_time">Không thể đặt bàn ở thời điểm trong quá khứ.</string>
+    <string name="booking_error_guests_empty">Vui lòng nhập số lượng khách.</string>
+    <string name="booking_error_guests_not_number">Số lượng khách phải là số nguyên.</string>
+    <string name="booking_error_guests_range">Số lượng khách phải từ %1$d đến %2$d người.</string>
+    <string name="booking_error_name_empty">Vui lòng nhập họ và tên người đặt.</string>
+    <string name="booking_error_name_too_short">Họ và tên phải có ít nhất %1$d ký tự.</string>
+    <string name="booking_error_phone_empty">Vui lòng nhập số điện thoại liên hệ.</string>
+    <string name="booking_error_phone_invalid">Số điện thoại Việt Nam không hợp lệ (ví dụ: 0912345678 hoặc +84912345678).</string>
+    <string name="booking_error_email_invalid">Email không đúng định dạng.</string>
+    <string name="booking_error_check_form">Vui lòng kiểm tra lại thông tin đặt bàn.</string>
 </resources>
