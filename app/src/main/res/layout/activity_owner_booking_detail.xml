@@ -109,7 +109,103 @@
                         android:textColor="@color/booktable_active"
                         android:textSize="11sp"
                         android:textStyle="bold"
-                        tools:text="Chờ duyệt" />
+                        tools:text="Chờ xác nhận" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/llStatusUpdateCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/owner_status_section_margin_top"
+                android:background="@drawable/bg_payment_card"
+                android:orientation="vertical"
+                android:padding="@dimen/owner_booking_card_padding">
+
+                <TextView
+                    android:id="@+id/tvStatusSectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/be_vietnam_pro"
+                    android:text="@string/owner_booking_status_section_title"
+                    android:textColor="@color/booktable_dark"
+                    android:textSize="@dimen/owner_status_title_size"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/owner_status_grid_gap"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnStatusWaiting"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/owner_status_btn_height"
+                        android:layout_marginEnd="@dimen/owner_status_grid_gap"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/booking_status_waiting"
+                        android:textAllCaps="false"
+                        android:textSize="@dimen/owner_status_btn_text_size"
+                        android:textStyle="bold"
+                        app:cornerRadius="@dimen/owner_status_btn_radius"
+                        app:strokeWidth="@dimen/owner_status_btn_stroke_width" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnStatusConfirmed"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/owner_status_btn_height"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/booking_status_confirmed"
+                        android:textAllCaps="false"
+                        android:textSize="@dimen/owner_status_btn_text_size"
+                        android:textStyle="bold"
+                        app:cornerRadius="@dimen/owner_status_btn_radius"
+                        app:strokeWidth="@dimen/owner_status_btn_stroke_width" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/owner_status_grid_gap"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnStatusCheckedIn"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/owner_status_btn_height"
+                        android:layout_marginEnd="@dimen/owner_status_grid_gap"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/booking_status_checked_in"
+                        android:textAllCaps="false"
+                        android:textSize="@dimen/owner_status_btn_text_size"
+                        android:textStyle="bold"
+                        app:cornerRadius="@dimen/owner_status_btn_radius"
+                        app:strokeWidth="@dimen/owner_status_btn_stroke_width" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnStatusCancelled"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/owner_status_btn_height"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/be_vietnam_pro"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/booking_status_cancelled"
+                        android:textAllCaps="false"
+                        android:textSize="@dimen/owner_status_btn_text_size"
+                        android:textStyle="bold"
+                        app:cornerRadius="@dimen/owner_status_btn_radius"
+                        app:strokeWidth="@dimen/owner_status_btn_stroke_width" />
                 </LinearLayout>
             </LinearLayout>
 

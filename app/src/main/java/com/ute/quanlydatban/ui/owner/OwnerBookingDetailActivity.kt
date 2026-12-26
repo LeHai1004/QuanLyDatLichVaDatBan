@@ -1,15 +1,18 @@
 package com.ute.quanlydatban.ui.owner
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
+import com.google.android.material.button.MaterialButton
 import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.data.model.BookingStatus
@@ -32,6 +35,7 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
     }
 
     private var bookingId: String = ""
+    private var currentStatus: BookingStatus = BookingStatus.PENDING
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,7 +85,6 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        // Bấm khối "Món đặt trước" (cả tiêu đề và thẻ danh sách) -> mở OwnerPreOrderActivity truyền bookingId
         binding.llPreOrderHeading.setOnClickListener {
             openPreOrderScreen()
         }
@@ -89,6 +92,37 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
         binding.llPreOrderCard.setOnClickListener {
             openPreOrderScreen()
         }
+
+        binding.btnStatusWaiting.setOnClickListener {
+            onStatusOptionClicked(BookingStatus.WAITING)
+        }
+        binding.btnStatusConfirmed.setOnClickListener {
+            onStatusOptionClicked(BookingStatus.CONFIRMED)
+        }
+        binding.btnStatusCheckedIn.setOnClickListener {
+            onStatusOptionClicked(BookingStatus.CHECKED_IN)
+        }
+        binding.btnStatusCancelled.setOnClickListener {
+            onStatusOptionClicked(BookingStatus.CANCELLED)
+        }
+    }
+
+    private fun onStatusOptionClicked(targetStatus: BookingStatus) {
+        if (targetStatus == BookingStatus.CANCELLED && currentStatus.canTransitionTo(BookingStatus.CANCELLED)) {
+            AppDialog.confirm(
+                context = this,
+                title = getString(R.string.owner_booking_cancel_dialog_title),
+                message = getString(R.string.owner_booking_cancel_dialog_message),
+                positiveText = getString(R.string.owner_booking_cancel_dialog_btn_confirm),
+                negativeText = getString(R.string.owner_booking_reject_dialog_btn_cancel),
+                destructive = true,
+                onPositive = {
+                    viewModel.updateBookingStatus(bookingId, BookingStatus.CANCELLED)
+                }
+            )
+            return
+        }
+        viewModel.updateBookingStatus(bookingId, targetStatus)
     }
 
     private fun openPreOrderScreen() {
@@ -142,23 +176,32 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
             }
         }
 
+        viewModel.isUpdatingStatus.observe(this) { updating ->
+            binding.btnStatusWaiting.isEnabled = !updating
+            binding.btnStatusConfirmed.isEnabled = !updating
+            binding.btnStatusCheckedIn.isEnabled = !updating
+            binding.btnStatusCancelled.isEnabled = !updating
+            binding.btnReject.isEnabled = !updating
+            if (updating) {
+                binding.btnConfirm.isEnabled = false
+            } else {
+                viewModel.currentBookingDetail.value?.let { renderStatus(it) }
+            }
+        }
+
+        viewModel.statusUpdateSuccess.observe(this) { newStatus ->
+            if (newStatus != null) {
+                SnackbarHelper.show(
+                    binding.root,
+                    getString(R.string.owner_booking_status_update_success, getStatusLabel(newStatus))
+                )
+                viewModel.clearMessages()
+            }
+        }
+
         viewModel.errorMessage.observe(this) { err ->
             if (!err.isNullOrBlank()) {
-                val message = when {
-                    err == BookingRepository.ERROR_BOOKING_STATUS_CONFLICT ||
-                        err.startsWith("${BookingRepository.ERROR_BOOKING_STATUS_CONFLICT}:") ->
-                        getString(R.string.booking_error_status_conflict)
-                    err == BookingRepository.ERROR_BOOKING_PAST_SCHEDULE ->
-                        getString(R.string.owner_booking_error_past_time)
-                    err == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED ->
-                        getString(R.string.booking_error_voucher_release)
-                    err == BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED ->
-                        getString(R.string.booking_error_resource_release)
-                    err.matches(Regex("[A-Z0-9_:]+")) ->
-                        getString(R.string.booking_error_operation_failed)
-                    else -> err
-                }
-                SnackbarHelper.show(binding.root, message)
+                SnackbarHelper.show(binding.root, resolveErrorMessage(err))
                 viewModel.clearMessages()
             }
         }
@@ -246,23 +289,127 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
         }
     }
 
+    private fun resolveErrorMessage(err: String): String {
+        val conflictPrefix = "${BookingRepository.ERROR_BOOKING_STATUS_CONFLICT}:"
+        if (err.startsWith(conflictPrefix)) {
+            val parts = err.removePrefix(conflictPrefix).split(":")
+            if (parts.size == 2) {
+                val from = BookingStatus.from(parts[0])
+                val to = BookingStatus.from(parts[1])
+                if (from == to) {
+                    return getString(R.string.owner_booking_status_same_error, getStatusLabel(from))
+                }
+                if (from == BookingStatus.CANCELLED ||
+                    from == BookingStatus.REJECTED ||
+                    from == BookingStatus.EXPIRED ||
+                    from == BookingStatus.NO_SHOW ||
+                    from == BookingStatus.COMPLETED
+                ) {
+                    return getString(R.string.owner_booking_status_terminal_error, getStatusLabel(from))
+                }
+                if ((from == BookingStatus.WAITING || from == BookingStatus.PENDING) &&
+                    to == BookingStatus.CHECKED_IN
+                ) {
+                    return getString(R.string.owner_booking_status_skip_checkin_error)
+                }
+                return getString(
+                    R.string.owner_booking_status_invalid_transition_error,
+                    getStatusLabel(from),
+                    getStatusLabel(to)
+                )
+            }
+            return getString(R.string.booking_error_status_conflict)
+        }
+        return when {
+            err == BookingRepository.ERROR_BOOKING_STATUS_CONFLICT ->
+                getString(R.string.booking_error_status_conflict)
+            err == BookingRepository.ERROR_BOOKING_PAST_SCHEDULE ->
+                getString(R.string.owner_booking_error_past_time)
+            err == BookingRepository.ERROR_BOOKING_NOT_FOUND ->
+                getString(R.string.owner_booking_status_not_found_error)
+            err == BookingRepository.ERROR_VOUCHER_RELEASE_FAILED ->
+                getString(R.string.booking_error_voucher_release)
+            err == BookingRepository.ERROR_BOOKING_RESOURCE_RELEASE_FAILED ->
+                getString(R.string.booking_error_resource_release)
+            err == BookingRepository.ERROR_BOOKING_OPERATION_FAILED || err.matches(Regex("[A-Z0-9_:]+")) ->
+                getString(R.string.owner_booking_status_network_error)
+            else -> err
+        }
+    }
+
+    private fun getStatusLabel(status: BookingStatus): String = when (status) {
+        BookingStatus.PENDING, BookingStatus.WAITING -> getString(R.string.booking_status_waiting)
+        BookingStatus.CONFIRMED -> getString(R.string.booking_status_confirmed)
+        BookingStatus.CHECKED_IN -> getString(R.string.booking_status_checked_in)
+        BookingStatus.CANCELLED -> getString(R.string.booking_status_cancelled)
+        BookingStatus.SERVING -> getString(R.string.booking_status_serving)
+        BookingStatus.PAID -> getString(R.string.booking_status_paid)
+        BookingStatus.COMPLETED -> getString(R.string.booking_status_completed)
+        BookingStatus.REJECTED -> getString(R.string.booking_status_rejected)
+        BookingStatus.EXPIRED -> getString(R.string.booking_status_expired)
+        BookingStatus.NO_SHOW -> getString(R.string.booking_status_no_show)
+    }
+
+    private fun styleStatusButton(
+        button: MaterialButton,
+        targetStatus: BookingStatus,
+        activeColorRes: Int
+    ) {
+        val isSelected = currentStatus == targetStatus
+        val canTransition = currentStatus.canTransitionTo(targetStatus)
+        val strokeWidthPx = resources.getDimensionPixelSize(R.dimen.owner_status_btn_stroke_width)
+
+        when {
+            isSelected -> {
+                button.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, activeColorRes))
+                button.setTextColor(ContextCompat.getColor(this, R.color.white))
+                button.strokeWidth = 0
+            }
+            canTransition -> {
+                val borderColor = if (targetStatus == BookingStatus.CANCELLED) {
+                    R.color.booktable_error
+                } else {
+                    R.color.booktable_orange
+                }
+                val textColor = if (targetStatus == BookingStatus.CANCELLED) {
+                    R.color.booktable_error
+                } else {
+                    R.color.booktable_dark
+                }
+                button.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.white))
+                button.setTextColor(ContextCompat.getColor(this, textColor))
+                button.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(this, borderColor))
+                button.strokeWidth = strokeWidthPx
+            }
+            else -> {
+                button.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.voucher_disabled_bg))
+                button.setTextColor(ContextCompat.getColor(this, R.color.booktable_muted))
+                button.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.payment_card_border))
+                button.strokeWidth = strokeWidthPx
+            }
+        }
+    }
+
     private fun renderStatus(detail: BookingWithDetails) {
         val booking = detail.booking
         val status = BookingStatus.from(booking.status)
+        currentStatus = status
 
-        val statusText = when (status) {
-            BookingStatus.PENDING, BookingStatus.WAITING -> "Chờ duyệt"
-            BookingStatus.CONFIRMED -> "Đã xác nhận"
-            BookingStatus.CHECKED_IN -> "Đã nhận bàn"
-            BookingStatus.SERVING -> "Đang phục vụ"
-            BookingStatus.PAID -> "Đã thanh toán"
-            BookingStatus.COMPLETED -> "Đã hoàn tất"
-            BookingStatus.REJECTED -> "Đã từ chối"
-            BookingStatus.EXPIRED -> "Đã hết hạn"
-            BookingStatus.CANCELLED -> "Đã hủy"
-            BookingStatus.NO_SHOW -> "Không đến (No-show)"
+        binding.tvStatusText.text = getStatusLabel(status)
+        val badgeColorRes = when (status) {
+            BookingStatus.PENDING, BookingStatus.WAITING -> R.color.owner_stat_waiting
+            BookingStatus.CONFIRMED -> R.color.booktable_orange
+            BookingStatus.CHECKED_IN, BookingStatus.SERVING, BookingStatus.PAID, BookingStatus.COMPLETED -> R.color.booking_success_green
+            BookingStatus.CANCELLED, BookingStatus.REJECTED, BookingStatus.EXPIRED, BookingStatus.NO_SHOW -> R.color.booktable_error
         }
-        binding.tvStatusText.text = statusText
+        val badgeColor = ContextCompat.getColor(this, badgeColorRes)
+        binding.tvStatusText.setTextColor(badgeColor)
+        binding.vStatusMarker.backgroundTintList = ColorStateList.valueOf(badgeColor)
+
+        styleStatusButton(binding.btnStatusWaiting, BookingStatus.WAITING, R.color.owner_stat_waiting)
+        styleStatusButton(binding.btnStatusConfirmed, BookingStatus.CONFIRMED, R.color.booktable_orange)
+        styleStatusButton(binding.btnStatusCheckedIn, BookingStatus.CHECKED_IN, R.color.booking_success_green)
+        styleStatusButton(binding.btnStatusCancelled, BookingStatus.CANCELLED, R.color.booktable_error)
 
         when (status) {
             BookingStatus.PENDING, BookingStatus.WAITING -> {
@@ -270,14 +417,10 @@ class OwnerBookingDetailActivity : AppCompatActivity() {
                 binding.llBottomActions.visibility = View.VISIBLE
                 binding.btnReject.visibility = View.VISIBLE
                 binding.btnConfirm.visibility = if (isOverdue) View.GONE else View.VISIBLE
-                binding.btnConfirm.isEnabled = !isOverdue
+                binding.btnConfirm.isEnabled = !isOverdue && viewModel.isUpdatingStatus.value != true
                 binding.btnConfirm.text = getString(R.string.owner_booking_btn_confirm)
                 binding.btnConfirm.setOnClickListener {
-                    viewModel.confirmBooking(bookingId) { success ->
-                        if (success) {
-                            SnackbarHelper.show(binding.root, getString(R.string.owner_booking_confirm_success))
-                        }
-                    }
+                    viewModel.updateBookingStatus(bookingId, BookingStatus.CONFIRMED)
                 }
                 binding.btnReject.setOnClickListener {
                     showRejectConfirmDialog()

@@ -1322,4 +1322,25 @@
     <string name="invite_friends_copy_failed">Không sao chép được, thử lại</string>
     <string name="invite_friends_btn_copied">✓ Đã sao chép</string>
     <string name="owner_dashboard_badge_overflow">99+</string>
+    <string name="booking_status_waiting">Chờ xác nhận</string>
+    <string name="booking_status_confirmed">Đã xác nhận</string>
+    <string name="booking_status_checked_in">Đã đến</string>
+    <string name="booking_status_cancelled">Đã hủy</string>
+    <string name="booking_status_serving">Đang phục vụ</string>
+    <string name="booking_status_paid">Đã thanh toán</string>
+    <string name="booking_status_completed">Đã hoàn tất</string>
+    <string name="booking_status_rejected">Đã từ chối</string>
+    <string name="booking_status_expired">Đã hết hạn</string>
+    <string name="booking_status_no_show">Không đến</string>
+    <string name="owner_booking_status_section_title">Cập nhật trạng thái đặt bàn</string>
+    <string name="owner_booking_status_update_success">Đã cập nhật trạng thái sang %1$s.</string>
+    <string name="owner_booking_status_same_error">Đơn đặt bàn đang ở trạng thái %1$s.</string>
+    <string name="owner_booking_status_terminal_error">Đơn đã kết thúc ở trạng thái %1$s, không thể thay đổi.</string>
+    <string name="owner_booking_status_skip_checkin_error">Không thể chuyển thẳng sang Đã đến khi đơn chưa được xác nhận.</string>
+    <string name="owner_booking_status_invalid_transition_error">Không thể chuyển trạng thái từ %1$s sang %2$s.</string>
+    <string name="owner_booking_status_not_found_error">Không tìm thấy đơn đặt bàn.</string>
+    <string name="owner_booking_status_network_error">Không thể cập nhật trạng thái. Vui lòng kiểm tra kết nối mạng và thử lại.</string>
+    <string name="owner_booking_cancel_dialog_title">Hủy đơn đặt bàn</string>
+    <string name="owner_booking_cancel_dialog_message">Bạn có chắc chắn muốn chuyển đơn này sang trạng thái Đã hủy không?</string>
+    <string name="owner_booking_cancel_dialog_btn_confirm">Hủy đơn</string>
 </resources>

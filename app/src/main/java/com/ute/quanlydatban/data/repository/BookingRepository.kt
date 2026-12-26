@@ -524,16 +524,11 @@ class BookingRepository(
             }
     }
 
-    // Đổi trạng thái đơn đặt bàn qua máy trạng thái BookingStatus
     fun updateBookingStatus(
         bookingId: String,
         nextStatus: BookingStatus,
         onResult: (Result<Unit>) -> Unit
     ) {
-        if (nextStatus == BookingStatus.CHECKED_IN) {
-            onResult(Result.failure(IllegalArgumentException(ERROR_CHECKIN_USE_CHECKIN_METHOD)))
-            return
-        }
         if (bookingId.isBlank()) {
             val err = IllegalArgumentException(ERROR_BOOKING_ID_REQUIRED)
             Log.e(TAG, err.message ?: "")
@@ -541,75 +536,72 @@ class BookingRepository(
             return
         }
 
-        collection.document(bookingId).get()
-            .addOnSuccessListener { snapshot ->
-                val booking = snapshot.toObject(Booking::class.java)
-                if (booking == null) {
-                    val err = IllegalStateException(ERROR_BOOKING_NOT_FOUND)
-                    Log.e(TAG, err.message ?: "")
-                    onResult(Result.failure(err))
-                    return@addOnSuccessListener
-                }
-
-                val currentStatus = BookingStatus.from(booking.status)
-                if (!currentStatus.canTransitionTo(nextStatus)) {
-                    val err = IllegalStateException(ERROR_BOOKING_STATUS_CONFLICT)
-                    Log.e(TAG, err.message ?: "")
-                    onResult(Result.failure(err))
-                    return@addOnSuccessListener
-                }
-
-                val dateStr = snapshot.getString("date").orEmpty().ifEmpty { booking.date }
-                val timeStr = snapshot.getString("time").orEmpty().ifEmpty { booking.time }
-                if (nextStatus == BookingStatus.CONFIRMED && isBookingPastTime(dateStr, timeStr)) {
-                    val err = IllegalStateException(ERROR_BOOKING_PAST_SCHEDULE)
-                    Log.e(TAG, err.message ?: "")
-                    onResult(Result.failure(err))
-                    return@addOnSuccessListener
-                }
-
-                val updatedBooking = booking.copy(
-                    id = bookingId,
-                    userId = snapshot.getString("userId").orEmpty().ifEmpty { booking.userId },
-                    restaurantId = snapshot.getString("restaurantId").orEmpty().ifEmpty { booking.restaurantId },
-                    status = nextStatus.name
-                )
-
-                collection.document(bookingId).update("status", nextStatus.name)
-                    .addOnSuccessListener {
-                        Log.e("NotiEvent", "updateBookingStatus success -> bookingId: $bookingId, nextStatus: ${nextStatus.name}")
-                        NotificationRepository().createEventNotification(updatedBooking, nextStatus)
-
-                        if (nextStatus == BookingStatus.CONFIRMED) {
-                            ReminderScheduler.scheduleReminder(updatedBooking)
-                        } else if (nextStatus == BookingStatus.CANCELLED ||
-                            nextStatus == BookingStatus.REJECTED ||
-                            nextStatus == BookingStatus.EXPIRED ||
-                            nextStatus == BookingStatus.NO_SHOW
-                        ) {
-                            ReminderScheduler.cancelReminder(bookingId)
-                        }
-
-                        // Khi đơn kết thúc, dọn khóa bàn và voucher trước khi báo hoàn tất.
-                        if (nextStatus == BookingStatus.EXPIRED ||
-                            nextStatus == BookingStatus.CANCELLED ||
-                            nextStatus == BookingStatus.REJECTED ||
-                            nextStatus == BookingStatus.NO_SHOW
-                        ) {
-                            releaseTerminalBookingResources(updatedBooking, onResult)
-                        } else {
-                            onResult(Result.success(Unit))
-                        }
-                    }
-                    .addOnFailureListener { error ->
-                        Log.e(TAG, "Lỗi updateBookingStatus: ${error.message}", error)
-                        onResult(Result.failure(normalizeBookingError(error)))
-                    }
+        val bookingRef = collection.document(bookingId)
+        firestore.runTransaction { transaction ->
+            val snapshot = transaction.get(bookingRef)
+            if (!snapshot.exists()) {
+                throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
             }
-            .addOnFailureListener { error ->
-                Log.e(TAG, "Lỗi đọc booking để cập nhật trạng thái: ${error.message}", error)
-                onResult(Result.failure(normalizeBookingError(error)))
+            val booking = snapshot.toObject(Booking::class.java)
+                ?: throw IllegalStateException(ERROR_BOOKING_NOT_FOUND)
+
+            val currentStatus = BookingStatus.from(snapshot.getString("status") ?: booking.status)
+            if (!currentStatus.canTransitionTo(nextStatus)) {
+                throw IllegalStateException("${ERROR_BOOKING_STATUS_CONFLICT}:${currentStatus.name}:${nextStatus.name}")
             }
+
+            val dateStr = snapshot.getString("date").orEmpty().ifEmpty { booking.date }
+            val timeStr = snapshot.getString("time").orEmpty().ifEmpty { booking.time }
+            if (nextStatus == BookingStatus.CONFIRMED && isBookingPastTime(dateStr, timeStr)) {
+                throw IllegalStateException(ERROR_BOOKING_PAST_SCHEDULE)
+            }
+
+            val checkedInAt = if (nextStatus == BookingStatus.CHECKED_IN) {
+                System.currentTimeMillis()
+            } else {
+                booking.checkedInAt
+            }
+
+            val updates = mutableMapOf<String, Any>("status" to nextStatus.name)
+            if (nextStatus == BookingStatus.CHECKED_IN) {
+                updates["checkedInAt"] = checkedInAt
+            }
+            transaction.update(bookingRef, updates)
+
+            booking.copy(
+                id = bookingId,
+                userId = snapshot.getString("userId").orEmpty().ifEmpty { booking.userId },
+                restaurantId = snapshot.getString("restaurantId").orEmpty().ifEmpty { booking.restaurantId },
+                status = nextStatus.name,
+                checkedInAt = checkedInAt
+            )
+        }.addOnSuccessListener { updatedBooking ->
+            Log.e("NotiEvent", "updateBookingStatus success -> bookingId: $bookingId, nextStatus: ${nextStatus.name}")
+            NotificationRepository().createEventNotification(updatedBooking, nextStatus)
+
+            if (nextStatus == BookingStatus.CONFIRMED) {
+                ReminderScheduler.scheduleReminder(updatedBooking)
+            } else if (nextStatus == BookingStatus.CANCELLED ||
+                nextStatus == BookingStatus.REJECTED ||
+                nextStatus == BookingStatus.EXPIRED ||
+                nextStatus == BookingStatus.NO_SHOW
+            ) {
+                ReminderScheduler.cancelReminder(bookingId)
+            }
+
+            if (nextStatus == BookingStatus.EXPIRED ||
+                nextStatus == BookingStatus.CANCELLED ||
+                nextStatus == BookingStatus.REJECTED ||
+                nextStatus == BookingStatus.NO_SHOW
+            ) {
+                releaseTerminalBookingResources(updatedBooking, onResult)
+            } else {
+                onResult(Result.success(Unit))
+            }
+        }.addOnFailureListener { error ->
+            Log.e(TAG, "Lỗi updateBookingStatus: ${error.message}", error)
+            onResult(Result.failure(normalizeBookingError(error)))
+        }
     }
 
     private fun releaseTerminalBookingResources(

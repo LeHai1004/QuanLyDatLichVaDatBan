@@ -767,4 +767,11 @@
     <dimen name="owner_dashboard_badge_size">18dp</dimen>
     <dimen name="owner_dashboard_badge_padding">4dp</dimen>
     <dimen name="owner_dashboard_badge_text_size">10sp</dimen>
+    <dimen name="owner_status_section_margin_top">8dp</dimen>
+    <dimen name="owner_status_title_size">13sp</dimen>
+    <dimen name="owner_status_grid_gap">8dp</dimen>
+    <dimen name="owner_status_btn_height">42dp</dimen>
+    <dimen name="owner_status_btn_radius">12dp</dimen>
+    <dimen name="owner_status_btn_text_size">12sp</dimen>
+    <dimen name="owner_status_btn_stroke_width">1dp</dimen>
 </resources>

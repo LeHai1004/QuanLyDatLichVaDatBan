@@ -68,6 +68,12 @@ class OwnerBookingViewModel(
     private val _isLoading = MutableLiveData<Boolean>(false)
     val isLoading: LiveData<Boolean> = _isLoading
 
+    private val _isUpdatingStatus = MutableLiveData<Boolean>(false)
+    val isUpdatingStatus: LiveData<Boolean> = _isUpdatingStatus
+
+    private val _statusUpdateSuccess = MutableLiveData<BookingStatus?>()
+    val statusUpdateSuccess: LiveData<BookingStatus?> = _statusUpdateSuccess
+
     private val _errorMessage = MutableLiveData<String?>()
     val errorMessage: LiveData<String?> = _errorMessage
 
@@ -501,9 +507,41 @@ class OwnerBookingViewModel(
         }
     }
 
+    fun updateBookingStatus(
+        bookingId: String,
+        nextStatus: BookingStatus,
+        onFinished: (Boolean) -> Unit = {}
+    ) {
+        if (_isUpdatingStatus.value == true) return
+        _isUpdatingStatus.value = true
+        _errorMessage.value = null
+        _statusUpdateSuccess.value = null
+
+        bookingRepo.updateBookingStatus(bookingId, nextStatus) { result ->
+            _isUpdatingStatus.value = false
+            result.onSuccess {
+                _statusUpdateSuccess.value = nextStatus
+                val currentDetail = _currentBookingDetail.value
+                if (currentDetail != null && currentDetail.booking.id == bookingId) {
+                    _currentBookingDetail.value = currentDetail.copy(
+                        booking = currentDetail.booking.copy(status = nextStatus.name)
+                    )
+                }
+                val rId = _restaurant.value?.id.orEmpty()
+                if (rId.isNotBlank()) loadBookingsForRestaurant(rId)
+                onFinished(true)
+            }.onFailure { error ->
+                Log.e(TAG, "Lỗi updateBookingStatus: ${error.message}", error)
+                _errorMessage.value = error.message ?: BookingRepository.ERROR_BOOKING_OPERATION_FAILED
+                onFinished(false)
+            }
+        }
+    }
+
     fun clearMessages() {
         _errorMessage.value = null
         _actionSuccessMessage.value = null
+        _statusUpdateSuccess.value = null
     }
 
     override fun onCleared() {
