@@ -34,7 +34,7 @@ object SeedData {
     )
 
     private val restaurants = listOf(
-        R(R1_ID, "Nhà hàng Mr.Anh", "340 Ông Ích Khiêm, Thanh Khê, Đà Nẵng", "Món Việt", 16.0678705, 108.2136479, 4.7, R1_IMAGE_URL, "09:00", "20:00"),
+        R(R1_ID, "Nhà hàng Mr.Anh", "340 Ông Ích Khiêm, Thanh Khê, Đà Nẵng", "Món Việt", 16.0678705, 108.2136479, 4.7, R1_IMAGE_URL, "09:00", "23:00"),
         R("r2", "Song Bien Seafood Restaurant", "260 Võ Nguyên Giáp, An Hải, Đà Nẵng", "Lẩu & nướng", 16.057656, 108.2418944, 4.5, R2_IMAGE_URL, "09:00", "23:00"),
         R("r3", "Hoang's Kitchen Đà Nẵng", "40 Hà Bồng, Sơn Trà, Đà Nẵng", "Món Việt", 16.066904, 108.2394594, 4.6, R3_IMAGE_URL, "09:00", "23:30")
     )

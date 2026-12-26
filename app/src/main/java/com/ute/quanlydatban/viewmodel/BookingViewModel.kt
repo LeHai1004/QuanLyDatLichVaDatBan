@@ -24,7 +24,7 @@ class BookingViewModel(
         const val ERROR_SELECTED_TIME_PASSED = "BOOKING_SELECTED_TIME_PASSED"
         const val ERROR_MIN_LEAD_TIME = "BOOKING_MIN_LEAD_TIME"
         const val ERROR_OUTSIDE_HOURS = "BOOKING_OUTSIDE_HOURS"
-        private const val MIN_LEAD_TIME_MINUTES = 30
+        private const val MIN_LEAD_TIME_MINUTES = 0
     }
 
     private val _restaurant = MutableLiveData<Restaurant?>()

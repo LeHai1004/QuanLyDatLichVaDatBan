@@ -310,7 +310,9 @@ class BookingQRActivity : AppCompatActivity() {
         binding.tvDetailStatus.setTextColor(ContextCompat.getColor(this, statusColorId))
 
         val isWaiting = status == BookingStatus.WAITING
-        val canShowQr = isWaiting || status == BookingStatus.CONFIRMED
+        val canShowQr = isWaiting || status == BookingStatus.CONFIRMED ||
+            status == BookingStatus.CHECKED_IN || status == BookingStatus.SERVING ||
+            status == BookingStatus.PAID || status == BookingStatus.COMPLETED
         binding.tvTitle.setText(if (canShowQr) R.string.qr_header_title else R.string.qr_detail_title)
         binding.tvBreadcrumb.setText(if (canShowQr) R.string.qr_breadcrumb else statusSubtitle(status))
         binding.tvQrIntroTitle.setText(if (canShowQr) R.string.qr_intro_title else R.string.qr_detail_intro_title)
