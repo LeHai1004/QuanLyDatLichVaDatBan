@@ -1,11 +1,13 @@
 package com.ute.quanlydatban.ui.owner
 
+import android.app.DatePickerDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
@@ -14,10 +16,13 @@ import com.ute.quanlydatban.R
 import com.ute.quanlydatban.data.repository.BookingRepository
 import com.ute.quanlydatban.databinding.FragmentOwnerBookingListBinding
 import com.ute.quanlydatban.util.AppDialog
+import com.ute.quanlydatban.util.OwnerBookingFilter
 import com.ute.quanlydatban.util.SnackbarHelper
 import com.ute.quanlydatban.util.UiStateHelper
 import com.ute.quanlydatban.viewmodel.BookingWithDetails
 import com.ute.quanlydatban.viewmodel.OwnerBookingViewModel
+import java.util.Calendar
+import java.util.Locale
 
 class OwnerBookingListFragment : Fragment() {
 
@@ -29,6 +34,8 @@ class OwnerBookingListFragment : Fragment() {
     }
 
     private lateinit var bookingAdapter: OwnerBookingAdapter
+    private var searchQuery: String = ""
+    private var selectedDateFilter: String = ""
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -43,6 +50,7 @@ class OwnerBookingListFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupTopBar()
+        setupSearchAndDateFilter()
         setupStatusTabs()
         setupRecyclerView()
         setupRetryButton()
@@ -66,6 +74,44 @@ class OwnerBookingListFragment : Fragment() {
             }
         }
 
+    }
+
+    private fun setupSearchAndDateFilter() {
+        binding.etSearchCustomer.doAfterTextChanged { text ->
+            searchQuery = text?.toString().orEmpty()
+            updateClearButtonVisibility()
+            renderBookings(viewModel.filteredBookings.value.orEmpty())
+        }
+
+        binding.btnPickDate.setOnClickListener {
+            val cal = Calendar.getInstance()
+            DatePickerDialog(
+                requireContext(),
+                { _, year, month, dayOfMonth ->
+                    selectedDateFilter = String.format(Locale.ROOT, "%02d/%02d/%04d", dayOfMonth, month + 1, year)
+                    binding.btnPickDate.text = selectedDateFilter
+                    updateClearButtonVisibility()
+                    renderBookings(viewModel.filteredBookings.value.orEmpty())
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+            ).show()
+        }
+
+        binding.btnClearFilter.setOnClickListener {
+            searchQuery = ""
+            selectedDateFilter = ""
+            binding.etSearchCustomer.setText("")
+            binding.btnPickDate.setText(R.string.owner_booking_filter_date_default)
+            updateClearButtonVisibility()
+            renderBookings(viewModel.filteredBookings.value.orEmpty())
+        }
+    }
+
+    private fun updateClearButtonVisibility() {
+        val hasFilter = searchQuery.isNotBlank() || selectedDateFilter.isNotBlank()
+        binding.btnClearFilter.visibility = if (hasFilter) View.VISIBLE else View.GONE
     }
 
     private fun setupStatusTabs() {
@@ -158,29 +204,7 @@ class OwnerBookingListFragment : Fragment() {
         }
 
         viewModel.filteredBookings.observe(viewLifecycleOwner) { list ->
-            val loading = viewModel.isLoading.value ?: false
-            if (!loading) {
-                if (list.isEmpty()) {
-                    UiStateHelper.hideAll(binding.layoutStates.root)
-                    binding.layoutStates.root.visibility = View.GONE
-                    binding.llEmptyBookings.visibility = View.VISIBLE
-                    binding.rvBookings.visibility = View.GONE
-                } else {
-                    UiStateHelper.hideAll(binding.layoutStates.root)
-                    binding.llEmptyBookings.visibility = View.GONE
-                    binding.rvBookings.visibility = View.VISIBLE
-                    bookingAdapter.submitList(list)
-                }
-
-                // Cập nhật dòng tóm tắt số lượng
-                val tab = viewModel.selectedTab.value ?: OwnerBookingViewModel.TAB_WAITING
-                binding.tvQueueSummary.text = when (tab) {
-                    OwnerBookingViewModel.TAB_WAITING -> getString(R.string.owner_booking_count_waiting, list.size)
-                    OwnerBookingViewModel.TAB_CONFIRMED -> getString(R.string.owner_booking_count_confirmed, list.size)
-                    OwnerBookingViewModel.TAB_ARRIVED -> getString(R.string.owner_booking_count_arrived, list.size)
-                    else -> getString(R.string.owner_booking_count_cancelled, list.size)
-                }
-            }
+            renderBookings(list)
         }
 
         viewModel.errorMessage.observe(viewLifecycleOwner) { err ->
@@ -206,6 +230,32 @@ class OwnerBookingListFragment : Fragment() {
                 SnackbarHelper.show(binding.root, msg)
                 viewModel.clearMessages()
             }
+        }
+    }
+
+    private fun renderBookings(rawList: List<BookingWithDetails>) {
+        val loading = viewModel.isLoading.value ?: false
+        if (loading) return
+
+        val list = OwnerBookingFilter.filterBookings(rawList, searchQuery, selectedDateFilter)
+        if (list.isEmpty()) {
+            UiStateHelper.hideAll(binding.layoutStates.root)
+            binding.layoutStates.root.visibility = View.GONE
+            binding.llEmptyBookings.visibility = View.VISIBLE
+            binding.rvBookings.visibility = View.GONE
+        } else {
+            UiStateHelper.hideAll(binding.layoutStates.root)
+            binding.llEmptyBookings.visibility = View.GONE
+            binding.rvBookings.visibility = View.VISIBLE
+            bookingAdapter.submitList(list)
+        }
+
+        val tab = viewModel.selectedTab.value ?: OwnerBookingViewModel.TAB_WAITING
+        binding.tvQueueSummary.text = when (tab) {
+            OwnerBookingViewModel.TAB_WAITING -> getString(R.string.owner_booking_count_waiting, list.size)
+            OwnerBookingViewModel.TAB_CONFIRMED -> getString(R.string.owner_booking_count_confirmed, list.size)
+            OwnerBookingViewModel.TAB_ARRIVED -> getString(R.string.owner_booking_count_arrived, list.size)
+            else -> getString(R.string.owner_booking_count_cancelled, list.size)
         }
     }
 

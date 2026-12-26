@@ -1322,4 +1322,7 @@
     <string name="invite_friends_copy_failed">Không sao chép được, thử lại</string>
     <string name="invite_friends_btn_copied">✓ Đã sao chép</string>
     <string name="owner_dashboard_badge_overflow">99+</string>
+    <string name="owner_booking_search_hint">Tìm tên khách...</string>
+    <string name="owner_booking_filter_date_default">Chọn ngày</string>
+    <string name="owner_booking_filter_clear">Xóa lọc</string>
 </resources>

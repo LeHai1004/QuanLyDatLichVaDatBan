@@ -96,6 +96,64 @@
                 android:src="@drawable/ic_chevron_down" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/llSearchFilterRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etSearchCustomer"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/owner_booking_filter_height"
+                android:layout_weight="1"
+                android:background="@drawable/bg_date_filter"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:hint="@string/owner_booking_search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/booktable_dark"
+                android:textColorHint="@color/booktable_muted"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btnPickDate"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/owner_booking_filter_height"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_date_filter"
+                android:clickable="true"
+                android:drawablePadding="6dp"
+                android:focusable="true"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="10dp"
+                android:text="@string/owner_booking_filter_date_default"
+                android:textColor="@color/booktable_dark"
+                android:textSize="12sp"
+                app:drawableStartCompat="@drawable/ic_nav_calendar"
+                app:drawableTint="@color/booktable_orange" />
+
+            <TextView
+                android:id="@+id/btnClearFilter"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/owner_booking_filter_height"
+                android:layout_marginStart="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:gravity="center"
+                android:paddingHorizontal="6dp"
+                android:text="@string/owner_booking_filter_clear"
+                android:textColor="@color/booktable_orange"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
         <!-- Status Tabs: Chờ duyệt | Đã xác nhận | Đã đến | Đã hủy -->
         <LinearLayout
             android:id="@+id/llStatusTabs"
